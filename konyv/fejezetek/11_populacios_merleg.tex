@@ -1,0 +1,362 @@
+% =====================================================================
+%  11. fejezet – Szemcsehalmazok és a populációs mérleg
+%  Forrás: VEMKFOM458M_7.pdf (Elemhalmazok, Németh S.)
+% =====================================================================
+\chapter{Szemcsehalmazok és a populációs mérleg}\label{ch:populacios}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Az előző fejezet egyetlen szemcse modelljét írta le. Egy
+kristályosítóban, porlasztva szárítóban vagy polimerizációs reaktorban azonban
+\emph{elemek sokasága} van jelen, amelyek tulajdonságai (méret, összetétel, kor)
+eloszlást alkotnak. Ennek leírására szolgál a \emph{populációs mérleg}. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a belső és külső tulajdonságtér, a számsűrűség-függvény és a momentumok fogalmát;
+  \item fel tudja írni a populációs mérleget növekedésre, nukleációra, aggregációra és törésre;
+  \item numerikusan (véges térfogatok, upwind séma) és a momentumok módszerével meg tudja oldani;
+  \item ismeri a folyamatos kristályosító (MSMPR) analitikus megoldását.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Elemhalmazok és tulajdonságterek}\label{sec:pm-terek}
+% ---------------------------------------------------------------------
+
+Egy elemhalmaz (szemcsék, cseppek, buborékok, polimerláncok, sejtek) minden $i$-edik elemét
+tulajdonságai jellemzik:
+\begin{itemize}[nosep]
+  \item \textbf{belső tulajdonságok} $Y_{i,1},Y_{i,2},\dots$: méret, tömeg, összetétel, kor, hőmérséklet;
+        ezek alkotják a belső tulajdonságteret ($T_Y$);
+  \item \textbf{külső tulajdonságok} $X_{i,1},X_{i,2},X_{i,3}$: a helykoordináták, amelyek a külső tulajdonságteret ($T_X$) alkotják.
+\end{itemize}
+A teljes tulajdonságtér $Z=T_Y\cup T_X$. Sok elem esetén nem az egyes elemeket követjük, hanem a
+$\psi(t,\vect{z})$ \emph{számsűrűség-függvényt}: $\psi\,\dd\vect{z}$ a $\vect{z}$ körüli $\dd\vect{z}$ térfogatelemben
+lévő elemek száma. A populációs mérleg (Hulburt és Katz, 1964; Ramkrishna, 2000) a tulajdonságtérre felírt
+,,kontinuitási egyenlet'':
+\begin{equation}\label{eq:pm-altalanos}
+  \frac{\partial\psi}{\partial t}+\nabla_{\vect{z}}\cdot\bigl(\dot{\vect{z}}\,\psi\bigr)=h(t,\vect{z}),
+\end{equation}
+ahol $\dot{\vect{z}}$ a tulajdonságok változási sebessége (pl.\ a növekedési sebesség, $G=\dd L/\dd t$, vagy a
+helyváltoztatás sebessége), $h$ pedig a forrástag: a \emph{keletkezés} (nukleáció), az \emph{aggregáció} és a
+\emph{töredezés} (törés) okozta ugrásszerű változások. Ehhez kezdeti feltétel ($\psi(0,\vect{z})$) és peremfeltétel
+kell: mi történik a tulajdonságtér határán (pl.\ $L=0$-nál a nukleációs áram, $G\psi(t,0)=B_0$).
+
+\paragraph{Momentumok.} Egy belső koordináta (pl.\ a szemcseméret, $L$) esetén a $j$-edik momentum
+\begin{equation}\label{eq:pm-momentum}
+  \mu_j(t)=\int_0^\infty L^jn(t,L)\,\dd L,
+\end{equation}
+$\mu_0$ a szemcsék száma, $\mu_1$ az összhossz, $\mu_2$ a felülettel ($k_\mathrm{a}\mu_2$), $\mu_3$ a térfogattal
+($k_\mathrm{v}\mu_3$) arányos; a számátlag $\bar L=\mu_1/\mu_0$. A momentumokra – ha a sebességek alkalmas alakúak –
+zárt közönséges differenciálegyenlet-rendszer írható fel (\emph{momentumok módszere}), amely sokkal olcsóbb, mint
+a teljes eloszlás számítása, de csak átlagjellemzőket ad.
+
+\paragraph{Példa: kopolimerizáció.} Egy kétféle monomerből ($x$ és $y$ darab) álló láncot két belső
+koordináta jellemez. Az aktív ($R$, $Q$ végződésű) és az ,,elhalt'' ($P$) láncok sűrűségfüggvényeire a
+mérlegek
+\[
+  \frac{\partial\psi_R}{\partial t}+\frac{\partial(v_x\psi_R)}{\partial x}=\text{Forrás}_R,\quad
+  \frac{\partial\psi_Q}{\partial t}+\frac{\partial(v_y\psi_Q)}{\partial y}=\text{Forrás}_Q,\quad
+  \frac{\partial\psi_P}{\partial t}=\text{Forrás}_P,
+\]
+ahol $v_x=k_p c_M$ a láncnövekedés sebessége. A $\lambda_{i,j}=\iint x^iy^j\psi\,\dd x\,\dd y$ momentumokkal a
+polimer átlagos molekulatömege és polidiszperzitása számítható – ezt a polimerizációs fejezetben részletezzük.
+
+% ---------------------------------------------------------------------
+\section{Egydimenziós populációs mérleg: kristályosítás}\label{sec:pm-kristaly}
+% ---------------------------------------------------------------------
+
+Méret szerinti eloszlással ($n(t,L)$, [\si{1/(L.\micro m)}]), méretfüggetlen növekedési sebességgel ($G$),
+nukleációval ($B_0$, a kritikus méret $\approx0$) és folyamatos átáramlással ($\tau$ tartózkodási idő, $n_\mathrm{be}$ a
+betáplált eloszlás):
+\begin{equation}\label{eq:pm-kristaly}
+  \frac{\partial n}{\partial t}+G\frac{\partial n}{\partial L}=\frac{n_\mathrm{be}-n}{\tau},\qquad
+  n(t,0)=\frac{B_0}{G},\qquad n(0,L)=n_0(L).
+\end{equation}
+A momentumegyenletek ($L^j$-vel szorozva, $0$-tól $\infty$-ig integrálva, parciális integrálással):
+\begin{equation}\label{eq:pm-mom-egyenletek}
+  \ddt{\mu_0}=B_0-\frac{\mu_0}{\tau},\qquad
+  \ddt{\mu_j}=jG\mu_{j-1}-\frac{\mu_j}{\tau}\quad(j\ge1,\ n_\mathrm{be}=0).
+\end{equation}
+\paragraph{Numerikus megoldás.} Véges térfogatok módszerével a méretet $\Delta L$ cellákra bontjuk, és a
+$Gn$ áramot a cella bal oldaláról vesszük (\emph{upwind}, ,,szélirányú'' séma):
+\begin{equation}\label{eq:pm-upwind}
+  n_i^{k+1}=n_i^k-\frac{G\Delta t}{\Delta L}\bigl(n_i^k-n_{i-1}^k\bigr)+\Delta t\,\frac{n_{\mathrm{be},i}-n_i^k}{\tau},
+  \qquad n_0^k=\frac{B_0}{G}.
+\end{equation}
+A séma stabil, ha a Courant-szám $C=G\Delta t/\Delta L\le1$; $C<1$ esetén azonban \emph{numerikus diffúziót}
+okoz: az eloszlás a valóságosnál jobban szétterül (\ref{fel:pm-f2}.\ feladat).
+
+\begin{pelda}{Szakaszos kristályosítás beoltással}{pm-szakaszos}
+Egy szakaszos kristályosítóba $N_0=10^4$ db/L beoltókristályt adunk (normális eloszlás, átlag \SI{100}{\micro m},
+szórás \SI{10}{\micro m}). A kristályok $G=\SI{2}{\micro m/min}$ sebességgel nőnek, és közben $B_0=500$
+db/(L$\cdot$min) sebességgel új kristálymagok keletkeznek. Számítsuk ki a méreteloszlást \SI{60}{min}-ig, és
+ellenőrizzük a momentumegyenletekkel!
+
+\Modell
+\eqref{eq:pm-kristaly} $\tau=\infty$-nel; upwind séma $\Delta L=\SI{1}{\micro m}$, $\Delta t=\SI{0.25}{min}$ ($C=0{,}5$).
+Momentumegyenletek: $\mu_0=\mu_{0,0}+B_0t$, $\mu_1=\mu_{1,0}+G\bigl(\mu_{0,0}t+B_0t^2/2\bigr)$.
+
+\Szamitas
+\matlabkod{ch11/pbe_upwind.m}
+\matlabresz{ch11/fejezet11_peldak.m}{pelda1}
+\begin{kimenet}
+t = 60 min: mu0 = 40000.0 1/L (momentumegyenlet 40000.0)
+             mu1 = 4.008e+06 µm/L (momentumegyenlet 4e+06)
+beoltókristályok átlagmérete: 220.00 µm (100 + G t = 220 µm)
+\end{kimenet}
+
+\Eredmeny
+\SI{60}{min} után \num{40000} kristály van literenként (\num{10000} beoltott + \num{30000} új); a beoltókristályok
+\SI{220}{\micro m}-re nőttek, az új kristályok \SI{0}{}--\SI{120}{\micro m} között egyenletesen oszlanak el (\cref{fig:pm-szakaszos}).
+
+\Ertelmezes
+A numerikus megoldás momentumai a momentumegyenletekkel \SI{0.2}{\percent}-on belül egyeznek (a $\mu_1$ eltérése a
+cellaközéppontos integrálásból és a kezdeti eloszlás diszkretizálásából adódik). Az eloszlás alakja azonban
+torzul: a beoltókristályok csúcsa alacsonyabb és szélesebb lesz, a nukleációs ,,lépcső'' éle elkenődik – ez a
+numerikus diffúzió, nem fizikai jelenség. Tiszta növekedésnél ugyanis az eloszlás alakja változatlanul tolódna.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{ch11_kristalyositas.pdf}
+\caption{Szakaszos kristályosítás: a méreteloszlás időbeli változása (beoltás + nukleáció + növekedés).}
+\label{fig:pm-szakaszos}
+\end{figure}
+
+\subsection{A folyamatos kristályosító (MSMPR)}
+A tökéletesen kevert, tiszta (kristálymentes) betáplálású, ugyanolyan összetételű kilépő áramú
+kristályosító (\emph{mixed suspension, mixed product removal}) stacionárius állapotában \eqref{eq:pm-kristaly}
+közönséges differenciálegyenletté egyszerűsödik: $G\,\dd n/\dd L=-n/\tau$, amelynek megoldása
+\begin{equation}\label{eq:pm-msmpr}
+  n(L)=n^0\exp\Bigl(-\frac{L}{G\tau}\Bigr),\qquad n^0=\frac{B_0}{G}.
+\end{equation}
+Ebből $\mu_j=j!\,n^0(G\tau)^{j+1}$, a számátlag $G\tau$, a tömeg szerinti eloszlás ($L^3n$) maximuma pedig
+$L_\mathrm{D}=3G\tau$-nál van (\emph{domináns méret}). Mérésben a $\ln n$--$L$ egyenes meredekségéből $G\tau$,
+tengelymetszetéből $n^0$, így $G$ és $B_0$ is meghatározható.
+
+\begin{pelda}{Az MSMPR kristályosító indulása}{pm-msmpr}
+Egy MSMPR kristályosítóban $\tau=\SI{30}{min}$, $G=\SI{2}{\micro m/min}$, $B_0=500$ db/(L$\cdot$min). Szimuláljuk
+az indulást kristálymentes állapotból $10\tau$-ig, és vessük össze a stacionárius analitikus megoldással!
+
+\Modell
+\eqref{eq:pm-kristaly} upwind sémával ($\Delta L=\SI{1}{\micro m}$, $L\le\SI{600}{\micro m}$); analitikus megoldás:
+\eqref{eq:pm-msmpr}, $n^0=250$ db/(L$\cdot\si{\micro m}$), $G\tau=\SI{60}{\micro m}$.
+
+\Szamitas
+\matlabresz{ch11/fejezet11_peldak.m}{pelda2}
+\begin{kimenet}
+n(0): numerikus 245.90, analitikus 247.93 1/(L µm)
+mu0:  numerikus 14999, analitikus 15000 1/L
+L_D = 181.5 µm (3 G tau = 180 µm);  átlagméret mu1/mu0 = 60.47 µm
+\end{kimenet}
+
+\Eredmeny
+$10\tau$ után a rendszer stacionárius; a kristályszám \num{15000} db/L, a domináns méret \SI{181.5}{\micro m}
+(analitikusan \SI{180}{}), az átlagméret \SI{60.5}{\micro m} (analitikusan \SI{60}{}), lásd \cref{fig:pm-msmpr}.
+
+\Ertelmezes
+A félig logaritmikus ábrán az MSMPR eloszlása egyenes – ez a mérési adatok értékelésének alapja. Az analitikus
+$n$ értéket itt az első cella közepén ($L=\SI{0.5}{\micro m}$) vettük; a numerikus érték \SI{1}{\percent}-kal kisebb a séma
+első rendű pontossága miatt. A számátlag (\SI{60}{\micro m}) és a tömeg szerinti csúcs (\SI{180}{\micro m}) nagyon eltér:
+a sok apró kristály a darabszámot, a kevés nagy kristály a tömeget uralja.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch11_msmpr.pdf}
+\caption{MSMPR kristályosító: a populációsűrűség (balra) és a tömeg szerinti eloszlás (jobbra; szaggatott vonal: $3G\tau$).}
+\label{fig:pm-msmpr}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Aggregáció és törés}\label{sec:pm-aggregacio}
+% ---------------------------------------------------------------------
+
+Aggregációnál két elem egyesül; a térfogat (tömeg) additív, ezért célszerű a $v$ térfogatot vagy a $k$ elemi
+egységszámot választani belső koordinátának. Diszkrét alakban (Smoluchowski-egyenlet):
+\begin{equation}\label{eq:pm-smoluchowski}
+  \ddt{n_k}=\frac12\sum_{i+j=k}\beta_{ij}n_in_j-n_k\sum_{j\ge1}\beta_{kj}n_j ,
+\end{equation}
+az első tag a $k$ méretű aggregátumok keletkezése (az $\frac12$ a kétszeres számolás miatt), a második azok fogyása.
+Állandó magfüggvénnyel ($\beta_{ij}=\beta$) és csupa elemi részecskéből ($n_1(0)=N_0$) indulva az analitikus megoldás
+\begin{equation}\label{eq:pm-smol-analitikus}
+  N(t)=\sum_kn_k=\frac{N_0}{1+T},\qquad n_k=N_0\frac{T^{k-1}}{(1+T)^{k+1}},\qquad T=\frac{\beta N_0t}{2},
+\end{equation}
+miközben a teljes térfogat ($\sum kn_k$, az első momentum) állandó. \textbf{Törésnél} egy elem két vagy több darabra
+esik $S$ törési frekvenciával; egyenlő kettéhasadásnál $\dd\mu_0/\dd t=S\mu_0$, a térfogat szintén megmarad.
+
+\begin{pelda}{Aggregáció állandó magfüggvénnyel}{pm-aggr}
+Oldjuk meg a Smoluchowski-egyenletet $K=300$ méretosztállyal ($\beta=1$, $N_0=1$, dimenziótlan idő) $t=2;\ 5;\ 10$-ig,
+és vessük össze az analitikus megoldással!
+
+\Modell
+\eqref{eq:pm-smoluchowski}; a keletkezési tag a $\vect{n}$ vektor önmagával vett konvolúciója (\texttt{conv}).
+
+\Szamitas
+\matlabkod{ch11/smoluchowski.m}
+\matlabresz{ch11/fejezet11_peldak.m}{pelda3}
+\begin{kimenet}
+t =  2.0: N = 0.50000 (an. 0.50000), össztömeg 1.000000, max. hiba 6.1e-12
+t =  5.0: N = 0.28571 (an. 0.28571), össztömeg 1.000000, max. hiba 1.5e-11
+t = 10.0: N = 0.16667 (an. 0.16667), össztömeg 1.000000, max. hiba 8.2e-12
+\end{kimenet}
+
+\Eredmeny
+A numerikus megoldás $10^{-11}$ pontossággal egyezik az analitikussal; az össztömeg megmarad, a részecskeszám
+$t=10$-ig hatodára csökken (\cref{fig:pm-aggr}).
+
+\Ertelmezes
+Az eloszlás minden időpontban geometriai sor ($n_k\sim q^k$), amely idővel ,,ellaposodik'': egyre több a
+nagy aggregátum. A $K=300$-as csonkítás itt elhanyagolható, de hosszú időn vagy méretfüggő (pl.\ $\beta\sim i+j$)
+magfüggvénnyel az eloszlás gyorsan kinő a rácsból – ilyenkor geometriai (pl.\ kettes alapú) méretosztályokat
+használnak.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch11_aggregacio.pdf}
+\caption{Aggregátumok számeloszlása (vonal: numerikus, a jelölők a $k$ értékeket mutatják).}
+\label{fig:pm-aggr}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:pm-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Elemhalmazok leírására a belső és külső tulajdonságtérben értelmezett számsűrűség-függvényt és az
+        arra felírt populációs mérleget használjuk.
+  \item A mérleg tagjai: folytonos változás a tulajdonságtérben (növekedés), ugrásszerű változások (nukleáció,
+        aggregáció, törés), valamint be- és kiáramlás.
+  \item Méretfüggetlen növekedésnél a momentumegyenletek zártak, és az átlagjellemzőket olcsón adják.
+  \item Az upwind séma egyszerű és stabil, de numerikus diffúziót okoz; az MSMPR kristályosító analitikus megoldása
+        jó ellenőrzés.
+  \item Az aggregáció és a törés megváltoztatja a részecskeszámot, a térfogatot (tömeget) viszont nem.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch11} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet11\_peldak.m} -- a 11.1--11.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet11\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{pbe\_upwind.m}, \texttt{smoluchowski.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/11\_populacios\_merleg.ipynb}
+és \texttt{python/11\_populacios\_merleg\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:pm-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Az MSMPR momentumai}{pm-f1}
+Számítsa ki a \ref{pel:pm-msmpr}.\ példa kristályosítójának stacionárius momentumait ($\mu_0$, $\mu_1$, $\mu_3$), az
+átlagos és a domináns kristályméretet!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pm-f1}]
+\Modell
+$\mu_j=\int_0^\infty L^jn^0e^{-L/(G\tau)}\dd L=j!\,n^0(G\tau)^{j+1}$; $n^0=250$ db/(L$\cdot\si{\micro m}$), $G\tau=\SI{60}{\micro m}$.
+
+\Szamitas
+$\mu_0=250\cdot60=15\,000$ db/L; $\mu_1=250\cdot60^2=9\cdot10^5$ \si{\micro m}/L; $\mu_3=6\cdot250\cdot60^4=1{,}944\cdot10^{10}$
+\si{\micro m^3}/L; $\bar L=\mu_1/\mu_0=\SI{60}{\micro m}$; $L_\mathrm{D}=3G\tau=\SI{180}{\micro m}$.
+
+\Eredmeny
+\num{15000} kristály/L, átlagos méret \SI{60}{\micro m}, domináns méret \SI{180}{\micro m}.
+
+\Ertelmezes
+A momentumok a teljes eloszlás nélkül, közvetlenül a paraméterekből adódnak; a \ref{pel:pm-msmpr}.\ példa
+numerikus értékei ezekhez közelítenek. A kristálytömeg ($k_\mathrm{v}\rho\mu_3$) $(G\tau)^4$-nel arányos: a tartózkodási
+idő növelése erősen növeli a termelést és a méretet.
+\end{megoldas}
+
+\begin{feladat}{Numerikus diffúzió}{pm-f2}
+Tiszta növekedés ($B_0=0$) mellett a beoltókristályok eloszlásának szórása elméletileg állandó (\SI{10}{\micro m}).
+Mekkora a szórás \SI{60}{min} után az upwind sémával $\Delta L=1$ és \SI{5}{\micro m}, $C=0{,}5$ és $1$ Courant-szám mellett?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pm-f2}]
+\Modell
+\eqref{eq:pm-upwind} $B_0=0$, $\tau=\infty$; $\Delta t=C\Delta L/G$; a szórás a momentumokból:
+$s=\sqrt{\mu_2/\mu_0-(\mu_1/\mu_0)^2}$.
+
+\Szamitas
+A szkript kimenete: $\Delta L=1$, $C=0{,}5$: \SI{12.65}{\micro m}; $C=1$: \SI{10.00}{\micro m};
+$\Delta L=5$, $C=0{,}5$: \SI{20.00}{\micro m}; $C=1$: \SI{10.00}{\micro m}. Az átlag mindig \SI{220.00}{\micro m}.
+
+\Eredmeny
+$C=1$ mellett a séma pontos, $C=0{,}5$ mellett a szórás \SI{26}{\percent}-kal ($\Delta L=1$), illetve kétszeresére ($\Delta L=5$) nő.
+
+\Ertelmezes
+Az upwind séma módosított egyenlete $\partial n/\partial t+G\partial n/\partial L=\frac{G\Delta L}{2}(1-C)\,\partial^2n/\partial L^2$: a
+hiba egy $D_\mathrm{num}=G\Delta L(1-C)/2$ ,,diffúziós tényező''. $C=1$-nél a séma pontosan egy cellát lép (tiszta eltolás),
+ami azonban csak állandó $G$-nél lehetséges. Méretfüggő növekedésnél finom rács vagy magasabb rendű (pl.\ fluxuskorlátozó)
+séma szükséges.
+\end{megoldas}
+
+\begin{feladat}{A részecskeszám feleződése}{pm-f3}
+Mennyi idő alatt feleződik a részecskék száma állandó magfüggvényű aggregációnál?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pm-f3}]
+\Modell
+\eqref{eq:pm-smol-analitikus}: $N/N_0=1/(1+\beta N_0t/2)=1/2$.
+
+\Szamitas
+$\beta N_0t_{1/2}/2=1$, $t_{1/2}=2/(\beta N_0)=2$ (dimenziótlan egységben).
+
+\Eredmeny
+$t_{1/2}=2/(\beta N_0)$; ez egyezik a \ref{pel:pm-aggr}.\ példa $t=2$ eredményével ($N=0{,}5$).
+
+\Ertelmezes
+A felezési idő fordítottan arányos a kezdeti részecskeszámmal: tömény diszperzió gyorsabban aggregálódik. A
+második feleződéshez már kétszer annyi idő kell ($N=1/4$ a $t=6$ időpontban), mert a ritkuló részecskék ritkábban
+ütköznek – az aggregáció másodrendű folyamat.
+\end{megoldas}
+
+\begin{feladat}{Termelés MSMPR kristályosítóval}{pm-f4}
+Mekkora a \ref{pel:pm-msmpr}.\ példa kristályosítójában a kristályok tömegkoncentrációja ($k_\mathrm{v}=0{,}52$, gömb;
+$\rho=\SI{2.66}{g/cm^3}$)? Mekkora nukleációs sebesség kellene \SI{10}{g/L} termékkoncentrációhoz azonos $G$ és $\tau$ mellett?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pm-f4}]
+\Modell
+$m=k_\mathrm{v}\rho\mu_3=k_\mathrm{v}\rho\cdot6n^0(G\tau)^4$; $n^0=B_0/G$, így $m\sim B_0$.
+
+\Szamitas
+$\rho=\SI{2.66e-12}{g/\micro m^3}$; $m=0{,}52\cdot2{,}66\cdot10^{-12}\cdot1{,}944\cdot10^{10}=\SI{0.0269}{g/L}$;
+$B_0=500\cdot10/0{,}0269=1{,}86\cdot10^5$ db/(L$\cdot$min).
+
+\Eredmeny
+A kristálytartalom mindössze \SI{0.027}{g/L}; \SI{10}{g/L}-hez kb.\ 370-szeres nukleációs sebesség kellene.
+
+\Ertelmezes
+A termelést a túltelítés szabja meg: nagyobb túltelítésnél $B_0$ és $G$ is nő. Mivel $m\sim B_0G^3\tau^4$, a
+növekedési sebesség és a tartózkodási idő hatása sokkal erősebb, mint a nukleációé – és nagyobb kristályokat is ad.
+A valóságban $G$ és $B_0$ a túltelítésen keresztül csatolt, amit a koncentráció mérlegével együtt kell modellezni.
+\end{megoldas}
+
+\begin{feladat}{Kettéhasadás}{pm-f5}
+Szemcsék egyenlő részekre hasadnak $S=\SI{0.05}{min^{-1}}$ frekvenciával. Mennyi idő alatt duplázódik meg a
+szemcseszám, és hogyan változik a szemcsék átlagos térfogata?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pm-f5}]
+\Modell
+Minden hasadás eggyel növeli a számot: $\dd\mu_0/\dd t=S\mu_0$; a teljes térfogat ($k_\mathrm{v}\mu_3$) állandó.
+
+\Szamitas
+$\mu_0=\mu_{0,0}e^{St}$, $t_2=\ln2/S=0{,}693/0{,}05=\SI{13.9}{min}$.
+
+\Eredmeny
+A szemcseszám \SI{13.9}{min} alatt duplázódik, az átlagos térfogat ugyanennyi idő alatt feleződik.
+
+\Ertelmezes
+A törés az aggregáció ,,ellentéte'': a darabszámot növeli, a térfogatot (tömeget) megtartja. Valós rendszerekben
+(pl.\ keverős tartályban diszpergált cseppek) a kettő egyensúlya alakítja ki a stacionárius méreteloszlást; a
+törési frekvencia ilyenkor erősen méretfüggő ($S\sim L^p$), és a momentumegyenletek már nem zártak.
+\end{megoldas}

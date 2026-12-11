@@ -16,8 +16,9 @@ opts = odeset('RelTol', 1e-10, 'AbsTol', 1e-14, 'Events', @(t, r) deal(r - 1e-9,
 c = (p.m0 - p.Nsz*p.rho*4/3*pi*max(r, 0).^3)/(p.M*p.V);
 fprintf('szemcseszám = %.3e;  teljes oldódás: t = %.1f s;  végső c = %.1f mol/m3\n', p.Nsz, te, c(end));
 fprintf('állandó (c = 0) hajtóerővel: t = rho*r0/(k*M*c*) = %.1f s\n', p.rho*r0/(p.k*p.M*p.cs));
-k50 = find(r <= r0/2, 1);
-fprintf('a sugár felére csökken: t = %.1f s (c = %.1f mol/m3)\n', t(k50), c(k50));
+t50 = interp1(r, t, r0/2);                        % r(t) szigorúan csökkenő, így invertálható
+c50 = (p.m0 - p.Nsz*p.rho*4/3*pi*(r0/2)^3)/(p.M*p.V);
+fprintf('a sugár felére csökken: t = %.1f s (c = %.1f mol/m3)\n', t50, c50);
 % <<pelda1_vege>>
 f1 = figure('Visible', 'off');
 subplot(1,2,1); plot(t, r*1e3, 'LineWidth', 1.6); grid on; xlabel('t [s]'); ylabel('r [mm]')
