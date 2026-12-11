@@ -1,0 +1,498 @@
+% =====================================================================
+%  7. fejezet – Tartózkodásiidő-eloszlás és áramlási modellek
+%  Forrás: VEMKFOM458M_8.pdf (Fázisok áramlási modelljei, Németh S.)
+% =====================================================================
+\chapter{Tartózkodásiidő-eloszlás és áramlási modellek}\label{ch:rtd}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Egy ipari berendezés áramlási képe – terelőlemezek,
+töltetek, tányérok miatt – túl bonyolult ahhoz, hogy a sebességmezőt
+részletesen modellezzük. Helyette ideális elemekből (tökéletesen kevert egység,
+dugóáram, megkerülő ág, holttér) építünk \emph{áramlási modellt}, amelynek
+szerkezetét és paramétereit jelzőanyagos kísérletből, a \emph{tartózkodásiidő-eloszlásból}
+határozzuk meg. A fejezet végére az olvasó képes lesz
+\begin{itemize}[nosep]
+  \item a tartózkodásiidő-függvényeket ($E$, $F$, $I$, $\Lambda$) és momentumaikat kiszámítani és értelmezni;
+  \item egyszerű áramlási modellek (kaszkád, visszakeveredés, dugóáram + TKE) válaszát szimulálni;
+  \item mért impulzusválaszból áramlási modellt választani és paramétereit becsülni (momentumok módszere, legkisebb négyzetek);
+  \item az áramlási modellt reaktorszámításban felhasználni, és megérteni a szegregáció szerepét.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Tipikus áramlási modellek}\label{sec:rtd-modellek}
+% ---------------------------------------------------------------------
+
+A berendezést \emph{berendezéselemekre} bontjuk; ezek lehetnek valódi
+geometriai részek (egy tányér, egy kamra) vagy \emph{virtuális} elemek, amelyek csak
+az áramlás jellegét írják le. A tipikus elemek:
+\begin{itemize}[nosep]
+  \item \textbf{tökéletesen kevert egység (TKE):} koncentrált paraméterű,
+        $\dd(V\varphi^*)/\dd t=B_\mathrm{be}\varphi^*_\mathrm{be}-B_\mathrm{ki}\varphi^*+V\cdot\text{Forrás}^*$
+        (\cref{sec:m-koncentralt});
+  \item \textbf{dugóáram} (ideális cső, állandó $v$):
+        $\partial\varphi^*/\partial t=-v\,\partial\varphi^*/\partial x+\text{Forrás}^*$;
+  \item \textbf{dugóáram axiális keveredéssel:} a konvektív áramhoz a $j=-D_\mathrm{K}\,\partial\varphi^*/\partial x$
+        keveredési áram adódik, Danckwerts-peremfeltételekkel (\eqref{eq:m-diszperzio}--\eqref{eq:m-danckwerts});
+  \item dugóáram radiális keveredéssel, változó sebességgel és diffúziós együtthatóval;
+  \item \textbf{holttér} (az áramlásból kirekesztett térfogat), \textbf{megkerülő ág} (bypass),
+        \textbf{visszakeverés} (recirkuláció);
+  \item az előzők tetszőleges kombinációi, amelyeket fiktív, térfogat nélküli
+        \emph{áramosztó} és \emph{áramkeverő} elemek kötnek össze.
+\end{itemize}
+Az áramlási modell kiválasztásához a modellek ,,ujjlenyomatára'' van szükség; ezt a
+szerepet a tartózkodási idő eloszlása tölti be.
+
+% ---------------------------------------------------------------------
+\section{A tartózkodásiidő-függvények}\label{sec:rtd-fuggvenyek}
+% ---------------------------------------------------------------------
+
+Juttassunk a $t=0$ időpontban a belépő áramba pillanatszerűen $q$ mennyiségű
+jelzőanyagot (impulzus, Dirac-delta), és mérjük a kilépő koncentrációt, $c(t)$-t.
+Állandósult áramlásban ($B$ állandó) a jelzőanyag-mérleg miatt $\int_0^\infty Bc\,\dd t=q$.
+
+\begin{definicio}{Tartózkodásiidő-függvények}{rtd}
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Eloszlássűrűség-függvény:} $E(t)=\dfrac{Bc(t)}{q}=\dfrac{c(t)}{\int_0^\infty c\,\dd t}$; $E(t)\dd t$ a
+        kilépő áram azon hányada, amely $t$ és $t+\dd t$ közötti időt töltött a berendezésben.
+  \item \textbf{Eloszlásfüggvény:} $F(t)=\int_0^tE(t')\,\dd t'$, a $t$-nél rövidebb ideig bent tartózkodó hányad
+        (lépcsős bemenet válasza).
+  \item \textbf{Koreloszlás:} $I(t)$, a berendezésben \emph{éppen bent lévő} anyag koreloszlása:
+        $I(t)=\dfrac{1-F(t)}{\bar t}$.
+  \item \textbf{Intenzitásfüggvény:} $\Lambda(t)=\dfrac{E(t)}{1-F(t)}$, annak a valószínűsége
+        (egységnyi időre), hogy a $t$ korú, még bent lévő részecske a következő pillanatban kilép.
+\end{itemize}
+\end{definicio}
+
+Az eloszlás jellemzésére a \emph{momentumokat} használjuk:
+\begin{equation}\label{eq:rtd-momentum}
+  \mu_i=\int_0^\infty t^iE(t)\,\dd t,\qquad
+  \bar t=\mu_1,\qquad
+  \sigma^2=\int_0^\infty(t-\bar t)^2E(t)\,\dd t=\mu_2-\bar t^2 .
+\end{equation}
+Holttér és megkerülő ág nélkül $\bar t=V/B$: ez a tartózkodásiidő-eloszlás legfontosabb
+ellenőrző egyenlete. A $\theta=t/\bar t$ dimenziótlan időre áttérve a dimenziótlan
+szórásnégyzet $\sigma_\theta^2=\sigma^2/\bar t^2$.
+
+\paragraph{TKE.} Az impulzus után $V\dd c/\dd t=-Bc$, $c(0)=q/V$, így $c=\frac qVe^{-t/\tau}$, $\tau=V/B$:
+\begin{equation}\label{eq:rtd-tke}
+  E(t)=\frac1\tau e^{-t/\tau},\quad F(t)=1-e^{-t/\tau},\quad I(t)=\frac1\tau e^{-t/\tau},\quad
+  \Lambda(t)=\frac1\tau,\qquad \bar t=\tau,\ \sigma^2=\tau^2 .
+\end{equation}
+A TKE-ben a koreloszlás megegyezik a kilépő áraméval (a tartályban lévő anyag
+olyan, mint a kilépő), és a kilépés valószínűsége a kortól független.
+
+\paragraph{Kaszkád.} $N$ egyforma, $\tau_i=\tau/N$ tartózkodási idejű TKE sorba kötve
+\begin{equation}\label{eq:rtd-kaszkad}
+  E(t)=\frac{t^{N-1}}{(N-1)!\,\tau_i^N}\,e^{-t/\tau_i},\qquad
+  \bar t=\tau,\qquad \sigma^2=\frac{\tau^2}{N},\qquad\sigma_\theta^2=\frac1N .
+\end{equation}
+$N\to\infty$ esetén a dugóáramot ($E=\delta(t-\tau)$, $\sigma=0$) kapjuk vissza. A képlet nem egész
+$N$-re is értelmes (gamma-eloszlás), ami az illesztésnél hasznos.
+
+\paragraph{Axiális diszperzió.} Zárt--zárt (Danckwerts) peremfeltételekkel a
+dimenziótlan szórásnégyzet
+\begin{equation}\label{eq:rtd-diszperzio}
+  \sigma_\theta^2=\frac2{\mathrm{Pe}}-\frac2{\mathrm{Pe}^2}\bigl(1-e^{-\mathrm{Pe}}\bigr),
+\end{equation}
+ami nagy $\mathrm{Pe}$-re $\approx2/\mathrm{Pe}$; a kaszkáddal való összevetésből
+$N\approx\mathrm{Pe}/2$ (\cref{sec:m-diszkret}).
+
+\begin{pelda}{A TKE és a háromelemű kaszkád tartózkodásiidő-függvényei}{rtd-fv}
+Számítsuk ki numerikusan egy TKE és egy háromelemű kaszkád $E$, $F$, $I$ és $\Lambda$
+függvényét és momentumait $\tau=\SI{3}{h}$ esetén!
+
+\Modell
+\eqref{eq:rtd-kaszkad} $N=1$ és $N=3$ értékkel; a függvényeket és a momentumokat
+az impulzusválaszból számító általános függvénnyel (trapézszabály) kapjuk, amelyet
+a mérési adatokra is használni fogunk. Az integrálást $20\tau=\SI{60}{h}$-ig végezzük,
+hogy a lassan lecsengő farok ne torzítsa a momentumokat.
+
+\Szamitas
+\matlabkod{ch07/rtd_fuggvenyek.m}
+\matlabkod{ch07/kaszkad_E.m}
+\matlabresz{ch07/fejezet07_peldak.m}{pelda1}
+\begin{kimenet}
+N = 1: terület = 1.0000, t_átl = 3.0000 h, szórásnégyzet = 9.0000 h^2 (tau^2/N = 9.0000)
+N = 3: terület = 1.0000, t_átl = 3.0000 h, szórásnégyzet = 3.0000 h^2 (tau^2/N = 3.0000)
+\end{kimenet}
+
+\Eredmeny
+Mindkét berendezés átlagos tartózkodási ideje \SI{3}{h}, a szórásnégyzet viszont
+\SI{9}{h^2}, illetve \SI{3}{h^2}. A függvényeket a \cref{fig:rtd-fv} mutatja.
+
+\Ertelmezes
+A TKE eloszlássűrűsége $t=0$-ban maximális: a belépő anyag egy része azonnal
+kilép (rövidzár), másik része nagyon sokáig bent marad. A kaszkád eloszlása
+,,összeszedettebb'': $E(0)=0$, a csúcs $t=2\tau_i=\SI{2}{h}$-nál van. A TKE intenzitásfüggvénye
+állandó, a kaszkádé az idővel nő – egy régóta bent lévő részecske egyre
+valószínűbben lép ki. Az ábrán a $\Lambda$ görbét csak $F<0{,}99$-ig rajzoljuk, mert a
+farokban a hányados numerikusan értelmetlenné válik.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch07_rtd.pdf}
+\caption{Tartózkodásiidő-függvények: TKE (balra) és háromelemű kaszkád (jobbra), $\tau=\SI{3}{h}$.}
+\label{fig:rtd-fv}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Kaszkád visszakeveredéssel}\label{sec:rtd-visszakeveredes}
+% ---------------------------------------------------------------------
+
+Két sorba kötött tartály között az áramlás nemcsak előre, hanem
+$\alpha B$ árammal vissza is történhet (pl.\ tányérok közötti visszakeveredés, keverős
+kaszkád nyitott átvezetéssel). A mérlegek:
+\begin{equation}\label{eq:rtd-visszakeveredes}
+\begin{aligned}
+  \ddt{c_1}&=\frac{B}{V_1}\bigl(c_\mathrm{be}+\alpha c_2\bigr)-\frac{B(1+\alpha)}{V_1}c_1,\\
+  \ddt{c_2}&=\frac{B(1+\alpha)}{V_2}\bigl(c_1-c_2\bigr),
+\end{aligned}
+\qquad c_1(0)=c_2(0)=0 .
+\end{equation}
+$\alpha=0$ a tiszta kaszkád, $\alpha\to\infty$ a két tartály egyetlen TKE-vé olvad össze.
+
+\begin{pelda}{A visszakeveredés hatása}{rtd-vissza}
+$V_1=V_2=\SI{1}{m^3}$, $B=\SI{1}{m^3/h}$; az első tartályba $t=0$-ban \SI{1}{kmol} jelzőanyagot
+juttatunk ($c_1(0)=\SI{1}{kmol/m^3}$). Számítsuk ki a második tartály kilépő koncentrációját
+$\alpha=0;\ 1;\ 2;\ 10$ esetén, és értékeljük a válaszok momentumait!
+
+\Modell
+\eqref{eq:rtd-visszakeveredes}, $c_\mathrm{be}=0$, $\vect{c}(0)=(1,0)^\mathsf T$; a momentumokból az
+egyenértékű tartályszám $N_\mathrm{ekv}=\bar t^2/\sigma^2$.
+
+\Szamitas
+\matlabkod{ch07/kaszkad_visszakeveredes.m}
+\matlabresz{ch07/fejezet07_peldak.m}{pelda2}
+\begin{kimenet}
+alfa =  0.0: c2max = 0.3679 (t = 1.00 h), t_átl = 2.000 h, s2 = 2.000 h^2, N_ekv = 2.00
+alfa =  1.0: c2max = 0.4066 (t = 0.62 h), t_átl = 2.000 h, s2 = 3.000 h^2, N_ekv = 1.33
+alfa =  2.0: c2max = 0.4255 (t = 0.47 h), t_átl = 2.000 h, s2 = 3.333 h^2, N_ekv = 1.20
+alfa = 10.0: c2max = 0.4673 (t = 0.18 h), t_átl = 2.000 h, s2 = 3.818 h^2, N_ekv = 1.05
+\end{kimenet}
+
+\Eredmeny
+Az átlagos tartózkodási idő minden esetben $V/B=\SI{2}{h}$; a visszakeveredés növelésével
+a válasz csúcsa korábbra kerül és megnő, a szórásnégyzet $2$-ről $3{,}8$-ra nő, az egyenértékű
+tartályszám $2$-ről $1{,}05$-re csökken (\cref{fig:rtd-vissza}).
+
+\Ertelmezes
+A visszakeveredés nem változtatja meg az átlagos tartózkodási időt (azt csak a térfogat
+és az átáramló mennyiség szabja meg), de ,,szétkeni'' az eloszlást, és a kaszkádot az
+egyetlen TKE felé közelíti. A szórásnégyzet tehát a keveredés mértéke: egy mért
+eloszlásból $N_\mathrm{ekv}$ vagy $\mathrm{Pe}$ formájában számszerűsíthető.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch07_visszakeveredes.pdf}
+\caption{Kételemű kaszkád impulzusválasza különböző visszakeverési arányoknál.}
+\label{fig:rtd-vissza}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Áramlási modell azonosítása mérésből}\label{sec:rtd-azonositas}
+% ---------------------------------------------------------------------
+
+A modellválasztás menete: (1) jelzőanyagos kísérlet (impulzus vagy ugrás);
+(2) a válasz jellegének értékelése – a jel \emph{azonnal megjelenik}-e (megkerülő ág, TKE),
+\emph{sokáig nem jelenik meg} (dugóáram, holtidő), \emph{lassan mosódik ki} (holttér, gyenge
+átáramlású zóna); (3) modellstruktúra felírása elemekből; (4) a paraméterek becslése; (5) ellenőrzés.
+
+A paraméterbecslés két alapvető módja:
+\begin{itemize}[nosep]
+  \item \textbf{a momentumok módszere} (improprius integrálok módszere): nem oldjuk meg a modellt,
+        hanem a modellegyenleteket $0$-tól $\infty$-ig integrálva a momentumokat a paraméterekkel fejezzük ki, és
+        a mért momentumokkal tesszük egyenlővé. Például a TKE-mérlegből
+        $\int_0^\infty\frac{\dd c}{\dd t}\dd t=0=\frac{B}{V}\int_0^\infty(c_\mathrm{be}-c)\,\dd t$, a $t$-vel szorzott mérlegből
+        pedig $\bar t_\mathrm{ki}=\bar t_\mathrm{be}+V/B$ adódik: soros elemek átlagos tartózkodási ideje és
+        szórásnégyzete \emph{összeadódik};
+  \item \textbf{a legkisebb négyzetek módszere:} a modell válaszát a teljes mért görbéhez illesztjük
+        ($\sum(c_\mathrm{modell}(t_i)-c_\textnormal{mért}(t_i))^2\to\min$). Pontosabb, mert minden mérési pontot
+        felhasznál, de a modellt minden iterációban meg kell oldani.
+\end{itemize}
+A magasabb momentumok érzékenyek a mérési zajra és a görbe farkának levágására, ezért
+a momentumok módszere többnyire csak kezdőértéket ad a legkisebb négyzetes illesztéshez.
+
+\begin{pelda}{Áramlási modell azonosítása impulzusválaszból}{rtd-azon}
+Egy berendezés impulzus bemenetre (\SI{5}{kmol} jelzőanyag, $B=\SI{1}{m^3/h}$) a következő
+kilépő koncentrációt adja:
+\begin{center}\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l*{15}{c}}
+\toprule
+$t$ [\si{h}] & 0 & 0,5 & 1 & 1,5 & 2 & 2,5 & 3 & 3,5 & 4 & 5 & 6 & 7 & 8 & 10 & 12\\
+$c$ [\si{kmol/m^3}] & 0 & 0,32 & 0,92 & 1,2 & 1,42 & 1,3 & 1,15 & 0,9 & 0,75 & 0,4 & 0,25 & 0,09 & 0,05 & 0,01 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Határozzuk meg a tartózkodásiidő-függvényeket és a momentumokat, és illesszünk kaszkádmodellt!
+
+\Modell
+$E$, $F$, $I$, $\Lambda$ és a momentumok trapézszabállyal; a tartályszám első becslése
+$N=\bar t^2/\sigma^2$ \eqref{eq:rtd-kaszkad}; illesztés: $\min_\tau\sum_i\bigl(A\,E_N(t_i;\tau)-c_i\bigr)^2$
+egész $N=2,3,4$ mellett, illetve $N$ és $\tau$ együttes illesztése (gamma-eloszlás).
+$A=\int c\,\dd t$ a mért görbe alatti terület.
+
+\Szamitas
+\matlabresz{ch07/fejezet07_peldak.m}{pelda3}
+\begin{kimenet}
+terület = 5.0025 kmol h/m3, t_átl = 2.9915 h, s2 = 2.7750 h^2, N = t_átl^2/s2 = 3.225
+N = 2: tau = 3.2577 h, négyzetes hibaösszeg = 0.4426
+N = 3: tau = 3.0122 h, négyzetes hibaösszeg = 0.0145
+N = 4: tau = 2.9206 h, négyzetes hibaösszeg = 0.1517
+folytonos N: N = 3.130, tau = 2.9951 h, négyzetes hibaösszeg = 0.0103
+\end{kimenet}
+
+\Eredmeny
+$A=\SI{5.00}{kmol.h/m^3}=q/B$ (a jelzőanyag teljesen kijött), $\bar t=\SI{2.99}{h}$,
+$\sigma^2=\SI{2.78}{h^2}$, $N\approx3{,}2$. A legjobban a \textbf{háromelemű kaszkád} illeszkedik,
+$\tau=\SI{3.01}{h}$ ($\tau_i\approx\SI{1}{h}$) teljes tartózkodási idővel (\cref{fig:rtd-azon}).
+
+\Ertelmezes
+A terület egyezése $q/B$-vel igazolja, hogy a mérés anyagmérlege rendben van, és nincs
+,,elnyelt'' jelzőanyag. $\bar t\approx V/B$ esetén holttér nincs. A folytonos $N=3{,}13$ csak kevéssé
+jobb az egész $N=3$-nál – a fizikailag értelmezhető, egyszerűbb modellt választjuk. A
+$\Lambda(t)$ növekvő jellege (a TKE-re állandó lenne) szintén a kaszkád-szerkezetet erősíti.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch07_azonositas.pdf}
+\caption{A mért impulzusválasz és az illesztett kaszkádmodellek (balra); a mérésből számított
+tartózkodásiidő-függvények (jobbra).}
+\label{fig:rtd-azon}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Reaktorszámítás áramlási modellel}\label{sec:rtd-reaktor}
+% ---------------------------------------------------------------------
+
+Ha a berendezésben reakció is lejátszódik, az azonosított áramlási modell elemeibe a
+forrástagot is beírjuk. A $2\mathrm{A}\to\mathrm{B}$ reakcióra
+($r_\mathrm{A}=-kc_\mathrm{A}^2$) az $N$ tartályos kaszkád $i$-edik elemében
+\begin{equation}\label{eq:rtd-kaszkad-reakcio}
+  \ddt{c_i}=\frac{B}{V_i}\bigl(c_{i-1}-c_i\bigr)-k\,c_i^2,\qquad c_0=c_\mathrm{be},
+\end{equation}
+stacionárius állapotban pedig tartályonként a $k\tau_ic_i^2+c_i-c_{i-1}=0$ másodfokú egyenlet adódik.
+
+Lineáris (elsőrendű) reakcióra a kilépő koncentrációt egyedül a tartózkodásiidő-eloszlás
+meghatározza. Nemlineáris kinetikánál ez nem így van: számít, hogy a különböző korú
+anyagrészek \emph{mikor keverednek} egymással. Két szélsőséges eset:
+\begin{itemize}[nosep]
+  \item \textbf{teljes szegregáció:} az anyag ,,csomagokban'' halad át, a csomagok csak a kilépésnél
+        keverednek. Minden csomag kis szakaszos reaktor:
+        $\bar c=\int_0^\infty c_\mathrm{szakaszos}(t)\,E(t)\,\dd t$, másodrendű reakcióra
+        $c_\mathrm{szakaszos}=c_\mathrm{be}/(1+kc_\mathrm{be}t)$;
+  \item \textbf{a lehető legkorábbi keveredés} (mikrokeveredés): ezt írja le pl.\ a TKE vagy a kaszkád modellje.
+\end{itemize}
+A mikrokeveredés kérdésével a \cref{ch:mikrokeveredes}.\ fejezet foglalkozik.
+
+\begin{pelda}{Másodrendű reakció a kaszkádban és egy TKE-ben}{rtd-reakcio}
+Az azonosított berendezésben (háromelemű kaszkád, $3\times\SI{1}{m^3}$, $B=\SI{1}{m^3/h}$) a
+$2\mathrm{A}\to\mathrm{B}$ reakció játszódik le, $k=\SI{2.5}{m^3/(kmol.h)}$, $c_\mathrm{A,be}=\SI{1}{kmol/m^3}$.
+Hasonlítsuk össze a berendezés működését egy azonos térfogatú (\SI{3}{m^3}) TKE-vel, üres
+(A-mentes) reaktorból indulva!
+
+\Modell
+\eqref{eq:rtd-kaszkad-reakcio} $N=3$, $V_i=\SI{1}{m^3}$, illetve $N=1$, $V=\SI{3}{m^3}$;
+$c_i(0)=0$; a stacionárius állapot a másodfokú egyenletekből:
+$c_i=\bigl(-1+\sqrt{1+4k\tau_ic_{i-1}}\bigr)/(2k\tau_i)$.
+
+\Szamitas
+\matlabkod{ch07/kaszkad_reakcio.m}
+\matlabresz{ch07/fejezet07_peldak.m}{pelda4}
+\begin{kimenet}
+t = 8 h: kaszkád c1, c2, c3 = [0.4633 0.2747 0.1871];  TKE c = 0.3045 kmol/m3
+stacionárius: kaszkád 0.4633 -> 0.2747 -> 0.1871 (X = 81.3 %);  TKE 0.3045 (X = 69.5 %)
+\end{kimenet}
+
+\Eredmeny
+A kaszkád kilépő koncentrációja \SI{0.187}{kmol/m^3} (konverzió \SI{81.3}{\percent}), az
+azonos térfogatú TKE-é \SI{0.305}{kmol/m^3} (\SI{69.5}{\percent}). Mindkét reaktor kb.\ \SI{3}{h} alatt
+éri el a stacionárius állapotot (\cref{fig:rtd-reakcio}).
+
+\Ertelmezes
+A TKE-ben a teljes térfogat a kilépő, kis koncentráción dolgozik, ezért a másodrendű
+reakció lassú; a kaszkád első tartályában még nagy a koncentráció és a reakciósebesség. Ugyanabból
+a térfogatból a kaszkád több terméket ad – a tartózkodásiidő-eloszlás tehát közvetlenül
+befolyásolja a reaktor teljesítményét.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch07_reakcio.pdf}
+\caption{Másodrendű reakció: a háromelemű kaszkád tartályai (K1--K3) és az azonos térfogatú TKE
+koncentrációja az indítás után.}
+\label{fig:rtd-reakcio}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:rtd-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Bonyolult áramlási képű berendezést ideális elemekből (TKE, dugóáram, diszperzió, holttér,
+        megkerülés, visszakeverés) épített áramlási modellel írunk le.
+  \item A tartózkodásiidő-függvények ($E$, $F$, $I$, $\Lambda$) és a momentumok ($\bar t$, $\sigma^2$) a modell
+        ujjlenyomatai; $\bar t=V/B$ az ellenőrző egyenlet, $\sigma^2$ a keveredés mértéke.
+  \item Kaszkádra $\sigma_\theta^2=1/N$, axiális diszperzióra $\sigma_\theta^2\approx2/\mathrm{Pe}$; a visszakeveredés
+        a kaszkádot a TKE felé tolja.
+  \item A modellt jelzőanyagos kísérletből azonosítjuk: a momentumok módszere kezdőértéket, a legkisebb
+        négyzetek módszere pontos paramétereket ad.
+  \item Nemlineáris kinetikánál a reaktor teljesítménye nemcsak az eloszlástól, hanem a mikrokeveredéstől is függ.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch07} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet07\_peldak.m} -- a 7.1--7.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet07\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{rtd\_fuggvenyek.m}, \texttt{kaszkad\_E.m}, \texttt{kaszkad\_visszakeveredes.m},
+        \texttt{kaszkad\_reakcio.m}, \texttt{kombinalt\_E.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/07\_aramlasi\_modellek.ipynb}
+és \texttt{python/07\_aramlasi\_modellek\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:rtd-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Holttér a keverős tartályban}{rtd-f1}
+Egy \SI{3}{m^3}-es keverős tartályon \SI{1}{m^3/h} folyadék áramlik át. A jelzőanyagos
+mérés átlagos tartózkodási ideje \SI{2.4}{h}, a válasz alakja egyébként exponenciális. Mekkora a holttér?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rtd-f1}]
+\Modell
+Áramlási modell: aktív TKE ($V_\mathrm{a}$) + az áramlásban részt nem vevő holttér ($V_\mathrm{h}$).
+A jelzőanyag csak az aktív térfogatot ,,látja'': $\bar t=V_\mathrm{a}/B$.
+
+\Szamitas
+$V/B=\SI{3}{h}$; $V_\mathrm{a}=B\bar t=1\cdot2{,}4=\SI{2.4}{m^3}$; $V_\mathrm{h}=3-2{,}4=\SI{0.6}{m^3}$.
+
+\Eredmeny
+A holttér \SI{0.6}{m^3}, a térfogat \SI{20}{\percent}-a.
+
+\Ertelmezes
+A holttér csökkenti a hasznos reakciótérfogatot: a reaktor úgy viselkedik, mint egy
+\SI{2.4}{m^3}-es tartály. Oka lehet rossz keverőelhelyezés, terelőlemezek mögötti
+pangó zóna vagy ülepedés. Ha a holttér lassú anyagcserében áll a főárammal, a válasz
+farka hosszan elnyúlik – ekkor a ,,lassan kimosódó'' jelleg mutatja.
+\end{megoldas}
+
+\begin{feladat}{Kombinált modell a momentumok módszerével}{rtd-f2}
+Illesszen a \ref{pel:rtd-azon}.\ példa mérési adataira dugóáramú szakasz + TKE soros
+modellt a momentumok módszerével, és vesse össze az illeszkedését a háromelemű kaszkádéval!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rtd-f2}]
+\Modell
+Soros elemekre a momentumok összeadódnak: $\bar t=t_p+t_m$, $\sigma^2=0+t_m^2$ (a dugóáram
+szórásnégyzete nulla, a TKE-é $t_m^2$). A modell válasza
+$c(t)=A\,e^{-(t-t_p)/t_m}/t_m$, ha $t\ge t_p$, különben 0 (\texttt{kombinalt\_E.m}).
+
+\Szamitas
+$t_m=\sqrt{2{,}775}=\SI{1.666}{h}$, $t_p=2{,}9915-1{,}666=\SI{1.326}{h}$. A négyzetes
+hibaösszeg a mért pontokban $3{,}63$, szemben a háromelemű kaszkád $0{,}0145$-ével.
+
+\Eredmeny
+$t_p=\SI{1.33}{h}$, $t_m=\SI{1.67}{h}$; a modell illeszkedése két nagyságrenddel rosszabb.
+
+\Ertelmezes
+Az első két momentum egyezése nem garantálja a görbe alakjának egyezését: ez a modell
+$t_p$-ig semmit sem ad ki, majd ugrásszerűen a maximumot – a mérés viszont fokozatosan
+emelkedik. A modellstruktúra rossz, ezt a momentumok nem, csak a teljes görbe összevetése
+mutatja meg. Ezért kell minden azonosított modellt a mérési görbével is ellenőrizni.
+\end{megoldas}
+
+\begin{feladat}{Axiális diszperziós modell}{rtd-f3}
+Határozza meg a mérési adatokhoz tartozó Peclet-számot az axiális diszperziós modellel (zárt--zárt rendszer)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rtd-f3}]
+\Modell
+\eqref{eq:rtd-diszperzio}: $2/\mathrm{Pe}-2(1-e^{-\mathrm{Pe}})/\mathrm{Pe}^2=\sigma_\theta^2$, ahol
+$\sigma_\theta^2=\sigma^2/\bar t^2$; a nemlineáris egyenletet \texttt{fzero}-val oldjuk meg.
+
+\Szamitas
+$\sigma_\theta^2=2{,}775/2{,}9915^2=0{,}3101$; a gyök $\mathrm{Pe}=5{,}221$.
+
+\Eredmeny
+$\mathrm{Pe}\approx5{,}2$.
+
+\Ertelmezes
+A két modell szórásnégyzetét egyeztetve definíció szerint ugyanazt a keveredési mértéket
+kapjuk ($N=1/\sigma_\theta^2=3{,}2$); a nagy Pe-re érvényes $N\approx\mathrm{Pe}/2$ közelítés itt
+csak $2{,}6$-ot adna, mert a Peclet-szám kicsi, és a $2(1-e^{-\mathrm{Pe}})/\mathrm{Pe}^2$ tag nem
+hanyagolható el. A
+$\mathrm{Pe}\approx5$ erős visszakeveredést jelent: a berendezés messze van a dugóáramtól
+($\mathrm{Pe}\to\infty$).
+\end{megoldas}
+
+\begin{feladat}{Szegregált áramlás}{rtd-f4}
+Számítsa ki a \ref{pel:rtd-reakcio}.\ példa reaktorának kilépő koncentrációját teljes szegregációt
+feltételezve, (a) a háromelemű kaszkád $E(t)$-jével, (b) a mért $E(t)$-vel, és vesse össze
+a kaszkádmodell és egy \SI{3}{h}-s dugóáramú reaktor eredményével!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rtd-f4}]
+\Modell
+$\bar c=\int_0^\infty\frac{c_\mathrm{be}}{1+kc_\mathrm{be}t}\,E(t)\,\dd t$; dugóáramra
+$c=c_\mathrm{be}/(1+kc_\mathrm{be}\tau)$, $\tau=\SI{3}{h}$.
+
+\Szamitas
+A szkript kimenete: (a) $\bar c=\SI{0.1535}{kmol/m^3}$; (b) $\bar c=\SI{0.1512}{kmol/m^3}$;
+dugóáram: $1/(1+7{,}5)=\SI{0.1176}{kmol/m^3}$. A kaszkádmodell (mikrokeveredéssel): \SI{0.1871}{kmol/m^3}.
+
+\Eredmeny
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+modell & $c_\mathrm{A,ki}$ [\si{kmol/m^3}] & $X$ [\si{\percent}]\\
+\midrule
+TKE (\SI{3}{m^3}) & 0,305 & 69,5\\
+háromelemű kaszkád & 0,187 & 81,3\\
+szegregált, $N=3$ eloszlás & 0,154 & 84,7\\
+szegregált, mért eloszlás & 0,151 & 84,9\\
+dugóáram & 0,118 & 88,2\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Ertelmezes
+Ugyanazzal a tartózkodásiidő-eloszlással a szegregált modell nagyobb konverziót ad, mint a
+kaszkád: másodrendű (egynél magasabb rendű) reakciónál a keveredés ,,hígítja'' a nagy
+koncentrációjú anyagot, és ezzel lassítja a reakciót. A tartózkodásiidő-eloszlás tehát nem
+határozza meg egyértelműen a reaktor teljesítményét – ehhez a mikrokeveredés ismerete is kell.
+A mért és a modell-$E(t)$ eredménye közel van egymáshoz: a kaszkád jól írja le az eloszlást.
+\end{megoldas}
+
+\begin{feladat}{Tartályszám tervezése}{rtd-f5}
+Hány egyforma tartályból álló kaszkád kell (azonos, \SI{3}{h} összes tartózkodási idővel), hogy a
+kilépő koncentráció \SI{0.15}{kmol/m^3} alá csökkenjen a \ref{pel:rtd-reakcio}.\ példa reakciójában?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rtd-f5}]
+\Modell
+Stacionárius kaszkád $\tau_i=3/N$ h-val, tartályonként
+$c_i=\bigl(-1+\sqrt{1+4k\tau_ic_{i-1}}\bigr)/(2k\tau_i)$; $N=1,2,\dots$ értékekre számolunk,
+amíg $c_N<\SI{0.15}{kmol/m^3}$.
+
+\Szamitas
+A szkript kimenete: $c(N)=0{,}3045;\ 0{,}2194;\ 0{,}1871;\ 0{,}1703;\ 0{,}1601;\ 0{,}1532$ ($N=1\dots6$),
+$N=7$-re $0{,}1482$.
+
+\Eredmeny
+Legalább 7 tartály kell.
+
+\Ertelmezes
+A tartályszám növelésével a kilépő koncentráció a dugóáramú határérték (\SI{0.1176}{kmol/m^3}) felé
+tart, de egyre lassabban: a harmadik tartály után minden további tartály csak néhány
+százalékot javít. A gyakorlatban ezért 3--5 tartályos kaszkádot vagy csőreaktort választanak.
+\end{megoldas}

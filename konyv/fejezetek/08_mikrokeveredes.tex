@@ -1,0 +1,365 @@
+% =====================================================================
+%  8. fejezet – Mikrokeveredés
+%  Forrás: VEMKFOM458M_9.pdf (Mikrokeveredés, Németh S.)
+% =====================================================================
+\chapter{Mikrokeveredés}\label{ch:mikrokeveredes}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Az előző fejezetben láttuk, hogy a tartózkodásiidő-eloszlás
+a berendezés \emph{makrokeveredését} jellemzi: azt, hogy mennyi időt töltenek bent az
+anyagrészek. Nemlineáris kinetikánál azonban az is számít, hogy a különböző korú
+anyagrészek \emph{mikor és mennyire keverednek} molekuláris szinten. Ebben a fejezetben
+a mikrokeveredés két határesetét (teljes szegregáció, maximális keveredés), Zwietering
+modelljeit, valamint a koaleszcencia--rediszperzió Monte-Carlo modelljét tárgyaljuk. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item megérti, miért nem határozza meg a tartózkodásiidő-eloszlás egyértelműen a konverziót;
+  \item ki tudja számítani a konverzió két határértékét egy adott $E(t)$-hez;
+  \item egyszerű sztochasztikus (Monte-Carlo) keveredési modellt tud futtatni és értelmezni.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Makro- és mikrokeveredés}\label{sec:mk-fogalmak}
+% ---------------------------------------------------------------------
+
+A \emph{makrokeveredést} az $E$, $F$, $I$, $\Lambda$ függvények írják le (\cref{ch:rtd}). A
+\emph{mikrokeveredés} azt adja meg, milyen léptékig keverednek össze az anyagrészek: a
+folyadék molekuláris szinten homogén-e, vagy a beáramló ,,csomagok'' (örvények,
+cseppek, szemcsék) megtartják egyéniségüket. A mikrokeveredés akkor fontos, ha
+\begin{itemize}[nosep]
+  \item a folyadék viszkózus, és a reakció gyors (a keveredés ideje összemérhető a reakcióidővel);
+  \item polimerizációs reakciókban (a molekulatömeg-eloszlás a helyi koncentrációktól függ);
+  \item gyors reakciónál, ha a reagenseket \emph{külön} betáplálási pontokon vezetjük be;
+  \item emulziókban, szuszpenziókban, szilárd fázisban és égésnél (a diszperz elemek csak ütközéskor cserélnek anyagot).
+\end{itemize}
+A kérdés tehát: elég-e a berendezés áramlási modellje (az $E(t)$), vagy azt is
+ismerni kell, hogyan keverednek a betáplált áramok, és hogy a diszperz elemek között van-e
+koaleszcencia és rediszperzió.
+
+\subsection{Azonos áramlási modell, eltérő konverzió}
+Kössünk sorba egy dugóáramú szakaszt és egy TKE-t. A tartózkodásiidő-eloszlás nem függ
+a sorrendtől (a jelzőanyag mindkét esetben ugyanannyit késik, és ugyanúgy oszlik el), a
+kilépő koncentráció azonban igen, ha a reakció nem elsőrendű: a ,,dugóáram + TKE'' sorrendben
+a reakció a nagy koncentrációjú szakaszon szegregáltan indul, a ,,TKE + dugóáram''
+sorrendben a betáplált anyag azonnal összekeveredik a már átalakult tartalommal.
+
+\paragraph{Az átlagsebesség.} Két egyforma, $c_1$ és $c_2$ koncentrációjú elem átlagos
+reakciósebessége $\bar r=k(c_1^n+c_2^n)/2$, összekeverve viszont $r_\mathrm{kevert}=k\bigl((c_1+c_2)/2\bigr)^n$.
+A hatványfüggvény konvexitása miatt (Jensen-egyenlőtlenség)
+\begin{equation}\label{eq:mk-jensen}
+  \bar r>r_\mathrm{kevert},\ \text{ha } n>1;\qquad
+  \bar r=r_\mathrm{kevert},\ \text{ha } n=1;\qquad
+  \bar r<r_\mathrm{kevert},\ \text{ha } n<1 .
+\end{equation}
+Egynél magasabb rendű reakciót tehát a keveredés \emph{lassít}, egynél alacsonyabb rendűt \emph{gyorsít};
+elsőrendűre közömbös.
+
+\begin{pelda}{A sorrend hatása}{mk-sorrend}
+Egy dugóáramú szakaszt és egy TKE-t (mindkettő $\tau/2$ tartózkodási idejű) kapcsolunk
+sorba. Számítsuk ki a kilépő koncentrációt $\tau=1\dots\SI{70}{h}$ között mindkét sorrendre
+elsőrendű ($k=\SI{0.1}{h^{-1}}$) és másodrendű ($k=\SI{0.1}{m^3/(kmol.h)}$) reakcióval,
+$c_\mathrm{be}=\SI{1}{kmol/m^3}$ mellett!
+
+\Modell
+Stacionárius elemenként: elsőrendű dugóáram $c\,e^{-k\tau}$, TKE $c/(1+k\tau)$; másodrendű dugóáram
+$c/(1+kc\tau)$, TKE $\bigl(-1+\sqrt{1+4k\tau c}\bigr)/(2k\tau)$. A második elem bemenete az első kimenete.
+
+\Szamitas
+\matlabresz{ch08/fejezet08_peldak.m}{pelda1}
+\begin{kimenet}
+tau = 10 h: 1. rend: D+T 0.4044, T+D 0.4044;  2. rend: D+T 0.5275, T+D 0.5359 kmol/m3
+tau = 30 h: 1. rend: D+T 0.0893, T+D 0.0893;  2. rend: D+T 0.2813, T+D 0.3009 kmol/m3
+tau = 70 h: 1. rend: D+T 0.0067, T+D 0.0067;  2. rend: D+T 0.1468, T+D 0.1684 kmol/m3
+\end{kimenet}
+
+\Eredmeny
+Elsőrendű reakcióra a két sorrend azonos eredményt ad; másodrendűre a ,,dugóáram + TKE''
+sorrend kilépő koncentrációja kisebb (\SI{70}{h}-nál \SI{0.147}{}, szemben \SI{0.168}{kmol/m^3}-rel), lásd \cref{fig:mk-sorrend}.
+
+\Ertelmezes
+A két berendezés tartózkodásiidő-eloszlása azonos, mégis különböző konverziót adnak:
+a különbség a mikrokeveredés \emph{időzítéséből} adódik. Ha a nagy koncentrációjú betáplálás
+korán összekeveredik a már átalakult anyaggal (TKE elöl), a másodrendű reakció lelassul.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch08_sorrend.pdf}
+\caption{Dugóáram + TKE és TKE + dugóáram sorrend: elsőrendű (balra) és másodrendű (jobbra) reakció.}
+\label{fig:mk-sorrend}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Zwietering határesetei}\label{sec:mk-zwietering}
+% ---------------------------------------------------------------------
+
+Egy adott $E(t)$-hez a konverzió két szélső értékét Zwietering (1959) adta meg.
+
+\paragraph{Minimális keveredés (teljes szegregáció).} Az elemek csak a kilépésnél keverednek; mindegyik
+egy kis szakaszos reaktor, amelyben a reakció $t$ ideig zajlik:
+\begin{equation}\label{eq:mk-szegregalt}
+  \bar c=\int_0^\infty c_\mathrm{szakaszos}(t)\,E(t)\,\dd t .
+\end{equation}
+Úgy is elképzelhető, mint egy dugóáramú cső, amelynek oldalán különböző helyeken lépnek ki az
+elemek – mindegyik pontosan a saját tartózkodási idejének megfelelő helyen.
+
+\paragraph{Maximális keveredés.} Az elemek a lehető legkorábban keverednek, de csak az azonos
+\emph{várható hátralévő} tartózkodási idejűek ($\lambda$) – a modell egy oldalán, különböző helyeken
+betáplált dugóáramú cső, amelynek végén $\lambda=0$. Az $[\lambda,\lambda+\dd\lambda]$ szakaszra
+felírt komponensmérlegből:
+\begin{equation}\label{eq:mk-maxkevert}
+  \frac{\dd c}{\dd\lambda}=-r(c)+\frac{E(\lambda)}{1-F(\lambda)}\bigl(c-c_\mathrm{be}\bigr),\qquad
+  \frac{\dd c}{\dd\lambda}\Big|_{\lambda\to\infty}=0,\qquad c_\mathrm{ki}=c(\lambda=0),
+\end{equation}
+ahol $r(c)$ a képződési sebesség (fogyásra negatív). A ,,végtelenben'' a deriválttal
+nulla feltételből adódó $c$-ből indulva $\lambda=0$-ig visszafelé integrálunk. Elsőrendű reakcióra a két határeset
+egybeesik; $n>1$ esetén a szegregált, $n<1$ esetén a maximálisan kevert modell adja a nagyobb konverziót.
+TKE-re ($\Lambda=1/\tau$ állandó) a maximálisan kevert modell a szokásos TKE-egyenletet adja.
+
+\begin{pelda}{A konverzió határai}{mk-hatar}
+Számítsuk ki a \ref{pel:rtd-reakcio}.\ példa másodrendű reakciójára ($k=\SI{2.5}{m^3/(kmol.h)}$,
+$c_\mathrm{be}=\SI{1}{kmol/m^3}$, $\tau=\SI{3}{h}$) a kilépő koncentráció két határértékét a TKE ($N=1$)
+és a háromelemű kaszkád ($N=3$) tartózkodásiidő-eloszlásával!
+
+\Modell
+\eqref{eq:mk-szegregalt} $c_\mathrm{szakaszos}=c_\mathrm{be}/(1+kc_\mathrm{be}t)$-vel;
+\eqref{eq:mk-maxkevert} $r=-kc^2$-tel. A kaszkád eloszlásfüggvénye
+$1-F(t)=e^{-t/\tau_i}\sum_{j=0}^{N-1}(t/\tau_i)^j/j!$; ezt közvetlenül adjuk meg, mert nagy $t$-nél az
+$1-F$ kivonás kerekítési hibája a $\Lambda=E/(1-F)$ hányadost tönkretenné. A ,,végtelen'' $\lambda=20\tau$.
+
+\Szamitas
+\matlabkod{ch08/max_kevert.m}
+\matlabresz{ch08/fejezet08_peldak.m}{pelda2}
+\begin{kimenet}
+N = 1: szegregált c = 0.2387, maximálisan kevert c = 0.3045 kmol/m3
+N = 3: szegregált c = 0.1535, maximálisan kevert c = 0.1980 kmol/m3
+\end{kimenet}
+
+\Eredmeny
+TKE-eloszlásnál a kilépő koncentráció \SI{0.239}{} és \SI{0.305}{kmol/m^3} között, a háromelemű kaszkád
+eloszlásánál \SI{0.154}{} és \SI{0.198}{kmol/m^3} között lehet, a mikrokeveredéstől függően.
+
+\Ertelmezes
+A maximálisan kevert TKE eredménye pontosan a TKE-modell \SI{0.3045}{kmol/m^3}-es értéke (\ref{pel:rtd-reakcio}.\ példa).
+A kaszkádmodell \SI{0.1871}{kmol/m^3}-e a két határ között van: a kaszkádon belül a tartályok közötti
+szegregáció részleges. Másodrendű reakciónál a szegregáció kedvező; a konverzió bizonytalansága
+a mikrokeveredés miatt 4--7 százalékpont – ez már tervezési szempontból is jelentős.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Koaleszcencia--rediszperzió modell (Monte-Carlo)}\label{sec:mk-curl}
+% ---------------------------------------------------------------------
+
+A két határeset között a részleges mikrokeveredést sztochasztikus modellel írhatjuk le.
+A berendezést $N$ diszperz elem (csepp, örvény) sokaságaként képzeljük el:
+\begin{itemize}[nosep]
+  \item időegységenként $M$ elem lép be és ugyanennyi, véletlenszerűen kiválasztott elem lép ki (TKE-áramlás,
+        egy elem átlagos tartózkodási ideje $\tau=N/M$);
+  \item időegységenként adott számú \emph{koaleszcencia--rediszperzió} történik: két véletlen elem összeolvad,
+        koncentrációjuk kiegyenlítődik, majd újra szétválnak (Curl-modell);
+  \item az elemekben a reakció szakaszos reaktorként zajlik;
+  \item a betáplálás történhet külön-külön (A-elemek és B-elemek) vagy előkeverés után.
+\end{itemize}
+A keveredés intenzitását az $I$ szám méri: ennyi koaleszcencián vesz részt egy elem
+átlagosan egy tartózkodási idő alatt ($I=2\tau/t_\text{ütk}$, ahol $t_\text{ütk}$ az ütközések
+közötti idő). $I=0$ a teljes szegregáció, $I\to\infty$ a tökéletes mikrokeveredés. A reakció
+sebességét a Damköhler-szám jellemzi: $\mathrm{Da}=kc_{\mathrm{A},0}\tau=\tau/t_\text{reakció}$.
+Az eredményt az idő- és elem-szintű véletlen ingadozás miatt időben átlagolva értékeljük; a szórás
+az elemszám növelésével $N^{-1/2}$ szerint csökken.
+
+\begin{pelda}{Külön betáplált reagensek: a mikrokeveredés hatása}{mk-curl}
+TKE-be két egyforma térfogatáramú áramot vezetünk: az egyik A-t, a másik B-t tartalmaz
+($c_{\mathrm{A},0}=c_{\mathrm{B},0}=\SI{1}{kmol/m^3}$); $\mathrm{A}+\mathrm{B}\to\mathrm{C}$, $r=kc_\mathrm{A}c_\mathrm{B}$,
+$\mathrm{Da}=5$. Szimuláljuk a reaktort $N=1000$ elemmel, $\Delta t=0{,}01\tau$ lépésközzel,
+$\theta=t/\tau=10$-ig, $I=0;\ 2;\ 10;\ 50;\ 200$ esetén, és hasonlítsuk össze a tökéletesen kevert TKE-vel!
+
+\Modell
+\texttt{curl\_modell.m}: lépésenként $N\Delta t/\tau$ elem cseréje (A- vagy B-elem 1/2--1/2 valószínűséggel),
+$IN\Delta t/(2\tau)$ véletlen pár kiegyenlítése, majd a reakció elemenként analitikusan
+($c_\mathrm{A}-c_\mathrm{B}$ állandó). Kezdetben a reaktor tiszta oldószert tartalmaz. Tökéletes mikrokeveredésnél
+a betáplálás $c_\mathrm{A}=c_\mathrm{B}=0{,}5$, és $\mathrm{Da}\,c_\mathrm{A}^2+c_\mathrm{A}-0{,}5=0$.
+
+\Szamitas
+\matlabkod{ch08/curl_modell.m}
+\matlabresz{ch08/fejezet08_peldak.m}{pelda3}
+\begin{kimenet}
+I =   0: <cA> = 0.5124 kmol/m3 (5 < theta < 10 átlag)
+I =   2: <cA> = 0.3620 kmol/m3 (5 < theta < 10 átlag)
+I =  10: <cA> = 0.2856 kmol/m3 (5 < theta < 10 átlag)
+I =  50: <cA> = 0.2435 kmol/m3 (5 < theta < 10 átlag)
+I = 200: <cA> = 0.2298 kmol/m3 (5 < theta < 10 átlag)
+tökéletes mikrokeveredés (TKE): cA = 0.2317;  teljes szegregáció: cA = 0,5000 kmol/m3
+\end{kimenet}
+
+\Eredmeny
+Koaleszcencia nélkül ($I=0$) A és B soha nem találkozik: nincs reakció, $\langle c_\mathrm{A}\rangle\approx0{,}5$.
+$I$ növelésével a kilépő koncentráció a tökéletesen kevert TKE \SI{0.232}{kmol/m^3}-es értékéhez tart;
+$I=200$-nál már gyakorlatilag eléri (\cref{fig:mk-curl}).
+
+\Ertelmezes
+Külön betáplált reagenseknél a mikrokeveredés nemcsak módosítja, hanem egyáltalán
+\emph{lehetővé teszi} a reakciót. $I=10$-nél (egy elem tízszer ütközik a tartózkodási ideje alatt) a
+konverzió még kb.\ ötödével kisebb a mikrokevert értéknél ($1-0{,}286/0{,}5=\SI{43}{\percent}$, szemben
+\SI{54}{\percent}-kal). Az eredmények véletlenszámoktól függenek: más véletlenszám-generátorral (Octave, Python)
+a harmadik tizedesjegyben eltérő, de statisztikusan azonos értékeket kapunk.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{ch08_curl.pdf}
+\caption{A Curl-modell átlagos A-koncentrációja külön betáplálásnál, különböző koaleszcencia-gyakoriságoknál
+($\mathrm{Da}=5$, $N=1000$).}
+\label{fig:mk-curl}
+\end{figure}
+
+\paragraph{Részleges keveredés determinisztikus leírása.} A Monte-Carlo modellnek megfelel egy
+populációs mérleg a $g(c,\alpha,t)$ eloszlásfüggvényre (az elemek száma koncentráció és kor szerint),
+amelyben a betáplálás, a kilépés, a koaleszcencia--rediszperzió integráltagja és a reakció
+konvektív tagja szerepel. Ennek megoldása lényegesen nehezebb, mint a szimulációé; a populációs
+mérlegekkel a szemcsehalmazokról szóló fejezetben foglalkozunk.
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:mk-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A tartózkodásiidő-eloszlás a makrokeveredést írja le; nemlineáris kinetikánál a konverzió a
+        mikrokeveredéstől is függ.
+  \item A keveredés egynél magasabb rendű reakciót lassít, alacsonyabb rendűt gyorsít, elsőrendűre közömbös.
+  \item Adott $E(t)$-hez Zwietering két határesete – teljes szegregáció és maximális keveredés – adja a konverzió
+        lehetséges tartományát.
+  \item A koaleszcencia--rediszperzió (Curl) Monte-Carlo modellje a részleges mikrokeveredést írja le; külön betáplált
+        reagenseknél a reakció csak a mikrokeveredés révén indulhat meg.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch08} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet08\_peldak.m} -- a 8.1--8.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai
+        (a \texttt{matlab/ch07} függvényeit is használja);
+  \item \texttt{fejezet08\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{max\_kevert.m}, \texttt{curl\_modell.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/08\_mikrokeveredes.ipynb}
+és \texttt{python/08\_mikrokeveredes\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:mk-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Átlagsebesség és kevert sebesség}{mk-f1}
+Két egyforma térfogatú elem koncentrációja $c_1=0{,}2$ és $c_2=\SI{0.8}{kmol/m^3}$. Hasonlítsa össze a két elem
+átlagos reakciósebességét az összekevert elem sebességével $n=0{,}5;\ 1;\ 2$ rendű reakcióra!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mk-f1}]
+\Modell
+$\bar r/k=(c_1^n+c_2^n)/2$, $r_\mathrm{kevert}/k=\bigl((c_1+c_2)/2\bigr)^n=0{,}5^n$.
+
+\Szamitas
+$n=0{,}5$: $(0{,}4472+0{,}8944)/2=0{,}6708$ és $0{,}7071$;\quad $n=1$: $0{,}5$ és $0{,}5$;\quad
+$n=2$: $(0{,}04+0{,}64)/2=0{,}34$ és $0{,}25$.
+
+\Eredmeny
+$n=0{,}5$: a keverés \SI{5.4}{\percent}-kal gyorsít; $n=1$: nincs hatás; $n=2$: a keverés \SI{26}{\percent}-kal lassít.
+
+\Ertelmezes
+A \eqref{eq:mk-jensen} egyenlőtlenség számszerűen: a hatás a koncentrációk különbségével és a rendűség egytől
+való eltérésével nő. Másodrendű reakciónál a szegregáció (pl.\ csepptermelés emulziós reaktorban) érdemben
+növelheti a reaktor teljesítményét.
+\end{megoldas}
+
+\begin{feladat}{Elsőrendű reakció}{mk-f2}
+Mutassa meg numerikusan, hogy elsőrendű reakcióra ($k=\SI{1}{h^{-1}}$) a háromelemű kaszkád ($\tau=\SI{3}{h}$)
+eloszlásával a szegregált és a maximálisan kevert modell ugyanazt adja, és ez megegyezik a kaszkád eredményével!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mk-f2}]
+\Modell
+$\bar c=\int e^{-kt}E(t)\dd t$; \eqref{eq:mk-maxkevert} $r=-kc$-vel; kaszkád: $c=c_\mathrm{be}/(1+k\tau_i)^3$, $\tau_i=\SI{1}{h}$.
+
+\Szamitas
+A szkript kimenete: szegregált $0{,}1250$, maximálisan kevert $0{,}1250$, kaszkád $1/2^3=0{,}1250$.
+
+\Eredmeny
+Mindhárom modell $c=\SI{0.125}{kmol/m^3}$-t ad.
+
+\Ertelmezes
+Lineáris kinetikánál a kilépő koncentrációt egyedül az $E(t)$ határozza meg (a szegregált integrál éppen az
+$E$ Laplace-transzformáltja $k$-ban: $1/(1+k\tau_i)^N$). Ezért elsőrendű reakcióra a tartózkodásiidő-mérés elegendő
+a reaktor számításához, magasabb rendűre nem.
+\end{megoldas}
+
+\begin{feladat}{Feles rendű reakció TKE-ben}{mk-f3}
+Egy TKE-ben ($\tau=\SI{3}{h}$) $r=-kc^{0{,}5}$ reakció zajlik, $k=\SI{0.5}{(kmol/m^3)^{0.5}/h}$, $c_\mathrm{be}=\SI{1}{kmol/m^3}$.
+Melyik határeset ad nagyobb konverziót?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mk-f3}]
+\Modell
+Szakaszos reaktorban $\sqrt c=\sqrt{c_\mathrm{be}}-kt/2$ ($t\le4$ h, utána $c=0$); szegregált: \eqref{eq:mk-szegregalt};
+maximálisan kevert TKE: $c+k\tau\sqrt c-c_\mathrm{be}=0$.
+
+\Szamitas
+Maximálisan kevert: $\sqrt c=x$, $x^2+1{,}5x-1=0$, $x=0{,}5$, $c=0{,}25$. A szkript kimenete: szegregált
+$\bar c=\SI{0.3285}{kmol/m^3}$, maximálisan kevert $\SI{0.2500}{kmol/m^3}$.
+
+\Eredmeny
+A maximálisan kevert reaktor konverziója \SI{75}{\percent}, a szegregálté \SI{67}{\percent}.
+
+\Ertelmezes
+Egynél kisebb rendnél fordul a helyzet: a keveredés gyorsít, mert a kis koncentrációjú anyagrészek sebessége
+relatíve nagy. A szegregált modellben ráadásul a hosszú ideig bent lévő elemekben a reagens elfogy
+(nulla koncentráción ,,üresjáratban'' vannak), miközben a rövid ideig bent lévők kevéssé alakulnak át.
+\end{megoldas}
+
+\begin{feladat}{Előkevert betáplálás}{mk-f4}
+Ismételje meg a \ref{pel:mk-curl}.\ példát előkevert betáplálással ($c_\mathrm{A}=c_\mathrm{B}=0{,}5$ minden belépő
+elemben) $I=0$ és $I=10$ esetén, és vesse össze Zwietering határeseteivel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mk-f4}]
+\Modell
+Curl-modell \texttt{kulon = false}-szal. Határesetek TKE-eloszlásra: szegregált
+$\bar c=\int_0^\infty\frac{0{,}5}{1+0{,}5\,\mathrm{Da}\,\theta}e^{-\theta}\dd\theta$; mikrokevert: $0{,}2317$.
+
+\Szamitas
+A szkript kimenete: $I=0$: $\langle c_\mathrm{A}\rangle=0{,}2082$; $I=10$: $0{,}2211$; elmélet: szegregált $0{,}2096$,
+mikrokevert $0{,}2317$.
+
+\Eredmeny
+Előkevert betáplálásnál a koncentráció a szegregált (\SI{0.210}{}) és a mikrokevert (\SI{0.232}{kmol/m^3}) érték
+között van, $I$ növelésével az utóbbi felé tolódik.
+
+\Ertelmezes
+Előkevert betáplálásnál a mikrokeveredés hatása kicsi (két százalékpont) és ellentétes irányú: másodrendű
+reakciónál a szegregáció a kedvezőbb. Külön betáplálásnál viszont a hatás sokkal nagyobb (0,5 és 0,23 között).
+Az $I=0$ szimuláció jól egyezik a szegregált elmélettel – ez a Monte-Carlo modell ellenőrzése.
+\end{megoldas}
+
+\begin{feladat}{A Monte-Carlo becslés szórása}{mk-f5}
+Vizsgálja meg, hogyan függ a \ref{pel:mk-curl}.\ példa átlagkoncentrációjának időbeli szórása az elemszámtól
+($N=250;\ 1000;\ 4000$, $I=10$)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mk-f5}]
+\Modell
+A szimulációt különböző $N$-nel futtatjuk; a $5<\theta<10$ szakaszon számítjuk $\langle c_\mathrm{A}\rangle(\theta)$ átlagát és szórását.
+
+\Szamitas
+A szkript kimenete: $N=250$: átlag $0{,}2689$, szórás $0{,}0132$; $N=1000$: $0{,}2879$, $0{,}0089$; $N=4000$: $0{,}2778$, $0{,}0044$.
+
+\Eredmeny
+Az elemszám négyszerezésével a szórás kb.\ a felére csökken.
+
+\Ertelmezes
+A Monte-Carlo becslés hibája $\sim N^{-1/2}$: egy tizedesjeggyel pontosabb eredményhez százszor annyi elem kell.
+Az átlagok eltérése (0,27--0,29) a véletlen ingadozás nagyságrendjébe esik; megbízható összehasonlításhoz
+hosszabb átlagolási idő vagy több független futtatás kell. A szimuláció számítási igénye a lépésszámmal
+és az elemszámmal arányos.
+\end{megoldas}
