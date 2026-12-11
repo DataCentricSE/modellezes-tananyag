@@ -100,7 +100,7 @@ Momentumegyenletek: $\mu_0=\mu_{0,0}+B_0t$, $\mu_1=\mu_{1,0}+G\bigl(\mu_{0,0}t+B
 \matlabresz{ch11/fejezet11_peldak.m}{pelda1}
 \begin{kimenet}
 t = 60 min: mu0 = 40000.0 1/L (momentumegyenlet 40000.0)
-             mu1 = 4.008e+06 µm/L (momentumegyenlet 4e+06)
+             mu1 = 4.007e+06 µm/L (momentumegyenlet 4e+06)
 beoltókristályok átlagmérete: 220.00 µm (100 + G t = 220 µm)
 \end{kimenet}
 
@@ -195,13 +195,13 @@ Oldjuk meg a Smoluchowski-egyenletet $K=300$ méretosztállyal ($\beta=1$, $N_0=
 \matlabkod{ch11/smoluchowski.m}
 \matlabresz{ch11/fejezet11_peldak.m}{pelda3}
 \begin{kimenet}
-t =  2.0: N = 0.50000 (an. 0.50000), össztömeg 1.000000, max. hiba 6.1e-12
-t =  5.0: N = 0.28571 (an. 0.28571), össztömeg 1.000000, max. hiba 1.5e-11
-t = 10.0: N = 0.16667 (an. 0.16667), össztömeg 1.000000, max. hiba 8.2e-12
+t =  2.0: N = 0.50000 (an. 0.50000), össztömeg 1.000000, max. hiba 5.3e-12
+t =  5.0: N = 0.28571 (an. 0.28571), össztömeg 1.000000, max. hiba 4.2e-12
+t = 10.0: N = 0.16667 (an. 0.16667), össztömeg 1.000000, max. hiba 7.4e-12
 \end{kimenet}
 
 \Eredmeny
-A numerikus megoldás $10^{-11}$ pontossággal egyezik az analitikussal; az össztömeg megmarad, a részecskeszám
+A numerikus megoldás $10^{-11}$-nél jobb pontossággal egyezik az analitikussal; az össztömeg megmarad, a részecskeszám
 $t=10$-ig hatodára csökken (\cref{fig:pm-aggr}).
 
 \Ertelmezes

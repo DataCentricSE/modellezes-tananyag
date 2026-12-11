@@ -14,7 +14,7 @@ c0 = sqrt(s.gamma*s.p0/s.rho0);                     % hangsebesség
 fprintf('hangsebesség c = %.1f m/s, időlépés kb. %.2e s\n', c0, s.CFL*s.dx/(c0 + s.vbe));
 eredm = zeros(3, 4);
 for i = 1:3
-    s.nlepes = [100 300 800](i);
+    nlep = [100 300 800];  s.nlepes = nlep(i);
     [x, rho, v, p, t] = maccormack_1d(s);
     eredm(i, :) = [t*1e3, v(50), (p(2) - s.p0), max(abs(v - s.vbe))];
     fprintf('%4d lépés (t = %.3f ms): v(x = 0,25 m) = %6.2f m/s, p(be) - p(ki) = %7.1f Pa\n', ...

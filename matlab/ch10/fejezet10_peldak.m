@@ -11,7 +11,7 @@ addpath(fullfile('..', 'kozos'));
 p = struct('k', 2e-5, 'M', 0.1, 'rho', 2000, 'cs', 1000, 'V', 1, 'm0', 50);
 r0 = 0.5e-3;                                         % m
 p.Nsz = p.m0/(p.rho*4/3*pi*r0^3);                    % a szemcsék száma
-opts = odeset('RelTol', 1e-10, 'AbsTol', 1e-14, 'Events', @(t, r) deal(r - 1e-9, 1, -1));
+opts = odeset('RelTol', 1e-10, 'AbsTol', 1e-14, 'Events', @oldodas_esemeny);
 [t, r, te] = ode45(@(t, r) oldodas(t, r, p), [0 2000], r0, opts);
 c = (p.m0 - p.Nsz*p.rho*4/3*pi*max(r, 0).^3)/(p.M*p.V);
 fprintf('szemcseszám = %.3e;  teljes oldódás: t = %.1f s;  végső c = %.1f mol/m3\n', p.Nsz, te, c(end));
@@ -67,9 +67,11 @@ abra_mentes(f3, 'ch10_hatasossag', [16 7]);
 fprintf('\n--- Feladatok ---\n');
 % 10.1. feladat – mennyi anyag oldódik fel, ha a telítési koncentráció csak 300 mol/m3?
 p2 = p;  p2.cs = 300;
-[t2, r2] = ode45(@(t, r) oldodas(t, r, p2), [0 20000], r0, odeset('RelTol', 1e-10, 'AbsTol', 1e-14));
+[t2, r2] = ode45(@(t, r) oldodas(t, r, p2), [0 10000], r0, odeset('RelTol', 1e-8, 'AbsTol', 1e-12));
 c2 = (p2.m0 - p2.Nsz*p2.rho*4/3*pi*r2.^3)/(p2.M*p2.V);
-fprintf('10.1: c* = 300: végső r = %.4f mm, c = %.2f mol/m3, feloldódott hányad = %.3f\n', r2(end)*1e3, c2(end), 1 - (r2(end)/r0)^3);
+req = r0*(1 - p2.cs*p2.M*p2.V/p2.m0)^(1/3);         % egyensúlyi sugár az anyagmérlegből
+fprintf('10.1: c* = 300: r(10000 s) = %.4f mm (egyensúly %.4f mm), c = %.2f mol/m3, feloldódott hányad = %.3f\n', ...
+    r2(end)*1e3, req*1e3, c2(end), 1 - (r2(end)/r0)^3);
 % 10.2. feladat – fele akkora szemcsék
 tau2 = [rhoB*(Rm/2)/(3*b*kg*cA), rhoB*(Rm/2)^2/(6*b*De*cA), rhoB*(Rm/2)/(b*ks*cA)];
 fprintf('10.2: R = 2,5 mm: tau = %s s, összesen %.1f s (arány %.3f)\n', mat2str(tau2, 4), sum(tau2), sum(tau2)/sum(tau));
