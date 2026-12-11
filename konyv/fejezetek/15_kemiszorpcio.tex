@@ -1,0 +1,471 @@
+% =====================================================================
+%  15. fejezet – Kemiszorpció
+%  Forrás: VEMKFOM458M_11_Atadas_Reakcio.pdf (Árva P., Németh S.)
+% =====================================================================
+\chapter[Kemiszorpció]{Anyagátadás kémiai reakcióval: kemiszorpció}\label{ch:kemiszorpcio}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Ha az elnyelt komponens a folyadékban reagál, a reakció már a
+határfelület közelében fogyasztja, ezért meredekebb lesz a koncentrációprofil, és nő az átadás
+sebessége. A fejezet a \cref{ch:anyagatadas}.\ fejezet elméleteit egészíti ki reakcióval. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item le tudja vezetni a film koncentrációprofilját és áramsűrűségét elsőrendű reakció esetén;
+  \item ki tudja számítani a Hatta-számot és a gyorsítási tényezőt a film-, a penetrációs és a Danckwerts-elmélettel;
+  \item a Hatta-szám alapján el tudja dönteni, hogy lassú, gyors vagy pillanatszerű a reakció, és ennek mi a tervezési következménye;
+  \item fel tudja írni és meg tudja oldani a film és a főrész dinamikus modelljét reakcióval.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A filmelmélet kiterjesztése reakcióra}\label{sec:km-film}
+% ---------------------------------------------------------------------
+
+A filmelmélet feltételezései (\cref{sec:aa-film}) egy újjal bővülnek: a fázisban oldódó A komponens
+ott elsőrendű reakcióban átalakul, $r=kc_\mathrm{A}$, $\nu_\mathrm{A}=-1$, vagyis a forrástag
+$R_\mathrm{A}=-kc_\mathrm{A}$. A reakció a filmben és a főrészben egyaránt végbemegy.
+
+\paragraph{Modell.}
+\begin{equation}\label{eq:km-film}
+  D\frac{\dd^2c_\mathrm{A}}{\dd x^2}=kc_\mathrm{A},\qquad c_\mathrm{A}(0)=c^*_\mathrm{A},\qquad c_\mathrm{A}(\delta)=c_{\mathrm{AF}} .
+\end{equation}
+A karakterisztikus egyenlet gyökei $\lambda_{1,2}=\pm\sqrt{k/D}$, így az általános megoldás és a
+peremfeltételekből adódó állandók
+\begin{equation}
+  c_\mathrm{A}=K_1\cosh\bigl(\sqrt{k/D}\,x\bigr)+K_2\sinh\bigl(\sqrt{k/D}\,x\bigr),\qquad
+  K_1=c^*_\mathrm{A},\quad K_2=\frac{c_{\mathrm{AF}}-c^*_\mathrm{A}\cosh\alpha}{\sinh\alpha},
+\end{equation}
+ahol
+\begin{equation}\label{eq:km-hatta}
+  \alpha=\mathrm{Ha}=\delta\sqrt{\frac kD}=\frac{\sqrt{kD}}{\beta},\qquad \beta=\frac D\delta
+\end{equation}
+a \emph{Hatta-szám}. Az $\sinh(a-b)=\sinh a\cosh b-\cosh a\sinh b$ azonossággal a profil dimenziótlan
+alakban ($y=c_\mathrm{A}/c^*_\mathrm{A}$, $z=x/\delta$, $y_\mathrm{F}=c_{\mathrm{AF}}/c^*_\mathrm{A}$):
+\begin{equation}\label{eq:km-profil}
+  y(z)=\frac{\sinh\bigl(\mathrm{Ha}(1-z)\bigr)+y_\mathrm{F}\sinh(\mathrm{Ha}\,z)}{\sinh\mathrm{Ha}} .
+\end{equation}
+A Hatta-szám négyzete két idő aránya: $\mathrm{Ha}^2=k\delta^2/D=t_\textnormal{át}/t_\mathrm r$, ahol
+$t_\textnormal{át}=\delta^2/D$ a filmen való átdiffundálás ideje, $t_\mathrm r=1/k$ a reakcióidő. Ha a reakció
+sokkal gyorsabb az átdiffundálásnál, a komponens a filmben elreagál, mielőtt a főrészbe érne.
+
+\paragraph{Felületi áram.} A profil deriváltjából
+\begin{equation}\label{eq:km-j0}
+\begin{aligned}
+  j_0&=-D\frac{\dd c_\mathrm{A}}{\dd x}\Big|_{x=0}=\beta\,\frac{\mathrm{Ha}}{\tanh\mathrm{Ha}}
+  \Bigl(c^*_\mathrm{A}-\frac{c_{\mathrm{AF}}}{\cosh\mathrm{Ha}}\Bigr),\\
+  j_\delta&=-D\frac{\dd c_\mathrm{A}}{\dd x}\Big|_{x=\delta}=\beta\,\mathrm{Ha}
+  \Bigl(\frac{c^*_\mathrm{A}}{\sinh\mathrm{Ha}}-\frac{c_{\mathrm{AF}}}{\tanh\mathrm{Ha}}\Bigr).
+\end{aligned}
+\end{equation}
+A határfelületen belépő ($j_0$) és a főrészbe átlépő ($j_\delta$) áram különbsége a filmben elreagált
+mennyiség. A reakció hatását a \emph{gyorsítási tényező} méri: a kémiai és a fizikai abszorpció áramának aránya
+azonos hajtóerő ($c_{\mathrm{AF}}=0$) mellett,
+\begin{equation}\label{eq:km-E}
+  E=\frac{j_\text{kém}}{j_\text{fiz}}=\frac{\mathrm{Ha}}{\tanh\mathrm{Ha}} .
+\end{equation}
+Kis Hatta-számnál $\tanh\mathrm{Ha}\approx\mathrm{Ha}$, így $E\approx1$; nagynál $\tanh\mathrm{Ha}\approx1$, és
+$E\approx\mathrm{Ha}$, azaz $j=\sqrt{kD}\,c^*_\mathrm{A}$ – az áram független a filmvastagságtól, vagyis a
+hidrodinamikától.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \begin{axis}[width=7.5cm,height=5cm,xmin=0,xmax=4,ymin=0,ymax=12,xlabel={$\alpha$},
+     legend pos=north west,grid=major,legend style={font=\footnotesize}]
+    \addplot[pekek,thick,domain=0:4,samples=80]{sinh(x)}; \addlegendentry{$\sinh\alpha$}
+    \addplot[pebordo,thick,dashed,domain=0:4,samples=80]{cosh(x)}; \addlegendentry{$\cosh\alpha$}
+    \addplot[pezold,thick,dotted,domain=0:4,samples=80]{tanh(x)}; \addlegendentry{$\tanh\alpha$}
+  \end{axis}
+\end{tikzpicture}
+\caption{A hiperbolikus függvények. $\alpha>2$-re $\tanh\alpha\approx1$ és $\sinh\alpha\approx\cosh\alpha\approx e^\alpha/2$.}
+\label{fig:km-hiperbolikus}
+\end{figure}
+
+\begin{pelda}{Koncentrációprofil a filmben}{km-profil}
+Ábrázoljuk a dimenziótlan koncentrációprofilt $c_{\mathrm{AF}}=0$ mellett $\mathrm{Ha}=0{,}1$; $0{,}3$; $1$; $3$ és
+$10$ értékre, és számítsuk ki a gyorsítási tényezőt, valamint a főrészbe jutó hányadot ($j_\delta/j_0$)!
+
+\Modell
+\eqref{eq:km-profil}, \eqref{eq:km-j0} és \eqref{eq:km-E}, $y_\mathrm{F}=0$; ekkor $j_\delta/j_0=1/\cosh\mathrm{Ha}$.
+
+\Szamitas
+\matlabkod{ch15/film_reakcio.m}
+\matlabresz{ch15/fejezet15_peldak.m}{pelda1}
+\begin{kimenet}
+Ha =  0.1: E = Ha/tanh(Ha) =  1.003, a főrészbe jutó hányad jd/j0 = 0.9950
+Ha =  0.3: E = Ha/tanh(Ha) =  1.030, a főrészbe jutó hányad jd/j0 = 0.9566
+Ha =  1.0: E = Ha/tanh(Ha) =  1.313, a főrészbe jutó hányad jd/j0 = 0.6481
+Ha =  3.0: E = Ha/tanh(Ha) =  3.015, a főrészbe jutó hányad jd/j0 = 0.0993
+Ha = 10.0: E = Ha/tanh(Ha) = 10.000, a főrészbe jutó hányad jd/j0 = 0.0001
+\end{kimenet}
+
+\Eredmeny
+$\mathrm{Ha}\le0{,}3$-nál a profil gyakorlatilag lineáris, és a gyorsítás \SI{3}{\percent} alatti; $\mathrm{Ha}=3$-nál a
+belépő áram \SI{90}{\percent}-a a filmben elreagál, $\mathrm{Ha}=10$-nél a komponens a film első tizedében elfogy
+(\cref{fig:km-profil}).
+
+\Ertelmezes
+A Hatta-szám a ,,reakciózóna'' vastagságának ($\sqrt{D/k}$) és a filmvastagságnak az aránya. Gyors reakciónál a
+film nagy része ,,üres'', a reakció a határfelület közvetlen közelében zajlik; a főrész reakciótérfogata ilyenkor
+kihasználatlan, a berendezést a határfelület nagyságára kell tervezni.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch15_profil.pdf}
+\caption{Dimenziótlan koncentrációprofil a filmben különböző Hatta-számoknál ($c_{\mathrm{AF}}=0$).}
+\label{fig:km-profil}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A film és a főrész dinamikus modellje reakcióval}\label{sec:km-dinamika}
+% ---------------------------------------------------------------------
+
+A kvázistacionárius filmmodell jogosságát – ahogy a \ref{pel:aa-film}.\ példában – a film instacionárius
+modelljével ellenőrizzük, most reakcióval:
+\begin{equation}\label{eq:km-dinamikus}
+  \frac{\partial c_\mathrm{A}}{\partial t}=D\frac{\partial^2c_\mathrm{A}}{\partial x^2}-kc_\mathrm{A},\qquad
+  l\,\ddt{c_{\mathrm{AF}}}=-D\frac{\partial c_\mathrm{A}}{\partial x}\Big|_{x=\delta}-l\,k\,c_{\mathrm{AF}},
+\end{equation}
+ahol $l=1/\omega$. A diszkretizált alak az \eqref{eq:aa-implicit} sémától csak a $-k\,\Delta t\,c_i^{k+1}$, illetve
+$-k\,\Delta t\,c_{\mathrm{AF}}^{k+1}$ taggal tér el. A főrész kvázistacionárius modellje \eqref{eq:km-j0}-ből:
+\begin{equation}\label{eq:km-kvazi}
+  \ddt{c_{\mathrm{AF}}}=\omega\beta\,\mathrm{Ha}\Bigl(\frac{c^*_\mathrm{A}}{\sinh\mathrm{Ha}}-\frac{c_{\mathrm{AF}}}{\tanh\mathrm{Ha}}\Bigr)-kc_{\mathrm{AF}},
+\end{equation}
+amely $\dd c_{\mathrm{AF}}/\dd t=a-bc_{\mathrm{AF}}$ alakú lineáris egyenlet, megoldása $c_{\mathrm{AF}}=(a/b)(1-e^{-bt})$.
+Gyakori (és hibás) egyszerűsítés a \emph{naiv} modell, amely a filmben elhanyagolja a reakciót:
+$\dd c_{\mathrm{AF}}/\dd t=\omega\beta(c^*_\mathrm{A}-c_{\mathrm{AF}})-kc_{\mathrm{AF}}$.
+
+\begin{megjegyzes}
+\textbf{Rácsfinomság.} A diszkrét modellben a cellaméretnek a reakciózóna vastagságánál ($\sqrt{D/k}$) jóval
+kisebbnek kell lennie. Az eredeti előadásbeli öt pontos film $\delta=\SI{1}{mm}$-nél $\Delta x=\SI{0.2}{mm}$, ami a
+\SI{0.1}{mm}-es reakciózóna kétszerese – ezért ott a főrész koncentrációját nagyságrendekkel túlbecsli. Az alábbi
+példában $n=100$ cellát használunk; a felületi áramot másodrendű egyoldali differenciával számítjuk.
+\end{megjegyzes}
+
+\begin{pelda}{Dinamikus és kvázistacionárius modell reakcióval}{km-dinamika}
+$D=\SI{1e-9}{m^2/s}$, $k=\SI{0.1}{s^{-1}}$, $\omega=\SI{100}{m^{-1}}$ ($l=\SI{1}{cm}$), $c^*_\mathrm{A}=\SI{1}{mol/m^3}$, kezdetben
+A-mentes folyadék. Hasonlítsuk össze a dinamikus, a kvázistacionárius és a naiv modellt $\delta=\SI{0.1}{mm}$
+($\mathrm{Ha}=1$) és $\delta=\SI{1}{mm}$ ($\mathrm{Ha}=10$) esetén!
+
+\Modell
+\eqref{eq:km-dinamikus} implicit sémával ($n=100$, $\Delta t=\SI{0.1}{s}$), \eqref{eq:km-kvazi} és a naiv modell.
+
+\Szamitas
+\matlabkod{ch15/film_reakcio_dinamikus.m}
+\matlabresz{ch15/fejezet15_peldak.m}{pelda3}
+\begin{kimenet}
+delta = 0.1 mm, Ha = 1, t = 100 s:
+   cF = 8.399e-03 (dinamikus), 8.399e-03 (kvázistac.), 9.901e-03 (naiv)
+   stac. cF = 8.399e-03;  j0 = 1.306e-05 mol/(m2 s), kvázistac. 1.306e-05
+delta = 1.0 mm, Ha = 10, t = 2500 s:
+   cF = 9.043e-07 (dinamikus), 8.990e-07 (kvázistac.), 9.990e-04 (naiv)
+   stac. cF = 8.990e-07;  j0 = 9.965e-06 mol/(m2 s), kvázistac. 1.000e-05
+\end{kimenet}
+
+\Eredmeny
+$\mathrm{Ha}=1$-nél a dinamikus és a kvázistacionárius modell azonos állandósult értéket ad
+($c_{\mathrm{AF}}=\SI{8.40e-3}{mol/m^3}$), a naiv modell \SI{18}{\percent}-kal többet. $\mathrm{Ha}=10$-nél a főrész
+koncentrációja \SI{9e-7}{mol/m^3}, a naiv modell ezt ezerszeresen túlbecsüli (\cref{fig:km-dinamika}). A kis
+(\SI{0.6}{\percent}-os) eltérés a dinamikus és a kvázistacionárius érték között a rács véges finomságából ered.
+
+\Ertelmezes
+Mindkét esetben a reakcióidő ($1/k=\SI{10}{s}$) határozza meg a főrész beállási idejét; a $\delta=\SI{1}{mm}$-es
+film átdiffundálási ideje (\SI{1000}{s}) a gyors reakció miatt nem számít, mert a komponens a filmben elreagál. A
+naiv modell gyors reakciónál nemcsak pontatlan, hanem minőségileg hibás: ,,áthozza'' a komponenst a filmen,
+amelyben valójában elfogy. A belépő áramot ($j_0\approx\sqrt{kD}\,c^*=\SI{1e-5}{mol/(m^2.s)}$) viszont jól adja vissza
+mindkét kvázistacionárius modell, ha a filmben is számolunk a reakcióval.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch15_dinamika.pdf}
+\caption{A főrész koncentrációja reakció mellett: dinamikus filmmodell, kvázistacionárius modell (reakció a filmben) és naiv modell.}
+\label{fig:km-dinamika}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Penetrációs és felületmegújulási elmélet reakcióval}\label{sec:km-penetracio}
+% ---------------------------------------------------------------------
+
+\paragraph{Higbie-elmélet.} A felületelemben instacionárius diffúzió és reakció zajlik:
+\begin{equation}\label{eq:km-higbie}
+  \frac{\partial c_\mathrm{A}}{\partial t}=D\frac{\partial^2c_\mathrm{A}}{\partial x^2}-kc_\mathrm{A};\qquad
+  t=0:\ c_\mathrm{A}=c_{\mathrm{AF}};\quad x=0:\ c_\mathrm{A}=c^*_\mathrm{A};\quad x\to\infty:\ c_\mathrm{A}=c_{\mathrm{AF}} .
+\end{equation}
+$c_{\mathrm{AF}}=0$ esetén (Danckwerts megoldása) a profil
+\begin{equation}
+  \frac{c_\mathrm{A}}{c^*_\mathrm{A}}=\frac12e^{-x\sqrt{k/D}}\operatorname{erfc}\Bigl(\frac{x}{2\sqrt{Dt}}-\sqrt{kt}\Bigr)
+  +\frac12e^{x\sqrt{k/D}}\operatorname{erfc}\Bigl(\frac{x}{2\sqrt{Dt}}+\sqrt{kt}\Bigr),
+\end{equation}
+a pillanatnyi és a $(0,t^*)$ időtartományra átlagolt áramsűrűség
+\begin{equation}\label{eq:km-higbie-j}
+  j(t)=\sqrt{kD}\Bigl(\operatorname{erf}\sqrt{kt}+\frac{e^{-kt}}{\sqrt{\pi kt}}\Bigr)c^*_\mathrm{A},\qquad
+  \langle j\rangle=\sqrt{kD}\Bigl[\Bigl(1+\frac{1}{2kt^*}\Bigr)\operatorname{erf}\sqrt{kt^*}+\frac{e^{-kt^*}}{\sqrt{\pi kt^*}}\Bigr]c^*_\mathrm{A}.
+\end{equation}
+A fizikai átadási tényező $\beta=2\sqrt{D/(\pi t^*)}$, így $\mathrm{Ha}=\sqrt{kD}/\beta=\sqrt{\pi kt^*}/2$, azaz $kt^*=4\mathrm{Ha}^2/\pi$.
+
+\paragraph{Danckwerts-elmélet.} A $j(t)$ áramot a $\psi(t)=se^{-st}$ koreloszlással átlagolva
+\begin{equation}\label{eq:km-danckwerts}
+  \langle j\rangle=\int_0^\infty j(t)\,se^{-st}\,\dd t=\sqrt{D(s+k)}\;c^*_\mathrm{A}=\beta\sqrt{1+\mathrm{Ha}^2}\;c^*_\mathrm{A},
+  \qquad \beta=\sqrt{Ds},\quad \mathrm{Ha}=\sqrt{k/s} .
+\end{equation}
+$c_{\mathrm{AF}}>0$ esetén a Danckwerts-elmélet szerint
+$j=\beta\sqrt{1+\mathrm{Ha}^2}\bigl(c^*_\mathrm{A}-c_{\mathrm{AF}}/(1+\mathrm{Ha}^2)\bigr)$.
+
+\begin{table}[htbp]
+\centering
+\caption{Az átadási áramsűrűség elsőrendű reakció esetén a három elmélet szerint (a fizikai $\beta$ mindhárom esetben ugyanaz).}
+\label{tab:km-osszevetes}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{lll}
+\toprule
+Elmélet & $c_{\mathrm{AF}}=0$ & $c_{\mathrm{AF}}>0$\\
+\midrule
+film & $j=\beta\dfrac{\mathrm{Ha}}{\tanh\mathrm{Ha}}c^*_\mathrm{A}$ & $j=\beta\dfrac{\mathrm{Ha}}{\tanh\mathrm{Ha}}\Bigl(c^*_\mathrm{A}-\dfrac{c_{\mathrm{AF}}}{\cosh\mathrm{Ha}}\Bigr)$\\
+Higbie & \eqref{eq:km-higbie-j}, $kt^*=4\mathrm{Ha}^2/\pi$ & --\\
+Danckwerts & $j=\beta\sqrt{1+\mathrm{Ha}^2}\,c^*_\mathrm{A}$ & $j=\beta\sqrt{1+\mathrm{Ha}^2}\Bigl(c^*_\mathrm{A}-\dfrac{c_{\mathrm{AF}}}{1+\mathrm{Ha}^2}\Bigr)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{pelda}{A gyorsítási tényező a három elmélet szerint}{km-gyorsitas}
+Számítsuk ki a gyorsítási tényezőt a film-, a Higbie- és a Danckwerts-elmélet szerint a Hatta-szám függvényében!
+
+\Modell
+$E_\text{film}=\mathrm{Ha}/\tanh\mathrm{Ha}$; $E_\text{Higbie}=\langle j\rangle/(\beta c^*_\mathrm{A})$ \eqref{eq:km-higbie-j}-ből,
+$\sqrt{kD}/\beta=\mathrm{Ha}$ és $kt^*=4\mathrm{Ha}^2/\pi$ behelyettesítésével; $E_\text{Danckwerts}=\sqrt{1+\mathrm{Ha}^2}$.
+
+\Szamitas
+\matlabkod{ch15/gyorsitasi_tenyezo.m}
+\matlabresz{ch15/fejezet15_peldak.m}{pelda2}
+\begin{kimenet}
+   Ha     film   Higbie  Danckwerts
+   0.1    1.003    1.004    1.005
+   0.3    1.030    1.038    1.044
+   1.0    1.313    1.379    1.414
+   2.0    2.075    2.196    2.236
+   3.0    3.015    3.131    3.162
+  10.0   10.000   10.039   10.050
+\end{kimenet}
+
+\Eredmeny
+A három elmélet $\mathrm{Ha}<0{,}3$-nál egyaránt $E\approx1$-et, $\mathrm{Ha}>3$-nál $E\approx\mathrm{Ha}$-t ad; a
+különbségek legfeljebb \SI{8}{\percent}-osak, a Higbie-elmélet értéke mindig a másik kettő közé esik (\cref{fig:km-gyorsitas}).
+
+\Ertelmezes
+A gyorsítási tényező alakja – és így a tervezés – gyakorlatilag nem függ attól, melyik átadási elméletet
+választjuk; a Hatta-szám a meghatározó. Ezért a gyakorlatban a matematikailag legegyszerűbb film- vagy
+Danckwerts-alakot használják. Gyors reakciónál mindhárom elmélet szerint $j\to\sqrt{kD}\,c^*_\mathrm{A}$.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch15_gyorsitas.pdf}
+\caption{A gyorsítási tényező a Hatta-szám függvényében a három elmélet szerint.}
+\label{fig:km-gyorsitas}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Reakciórezsimek és redukált modellek}\label{sec:km-rezsimek}
+% ---------------------------------------------------------------------
+
+A Hatta-szám alapján három rezsimet különböztetünk meg:
+\begin{enumerate}
+  \item \textbf{Lassú reakció} ($\mathrm{Ha}<0{,}3$): $\cosh\mathrm{Ha}\approx1$, $\mathrm{Ha}/\tanh\mathrm{Ha}\approx1$, így
+        $j=\beta(c^*_\mathrm{A}-c_{\mathrm{AF}})$: a reakció nem gyorsítja az átadást, a főrészben zajlik. A fázismodell
+        \eqref{eq:aa-fazis} a fizikai $\beta$-val és $R_\mathrm{A}=-kc_{\mathrm{AF}}$ forrással írható. Ha emellett
+        $k\ll\omega\beta$, a főrész telített ($c_{\mathrm{AF}}\approx c^*_\mathrm{A}$), és a folyamat kinetikailag
+        szabályozott: a folyadéktérfogat a meghatározó.
+  \item \textbf{Gyors reakció} ($\mathrm{Ha}>2$--3): $c_{\mathrm{AF}}\approx0$, $\tanh\mathrm{Ha}\approx1$, $j=\sqrt{kD}\,c^*_\mathrm{A}$:
+        a reakció a filmben zajlik, az áram független $\beta$-tól; a határfelület nagysága a meghatározó.
+  \item \textbf{Pillanatszerű reakció} (A $+$ B $\to$ C, nagyon nagy $k$): A és B nem lehet egyszerre jelen, a
+        reakció egy síkban (reakciófront) zajlik, amelyhez A a felület felől, B a főrész felől diffundál. Az áram a
+        két diffúzió sebességétől függ; a filmelmélet szerint
+        \begin{equation}\label{eq:km-Einf}
+          E_\infty=1+\frac{D_\mathrm{B}c_{\mathrm{BF}}}{\nu_\mathrm{B}D_\mathrm{A}c^*_\mathrm{A}} .
+        \end{equation}
+        Másodrendű reakciónál ($r=k_2c_\mathrm{A}c_\mathrm{B}$) a pszeudo-elsőrendű közelítés ($k=k_2c_{\mathrm{BF}}$) akkor
+        érvényes, ha $\mathrm{Ha}\ll E_\infty$, vagyis B a határfelületnél sem fogy el.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+  \draw[->] (0,0) -- (6.3,0) node[below]{$x$};
+  \draw[->] (0,0) -- (0,3.4) node[left]{$c$};
+  \draw[dashed] (4.5,0) node[below]{$\delta$} -- (4.5,3.2);
+  \node[below] at (0,0) {0};
+  \node[left] at (0,2.8) {$c^*_\mathrm{A}$};
+  \draw[pekek,thick] (0,2.8) -- (4.5,1.9) -- (6.2,1.9);
+  \node[pekek,above] at (5.4,1.9) {1};
+  \draw[pebordo,thick] (0,2.8) .. controls (1.2,1.0) and (2.5,0.35) .. (4.5,0.25) -- (6.2,0.25);
+  \node[pebordo,above] at (5.4,0.25) {2};
+  \draw[pezold!70!black,thick] (0,2.8) -- (1.6,0);
+  \draw[pezold!70!black,thick,dashed] (1.6,0) -- (4.5,2.2) -- (6.2,2.2);
+  \node[pezold!70!black,above] at (5.4,2.2) {3: $c_{\mathrm{BF}}$};
+  \node[pezold!70!black,below] at (1.6,0) {front};
+\end{tikzpicture}
+\caption{Koncentrációprofilok a folyadékfilmben: 1 – lassú, 2 – gyors, 3 – pillanatszerű reakció (szaggatott: a B reaktáns).}
+\label{fig:km-rezsimek}
+\end{figure}
+
+\begin{pelda}{CO$_2$ abszorpciója NaOH-oldatban}{km-co2}
+CO$_2$-ot nyeletünk el \SI{1}{mol/l} NaOH-oldatban (25\,°C). A CO$_2$ + 2\,OH$^-$ reakció másodrendű,
+$k_2\approx\SI{8.0e3}{l/(mol.s)}$; $D_\mathrm{A}=\SI{1.9e-9}{m^2/s}$, $D_\mathrm{B}=\SI{5.3e-9}{m^2/s}$, $k_\mathrm{L}=\SI{1e-4}{m/s}$, a
+CO$_2$ egyensúlyi oldhatósága \SI{0.1}{bar} parciális nyomásnál $c^*_\mathrm{A}=\SI{3.4e-3}{mol/l}$. Melyik rezsimben
+vagyunk, és mekkora az abszorpció sebessége?
+
+\Modell
+Pszeudo-elsőrendű közelítés: $k=k_2c_{\mathrm{OH}}$; $\mathrm{Ha}=\sqrt{kD_\mathrm{A}}/k_\mathrm{L}$; $E=\sqrt{1+\mathrm{Ha}^2}$
+\eqref{eq:km-danckwerts}; ellenőrzés \eqref{eq:km-Einf}-mal, $\nu_\mathrm{B}=2$; $j=Ek_\mathrm{L}c^*_\mathrm{A}$.
+
+\Szamitas
+\matlabresz{ch15/fejezet15_peldak.m}{pelda4}
+\begin{kimenet}
+k1 = 8000 1/s, Ha = 39.0, E (Danckwerts) = 39.0, E_inf = 411
+j = E kL c* = 1.326e-02 mol/(m2 s);  fizikai abszorpcióval: 3.400e-04 mol/(m2 s)
+\end{kimenet}
+
+\Eredmeny
+$\mathrm{Ha}=39$: gyors reakció; $E=39\ll E_\infty=411$, tehát a pszeudo-elsőrendű közelítés jogos. Az abszorpció
+sebessége \SI{1.33e-2}{mol/(m^2.s)}, a fizikai abszorpció 39-szerese.
+
+\Ertelmezes
+A lúgos mosás ezért hatékony a CO$_2$ eltávolítására: a reakció a folyadékfilmben fogyasztja el a CO$_2$-ot, és az
+átadás gyakorlatilag független a folyadék keverésétől. Ha a lúg a mosótorony alján elfogy ($c_{\mathrm{OH}}$ csökken),
+$E_\infty$ és Ha is csökken; kis lúgkoncentrációnál a rezsim a pillanatszerű reakció felé tolódik, ahol a lúg
+diffúziója szabja meg a sebességet.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:km-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A kemiszorpció filmmodellje $D c''=kc$; a megoldás hiperbolikus függvényekkel írható, a meghatározó paraméter a
+        Hatta-szám, $\mathrm{Ha}=\delta\sqrt{k/D}=\sqrt{kD}/\beta$.
+  \item A gyorsítási tényező a filmelmélet szerint $\mathrm{Ha}/\tanh\mathrm{Ha}$, a Danckwerts-elmélet szerint
+        $\sqrt{1+\mathrm{Ha}^2}$; a három elmélet néhány százalékon belül egyezik.
+  \item $\mathrm{Ha}<0{,}3$: lassú reakció, a főrészben; $\mathrm{Ha}>2$: gyors reakció, a filmben, $j=\sqrt{kD}\,c^*_\mathrm{A}$;
+        pillanatszerű reakciónál a reaktánsok diffúziója szab határt ($E_\infty$).
+  \item A naiv modell (fizikai átadás + reakció csak a főrészben) gyors reakciónál nagyságrendekkel hibás.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch15} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet15\_peldak.m} -- a 15.1--15.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet15\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{film\_reakcio.m}, \texttt{gyorsitasi\_tenyezo.m}, \texttt{film\_reakcio\_dinamikus.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/15\_kemiszorpcio.ipynb} és \texttt{python/15\_kemiszorpcio\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:km-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Reakciórezsim}{km-f1}
+$D=\SI{1.5e-9}{m^2/s}$, $\beta=\SI{2e-4}{m/s}$. Milyen rezsimbe esik a kemiszorpció, ha a pszeudo-elsőrendű
+sebességi együttható $k=0{,}01$, $50$, illetve \SI{1e4}{s^{-1}}?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:km-f1}]
+\Modell
+$\mathrm{Ha}=\sqrt{kD}/\beta$ \eqref{eq:km-hatta}; lassú: $\mathrm{Ha}<0{,}3$, gyors: $\mathrm{Ha}>2$.
+
+\Szamitas
+$\sqrt{0{,}01\cdot1{,}5\cdot10^{-9}}/2\cdot10^{-4}=0{,}019$; $k=50$: $1{,}37$; $k=10^4$: $19{,}4$.
+
+\Eredmeny
+Lassú, átmeneti, illetve gyors reakció.
+
+\Ertelmezes
+Az első esetben a berendezést a folyadéktérfogatra (tartózkodási idő), a harmadikban a határfelületre kell
+méretezni. Az átmeneti tartományban ($\mathrm{Ha}\approx1$) mindkettő számít: a teljes \eqref{eq:km-j0}--\eqref{eq:km-kvazi}
+modellt kell használni.
+\end{megoldas}
+
+\begin{feladat}{Gyorsítási tényező}{km-f2}
+Számítsa ki a gyorsítási tényezőt $\mathrm{Ha}=2$-nél a három elmélet szerint!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:km-f2}]
+\Modell
+\cref{tab:km-osszevetes}, $kt^*=4\cdot4/\pi=5{,}093$.
+
+\Szamitas
+$E_\text{film}=2/\tanh2=2/0{,}964=2{,}075$; $E_\text{Danckwerts}=\sqrt5=2{,}236$; Higbie:
+$E=\mathrm{Ha}\bigl[(1+\frac1{2kt^*})\operatorname{erf}\sqrt{kt^*}+\frac{e^{-kt^*}}{\sqrt{\pi kt^*}}\bigr]=2\,(1{,}0982\cdot0{,}9986+0{,}0015)=2{,}196$.
+
+\Eredmeny
+$E=2{,}08$; $2{,}20$; $2{,}24$.
+
+\Ertelmezes
+Az eltérés \SI{8}{\percent}-on belüli; a mérési adatok (és a $k$ bizonytalansága) ennél többnyire nagyobb szórást
+okoznak, ezért az elmélet választása másodlagos.
+\end{megoldas}
+
+\begin{feladat}{A filmben elreagáló hányad}{km-f3}
+Hány százaléka reagál el a határfelületen belépő A-nak a filmben $\mathrm{Ha}=0{,}3$; $1$ és $3$ esetén ($c_{\mathrm{AF}}=0$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:km-f3}]
+\Modell
+$1-j_\delta/j_0=1-1/\cosh\mathrm{Ha}$ \eqref{eq:km-j0}.
+
+\Szamitas
+$1-1/\cosh0{,}3=0{,}043$; $1-1/\cosh1=0{,}352$; $1-1/\cosh3=0{,}901$.
+
+\Eredmeny
+\SI{4.3}{\percent}, \SI{35.2}{\percent}, \SI{90.1}{\percent}.
+
+\Ertelmezes
+$\mathrm{Ha}=0{,}3$ felett a filmbeli reakció már nem hanyagolható el: ez a lassú rezsim határának fizikai tartalma.
+\end{megoldas}
+
+\begin{feladat}{Szükséges határfelület}{km-f4}
+A \ref{pel:km-co2}.\ példa körülményei között mekkora határfelület kell \SI{1}{mol/s} CO$_2$ elnyeléséhez? Mekkora
+kellene fizikai abszorpcióval (azonos $k_\mathrm{L}$ és $c^*_\mathrm{A}$ mellett)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:km-f4}]
+\Modell
+$A=\dot n/j$, $j=Ek_\mathrm{L}c^*_\mathrm{A}$, illetve $k_\mathrm{L}c^*_\mathrm{A}$ (a folyadék főrésze CO$_2$-mentes).
+
+\Szamitas
+$A=1/0{,}01326=\SI{75}{m^2}$; fizikai abszorpcióval $1/3{,}4\cdot10^{-4}=\SI{2941}{m^2}$.
+
+\Eredmeny
+\SI{75}{m^2}, illetve kb.\ \SI{2900}{m^2}.
+
+\Ertelmezes
+\SI{200}{m^2/m^3} fajlagos felületű töltettel ez \SI{0.4}{m^3}, illetve \SI{15}{m^3} töltetet jelent. Fizikai
+abszorpciónál ráadásul a folyadék gyorsan telítődne, így a valós különbség még nagyobb.
+\end{megoldas}
+
+\begin{feladat}{A keverés hatása}{km-f5}
+A Danckwerts-elmélettel ($D=\SI{2e-9}{m^2/s}$) hasonlítsa össze az áramsűrűséget $s=5$ és \SI{20}{s^{-1}}
+felületmegújulási sebességnél $k=0{,}01$ és \SI{1000}{s^{-1}} esetén ($c_{\mathrm{AF}}=0$)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:km-f5}]
+\Modell
+$j/c^*_\mathrm{A}=\sqrt{D(s+k)}$ \eqref{eq:km-danckwerts}.
+
+\Szamitas
+$k=0{,}01$: $\sqrt{2\cdot10^{-9}\cdot5{,}01}=\SI{1.001e-4}{m/s}$, $s=20$: \SI{2.000e-4}{m/s}; $k=1000$: \SI{1.418e-3}{m/s},
+illetve \SI{1.428e-3}{m/s}.
+
+\Eredmeny
+Lassú reakciónál a négyszeres felületmegújulás kétszeres áramot ad, gyors reakciónál csak \SI{0.7}{\percent}-kal nagyobbat.
+
+\Ertelmezes
+Gyors reakciónál az intenzívebb keverés (nagyobb $s$, illetve $\beta$) nem növeli a fajlagos áramot – csak a
+határfelület (buborékméret, töltet) növelése segít. Lassú reakciónál viszont a keverés közvetlenül gyorsítja az
+abszorpciót.
+\end{megoldas}
