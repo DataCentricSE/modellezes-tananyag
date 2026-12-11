@@ -1,0 +1,365 @@
+% =====================================================================
+%  21. fejezet – Katalitikus csőreaktor: metanolszintézis
+%  Forrás: Katalitikus reaktor szimulációja Aspen Plusban (Takács-Bárkányi Á.);
+%          Al-Malah: Aspen Plus – Chemical Engineering Applications, 7. fejezet
+% =====================================================================
+\chapter[Katalitikus csőreaktor]{Katalitikus csőreaktor: metanolszintézis LHHW-kinetikával}\label{ch:katalitikus}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A szilárd katalizátoros gázfázisú reakciók sebességét a katalizátor felületén lejátszódó
+adszorpció, felületi reakció és deszorpció határozza meg; a sebességi egyenletek ezért nem egyszerű hatványfüggvények. A fejezet
+a \cref{sec:hf-lhhw} szakaszban bevezetett LHHW-formalizmust a metanolszintézis csöves reaktorára alkalmazza, megmutatja, hogyan
+kell a kinetikát az Aspen Plus LHHW-alakjára hozni, majd MATLAB-ban felépíti és megoldja a reaktor modelljét, és
+érzékenységvizsgálattal megkeresi a legjobb szelektivitáshoz tartozó üzemi pontot. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri az Eley--Rideal- és a Langmuir--Hinshelwood--Hougen--Watson-mechanizmust és az általános LHHW-alakot;
+  \item át tudja írni a sebességi egyenletet az Aspen Plus paramétereire ($A$, $B$ együtthatók);
+  \item fel tudja írni és meg tudja oldani egy izoterm katalitikus csőreaktor modelljét párhuzamos, megfordítható reakciókkal;
+  \item el tudja végezni és értelmezni tudja a hőmérséklet és a nyomás szerinti érzékenységvizsgálatot.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Felületi mechanizmusok és az általános LHHW-alak}\label{sec:kat-lhhw}
+% ---------------------------------------------------------------------
+
+Az \textbf{Eley--Rideal}-mechanizmusban csak az egyik reaktáns (A) adszorbeálódik, és a gázfázisból érkező B-vel reagál:
+$\mathrm{A}^*+\mathrm{B}\to\mathrm{AB}$. A \textbf{Langmuir--Hinshelwood--Hougen--Watson}- (LHHW-) mechanizmusban mindkét reaktáns
+adszorbeálódik a katalizátor aktív helyein, ott reagál, majd a termék deszorbeálódik: $\mathrm{A}^*+\mathrm{B}^*\to\mathrm{AB}^*\to\mathrm{AB}$
+(\cref{fig:kat-mech}). A sebességmeghatározó lépés feltételezésével (\cref{sec:hf-lhhw}) mindig az alábbi szerkezetű egyenlet adódik:
+\begin{equation}\label{eq:kat-altalanos}
+  r=\frac{(\text{kinetikai tényező})\,(\text{hajtóerő})}{(\text{adszorpciós tag})}
+   =\frac{k\,e^{-E/RT}\Bigl(k_1\prod_iC_i^{\alpha_i}-k_2\prod_jC_j^{\beta_j}\Bigr)}{\Bigl(\sum_{i=1}^MK_i\prod_jC_j^{\nu_{ij}}\Bigr)^m} ,
+\end{equation}
+ahol $C$ a koncentráció, a móltört vagy a parciális nyomás (Aspenben a ,,[Ci] basis''), $m$ az adszorpciós kitevő (a
+sebességmeghatározó lépésben részt vevő aktív helyek száma). Az Aspen Plus a hajtóerő- és az adszorpciós állandókat
+\begin{equation}\label{eq:kat-AB}
+  \ln K=A+\frac BT+C\ln T+DT
+\end{equation}
+alakban várja; többnyire $C=D=0$, így $A=\ln k_0$ és $B=-E/R$ (pozitív $B$ az exoterm adszorpciónak felel meg).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[thick] (0,0) -- (4,0); \foreach \x in {0.5,1.5,...,3.5} \draw (\x,0) -- (\x-0.2,-0.2);
+  \node at (2,-0.55) {Eley--Rideal};
+  \shade[ball color=pekek!50] (1.2,0.25) circle (0.22); \node at (1.2,0.25) {\scriptsize A};
+  \shade[ball color=pebordo!40] (2.8,1.3) circle (0.22); \node at (2.8,1.3) {\scriptsize B};
+  \draw[->,thick] (2.65,1.1) -- (1.45,0.4);
+  \begin{scope}[xshift=6cm]
+  \draw[thick] (0,0) -- (4,0); \foreach \x in {0.5,1.5,...,3.5} \draw (\x,0) -- (\x-0.2,-0.2);
+  \node at (2,-0.55) {Langmuir--Hinshelwood};
+  \shade[ball color=pekek!50] (1.4,0.25) circle (0.22); \node at (1.4,0.25) {\scriptsize A};
+  \shade[ball color=pebordo!40] (2.6,0.25) circle (0.22); \node at (2.6,0.25) {\scriptsize B};
+  \draw[<->,thick] (1.65,0.25) -- (2.35,0.25);
+  \draw[->,thick] (2,0.6) -- (2,1.3) node[above] {AB};
+  \end{scope}
+\end{tikzpicture}
+\caption{Eley--Rideal- és Langmuir--Hinshelwood-mechanizmus.}
+\label{fig:kat-mech}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A metanolszintézis kinetikája}\label{sec:kat-metanol}
+% ---------------------------------------------------------------------
+
+A Cu/ZnO katalizátoron lejátszódó két párhuzamos, megfordítható, exoterm (illetve a második visszafelé exoterm) reakció:
+\begin{align}
+  \mathrm{CO_2}+3\,\mathrm{H_2}&\rightleftharpoons\mathrm{CH_3OH}+\mathrm{H_2O}, & \Delta H_1&\approx\SI{-49.5}{kJ/mol},\\
+  \mathrm{CO_2}+\mathrm{H_2}&\rightleftharpoons\mathrm{CO}+\mathrm{H_2O}, & \Delta H_2&\approx\SI{+41.2}{kJ/mol}.
+\end{align}
+A Bussche és Froment által illesztett, az Aspen alapegységeire (parciális nyomás Pa-ban, sebesség \si{kmol/(kg.s)} katalizátor)
+átszámított sebességi egyenletek:
+\begin{gather}
+  r_1=\frac{1{,}07\cdot10^{-13}e^{4413{,}76/T}p_{\mathrm{CO_2}}p_{\mathrm{H_2}}-4{,}182\cdot10^{7}e^{-2645{,}97/T}\,p_{\mathrm{CH_3OH}}p_{\mathrm{H_2O}}/p_{\mathrm{H_2}}^2}{\Theta^3},\label{eq:kat-r1}\\
+  r_2=\frac{122\,e^{-11398{,}24/T}p_{\mathrm{CO_2}}-1{,}1412\,e^{-6624{,}98/T}\,p_{\mathrm{CO}}p_{\mathrm{H_2O}}/p_{\mathrm{H_2}}}{\Theta},\label{eq:kat-r2}\\
+  \Theta=1+3453{,}38\,\frac{p_{\mathrm{H_2O}}}{p_{\mathrm{H_2}}}+1{,}578\cdot10^{-3}e^{2068{,}44/T}\sqrt{p_{\mathrm{H_2}}}+6{,}62\cdot10^{-16}e^{14928{,}9/T}p_{\mathrm{H_2O}} .\label{eq:kat-theta}
+\end{gather}
+A kinetikai tényezőt a hajtóerőbe olvasztottuk ($k=1$, $E=0$): így az Aspen nem kap negatív aktiválási energiát, a hajtóerő- és az
+adszorpciós tagban viszont tetszőleges előjelű $B$ megengedett. Az $r_1$ nevezője köbös: a víz és a hidrogén versengő adszorpciója
+a metanolképződést erősebben gátolja, mint a vízgáz-reakciót. A cél a metanolképződés maximalizálása a CO-képződéssel
+szemben, amelyet a szelektivitással mérünk: $S=y_{\mathrm{CH_3OH}}/y_{\mathrm{CO}}$ a termékben.
+
+\begin{pelda}{Az Aspen-paraméterek}{kat-aspen}
+Számítsuk ki a hajtóerő- és az adszorpciós tagok $A$ és $B$ paraméterét, valamint a két reakció egyensúlyi állandóját
+\SI{250}{\celsius}-on!
+
+\Modell
+\eqref{eq:kat-AB}: $A=\ln k_0$, $B$ az exponens számlálója; $K_j=k_{f,j}/k_{b,j}$.
+
+\Szamitas
+\matlabkod{ch21/metanol_sebesseg.m}
+\matlabresz{ch21/fejezet21_peldak.m}{pelda1}
+\begin{kimenet}
+tag                       A = ln k0      B [K]
+r1 hajtóerő, előre         -29.8659    4413.76
+r1 hajtóerő, vissza         17.5489   -2645.97
+r2 hajtóerő, előre           4.8040  -11398.24
+r2 hajtóerő, vissza          0.1321   -6624.98
+adszorpció, H2O/H2           8.1471       0.00
+adszorpció, H2^0,5          -6.4516    2068.44
+adszorpció, H2O            -34.9513   14928.92
+250 °C: K1 = kf/kb = 1.856e-15 Pa^-2, K2 = 0.0117
+\end{kimenet}
+
+\Eredmeny
+Az $r_1$ előremenő tagja $A=-29{,}866$, $B=4413{,}76$; a visszafelé tag $A=17{,}549$, $B=-2645{,}97$ – egyezésben a gyakorlati
+segédlet értékeivel. \SI{250}{\celsius}-on $K_1=\SI{1.86e-15}{Pa^{-2}}$ ($=\SI{1.86e-5}{bar^{-2}}$), $K_2=0{,}0117$.
+
+\Ertelmezes
+A metanolképződés egyensúlyi állandója $\mathrm{Pa}^{-2}$ dimenziójú: a molszámcsökkenés miatt a nagy nyomás kedvez a
+metanolnak. A vízgáz-reakció ($K_2\ll1$) ezen a hőmérsékleten visszafelé hajlik, ha a betáplálás CO-t tartalmaz; a hőmérséklet
+emelésével $K_2$ nő (\ref{fel:kat-f3}.\ feladat), a CO-képződés felé tolódik.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{A csőreaktor modellje}\label{sec:kat-reaktor}
+% ---------------------------------------------------------------------
+
+Ipari metanolreaktor: csőköteges, nem adiabatikus töltött ágy, a köpenyoldalon forrásban lévő víz vezeti el a hőt (Lurgi-típus).
+A cső hőmérsékletét állandónak tekintve (Aspenben: \emph{Reactor with specified temperature}) és a nyomásesést elhanyagolva az
+RPlug-modell egyenletei a katalizátortömeg mentén
+\begin{equation}\label{eq:kat-rplug}
+  \frac{\dd F_i}{\dd w}=\sum_{j=1}^2\nu_{ij}r_j\bigl(p_1,\dots,p_5,T\bigr),\qquad p_i=P\frac{F_i}{\sum_kF_k},\qquad F_i(0)=F_{i,0},
+\end{equation}
+ahol $w$ a reaktor elejétől számított katalizátortömeg; a teljes tömeg
+$W=N_\text{cső}\frac{\pi D^2}4L\,\rho_\mathrm{p}(1-\varepsilon_\mathrm{b})$. Numerikus szempontból a feladat merev (a vízgáz-reakció a reaktor
+elején gyorsan egyensúlyba kerül), ezért merev megoldót (\texttt{ode15s}) használunk, és a független változót a $\xi=w/W\in[0,1]$
+dimenziótlan tömegre, az áramokat \si{kmol/h}-ra skálázzuk.
+
+\paragraph{Adatok.} A gyakorlat (Luyben, 2011, alapján) adatai: \SI{7900}{} cső, $L=\SI{12}{m}$; a csőátmérőt
+($D=\SI{0.04}{m}$), a katalizátor sűrűségét ($\rho_\mathrm{p}=\SI{1775}{kg/m^3}$), az ágy porozitását ($\varepsilon_\mathrm{b}=0{,}4$) és a
+\SI{36500}{kmol/h} betáplálás összetételét (CO \SI{10}{\percent}, CO$_2$ \SI{8}{\percent}, H$_2$ \SI{80}{\percent}, H$_2$O \SI{0.4}{\percent},
+CH$_3$OH \SI{1.6}{\percent}) szemléltető, a gyakorlat arányainak megfelelő értéknek vettük fel. Az Aspen-futtatás ugyanezekkel az
+adatokkal megismételhető; az eredmények kis eltérése a termodinamikai modellből (SRK, nem ideális gáz) adódhat.
+
+\begin{pelda}{A reaktor 250\,°C-on és 150 bar nyomáson}{kat-alap}
+Számítsuk ki a kilépő áramokat, a konverziót és a szelektivitást, valamint a móltörtprofilokat!
+
+\Modell
+\eqref{eq:kat-rplug} \eqref{eq:kat-r1}--\eqref{eq:kat-theta} sebességekkel; $\nu$ oszlopai a két reakció.
+
+\Szamitas
+\matlabkod{ch21/metanol_reaktor.m}
+\matlabkod{ch21/metanol_futtat.m}
+\matlabresz{ch21/fejezet21_peldak.m}{pelda2}
+\begin{kimenet}
+katalizátortömeg: W = 126873 kg
+       be [kmol/h] ki [kmol/h]
+CO           3650        505
+CO2          2920       2074
+H2          29200      20370
+H2O           146        992
+CH3OH         584       4576
+CO2-konverzió 0.290, (CO+CO2)-konverzió 0.608, szelektivitás S = yCH3OH/yCO = 9.06
+\end{kimenet}
+
+\Eredmeny
+A metanoltermelés \SI{3992}{kmol/h} (\SI{4576}{kmol/h} a kilépő áramban), a szén-oxidok \SI{60.8}{\percent}-a alakul át, a
+szelektivitás $S=9{,}06$. A CO mennyisége csökken: a vízgáz-reakció visszafelé fut (\cref{fig:kat-profil}).
+
+\Ertelmezes
+A CO a fordított vízgáz-reakcióban a metanolképződés vizét fogyasztja el és CO$_2$-t termel, amely aztán metanollá alakul;
+a CO tehát közvetve metanolforrás, és a víz eltávolításával csökkenti az adszorpciós gátlást is. A profilok szerint a reaktor
+első harmadában megy végbe az átalakulás nagy része; a végén a hajtóerő az egyensúly közelében kicsi.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch21_profil.pdf}
+\caption{Móltörtek a csőreaktor hossza mentén (250\,°C, 150 bar; a H$_2$ nincs ábrázolva).}
+\label{fig:kat-profil}
+\end{figure}
+
+\begin{pelda}{Érzékenységvizsgálat}{kat-erzekenyseg}
+Hogyan függ a szelektivitás a csőhőmérséklettől (\SIrange{200}{280}{\celsius}) és a nyomástól (\SIrange{50}{150}{bar})?
+
+\Modell
+\eqref{eq:kat-rplug} megoldása a $T$--$P$ rács minden pontjában (Aspenben: \emph{Model Analysis Tools -- Sensitivity}, a
+változtatott változók a reaktor hőmérséklete és nyomása, a táblázatba a Fortran-ban definiált $S=y_{\mathrm{CH_3OH}}/y_\mathrm{CO}$ kerül).
+
+\Szamitas
+\matlabresz{ch21/fejezet21_peldak.m}{pelda3}
+\begin{kimenet}
+a legnagyobb szelektivitás: S = 9.93 (T = 260 °C, P = 150 bar)
+T [°C]:         200   210   220   230   240   250   260   270   280
+P =  50 bar:   0.36  0.67  1.39  2.56  3.00  2.25  1.51  1.02  0.70
+P =  70 bar:   0.35  0.65  1.38  2.90  4.42  4.06  2.84  1.93  1.32
+P =  90 bar:   0.34  0.62  1.34  2.97  5.23  5.88  4.49  3.08  2.12
+P = 110 bar:   0.33  0.60  1.30  2.93  5.61  7.36  6.34  4.45  3.07
+P = 130 bar:   0.32  0.58  1.25  2.86  5.74  8.40  8.22  6.03  4.18
+P = 150 bar:   0.31  0.56  1.21  2.77  5.74  9.06  9.93  7.76  5.42
+\end{kimenet}
+
+\Eredmeny
+Minden nyomáson van optimális hőmérséklet, amely a nyomással nő (\SI{50}{bar}: \SI{240}{\celsius}, \SI{150}{bar}: \SI{260}{\celsius});
+a legnagyobb szelektivitás a vizsgált tartományban \SI{150}{bar}-on, 250--\SI{260}{\celsius} között van (\cref{fig:kat-erzekenyseg}). Az
+Aspen-segédlet (\SI{25}{\celsius}-os rácson) \SI{250}{\celsius}-ot és \SI{150}{bar}-t kapott.
+
+\Ertelmezes
+Alacsony hőmérsékleten a metanolképződés kinetikailag lassú (és az erős adszorpció gátolja), magas hőmérsékleten az
+exoterm reakció egyensúlya kedvezőtlen, a vízgáz-reakció egyensúlya pedig a CO felé tolódik – a kettő között maximum van. A nagy
+nyomás a molszámcsökkenés miatt az egyensúlyt is, a sebességet is javítja. A valódi optimum a költségektől is függ: a nagy nyomás
+kompresszorköltséget, a hőmérséklet tartása intenzív hűtést igényel.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{ch21_erzekenyseg.pdf}
+\caption{A metanolszelektivitás a csőhőmérséklet függvényében különböző nyomásokon.}
+\label{fig:kat-erzekenyseg}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Szimuláció Aspen Plusban}\label{sec:kat-aspen}
+% ---------------------------------------------------------------------
+
+A gyakorlati segédlet szerinti lépések\footnote{Takács-Bárkányi Á.: Katalitikus reaktor szimulációja Aspen Plus programban;
+Al-Malah, K.\ I.\ M.: Aspen Plus -- Chemical Engineering Applications, Wiley, 2017, 7.\ fejezet. Az Aspen-futtatás eredményei helyett
+itt a MATLAB-modell eredményei szerepelnek.}:
+\begin{enumerate}
+  \item \textbf{Komponensek:} CO, CO$_2$, H$_2$, H$_2$O, CH$_3$OH. \textbf{Tulajdonságmódszer:} SRK; a \emph{Binary Interaction --
+        SRKKIJ-1} lapon az \emph{Estimate missing parameters by UNIFAC} opciót be kell kapcsolni, majd \emph{Reset} és \emph{Next}.
+  \item \textbf{Folyamatábra:} betáplálás $\to$ RPLUG $\to$ termék. \textbf{Specifications:} \emph{Reactor with specified temperature}
+        (állandó csőhőmérséklet); alternatívaként állandó hőmérsékletű hűtőközeg megadott hőátbocsátási tényezővel (ekkor a reaktor
+        csőköteges hőcserélőként működik). \textbf{Configuration:} csövek száma, hossza, átmérője. \textbf{Catalyst:} a szemcse sűrűsége
+        és az ágy porozitása (vagy a katalizátortöltet tömege).
+  \item \textbf{Reakciók:} két \emph{LHHW} típusú reakció; reagáló fázis gőz, sebességi alap a katalizátortömeg, $k=1$, $E=0$, ,,[Ci]
+        basis'' a parciális nyomás. \emph{Driving Force}: Term 1 (előre) kitevők CO$_2$: 1, H$_2$: 1; Term 2 (visszafelé) CH$_3$OH: 1,
+        H$_2$O: 1, H$_2$: $-2$; az $A$, $B$ együtthatók a \ref{pel:kat-aspen}.\ példa szerint. \emph{Adsorption}: kitevő 3 (az $r_2$-nél 1),
+        négy tag: konstans (minden kitevő 0, $A=0$), H$_2$O/H$_2$ (H$_2$O: 1, H$_2$: $-1$), $\sqrt{\mathrm{H_2}}$ (H$_2$: 0,5), H$_2$O (H$_2$O: 1).
+  \item \textbf{Eredmények:} \emph{Stream Results}, a reaktor hőterhelése (erősen exoterm), \emph{Profiles} a hossz vagy a tartózkodási
+        idő mentén. Az egyes reakciók irányát egyenként futtatva lehet ellenőrizni.
+  \item \textbf{Érzékenységvizsgálat:} \emph{Sensitivity S-1}; Vary: a reaktor hőmérséklete és nyomása; Define: a metanol és a CO móltörtje
+        a termékben; Fortran: $S=y_{\mathrm{CH_3OH}}/y_\mathrm{CO}$; Tabulate: $S$; ábrázolás \emph{Results Curve}-vel, a nyomás mint paraméter.
+\end{enumerate}
+Önálló vizsgálatok: hogyan befolyásolja a betáplálás CO-tartalma (a CO$_2$ és a H$_2$ változatlansága mellett) az optimális hőmérsékletet és
+nyomást; mi az a legkisebb CO-mennyiség, amellyel a legalacsonyabb hőmérsékleten és nyomáson $S\ge5$ (vö.\ \ref{fel:kat-f5}.\ feladat).
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:kat-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Az LHHW-sebesség szerkezete: kinetikai tényező $\times$ hajtóerő / adszorpciós tag$^m$; az Aspen a tagok állandóit $\ln K=A+B/T$
+        alakban kéri, a kinetikai tényező a hajtóerőbe olvasztható.
+  \item A katalitikus csőreaktor (RPlug) modellje a katalizátortömeg menti anyagmérlegek rendszere; párhuzamos, megfordítható
+        reakciók esetén merev, skálázással és merev megoldóval jól kezelhető.
+  \item Az érzékenységvizsgálat a szelektivitás optimumát mutatja meg; a kinetika és az egyensúly ellentétes hőmérsékletfüggése adja
+        a maximumot.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch21} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet21\_peldak.m} -- a 21.1--21.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet21\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{metanol\_sebesseg.m}, \texttt{metanol\_reaktor.m}, \texttt{metanol\_futtat.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/21\_katalitikus\_reaktor.ipynb} és
+\texttt{python/21\_katalitikus\_reaktor\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:kat-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Adszorpciós paraméterek}{kat-f1}
+Számítsa ki az adszorpciós tag három nem konstans tagjának Aspen-paramétereit!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kat-f1}]
+\Modell
+$A=\ln K_0$, $B$ az exponens számlálója \eqref{eq:kat-theta}.
+
+\Szamitas
+$\ln3453{,}38=8{,}147$, $B=0$; $\ln(1{,}578\cdot10^{-3})=-6{,}452$, $B=2068{,}44$; $\ln(6{,}62\cdot10^{-16})=-34{,}951$, $B=14928{,}9$.
+
+\Eredmeny
+$(8{,}147;\,0)$, $(-6{,}452;\,2068{,}44)$, $(-34{,}951;\,14928{,}9)$.
+
+\Ertelmezes
+A pozitív $B$ az adszorpciós állandók csökkenését jelenti a hőmérséklettel (exoterm adszorpció): magasabb hőmérsékleten kisebb a gátlás.
+\end{megoldas}
+
+\begin{feladat}{Hőterhelés}{kat-f2}
+Mekkora hőt kell elvonni a \ref{pel:kat-alap}.\ példa reaktorából ($\Delta H_1=\SI{-49.5}{kJ/mol}$, $\Delta H_2=\SI{+41.2}{kJ/mol}$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kat-f2}]
+\Modell
+Reakciókoordináták: $\xi_1=F_{\mathrm{CH_3OH}}-F_{\mathrm{CH_3OH},0}$, $\xi_2=F_\mathrm{CO}-F_{\mathrm{CO},0}$; $Q=\xi_1\Delta H_1+\xi_2\Delta H_2$.
+
+\Szamitas
+$\xi_1=\SI{3992}{kmol/h}$, $\xi_2=\SI{-3145}{kmol/h}$; $Q=(3992\cdot(-49{,}5)-3145\cdot41{,}2)\,\si{MJ/h}=\SI{-327}{GJ/h}=\SI{-90.9}{MW}$.
+
+\Eredmeny
+\SI{90.9}{MW}-ot kell elvonni.
+
+\Ertelmezes
+Mindkét reakció hőt termel (a második visszafelé fut). Ezért izoterm üzemhez a köpenyoldali gőzfejlesztés elengedhetetlen; a
+megtermelt gőz az üzem energiamérlegében hasznosul.
+\end{megoldas}
+
+\begin{feladat}{A vízgáz-reakció egyensúlya}{kat-f3}
+Számítsa ki $K_2$-t 220 és \SI{280}{\celsius}-on!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kat-f3}]
+\Modell
+$K_2=\frac{122}{1{,}1412}\exp\bigl(-(11398{,}24-6624{,}98)/T\bigr)=106{,}9\,e^{-4773{,}3/T}$.
+
+\Szamitas
+$T=493{,}15$: $K_2=0{,}0067$; $T=553{,}15$: $K_2=0{,}0191$.
+
+\Eredmeny
+$K_2$ közel háromszorosára nő.
+
+\Ertelmezes
+A fordított vízgáz-reakció endoterm, ezért magasabb hőmérsékleten több CO képződik: ez a szelektivitás csökkenésének egyik oka a
+\ref{pel:kat-erzekenyseg}.\ példában.
+\end{megoldas}
+
+\begin{feladat}{Más reaktorméret}{kat-f4}
+Számítsa ki a metanoltermelést és a szelektivitást \SI{39000}{kmol/h} (azonos összetételű) betáplálással, \SI{12.9}{m} hosszú,
+\SI{8500}{} csöves reaktorral (\SI{250}{\celsius}, \SI{150}{bar})!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kat-f4}]
+\Modell
+\eqref{eq:kat-rplug}, $W$ az új geometriával.
+
+\Szamitas
+$F_{\mathrm{CH_3OH}}=\SI{4939}{kmol/h}$, $S=9{,}57$.
+
+\Eredmeny
+\SI{4939}{kmol/h} metanol a kilépésben, $S=9{,}57$.
+
+\Ertelmezes
+A katalizátor/betáplálás arány \SI{8}{\percent}-kal nagyobb (hosszabb tartózkodási idő), így a konverzió és a szelektivitás is kissé nő.
+\end{megoldas}
+
+\begin{feladat}{A betáplálás CO-tartalma}{kat-f5}
+Hogyan változik a szelektivitás \SI{250}{\celsius}-on és \SI{150}{bar}-on, ha a betáplálás CO-tartalmát 500, 1000, 2000, illetve
+\SI{3650}{kmol/h}-ra állítjuk (a többi komponens változatlan)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kat-f5}]
+\Modell
+\eqref{eq:kat-rplug} a módosított betáplálással.
+
+\Szamitas
+$S=4{,}95$; $5{,}54$; $6{,}88$; $9{,}06$.
+
+\Eredmeny
+\SI{1000}{kmol/h} CO-val már $S>5$; \SI{500}{kmol/h}-val éppen alatta marad.
+
+\Ertelmezes
+A CO a vízgáz-reakció egyensúlyát a CO$_2$ képződése felé tolja, ezért a CO-tartalom növelésével kevesebb CO ,,keletkezik'' nettó
+módon, és a víz fogyasztása csökkenti a gátlást. Az Aspen-feladat kérdése ugyanez: a legkisebb CO-mennyiség keresése adott $S$-hez
+a $T$--$P$ rács alsó határán.
+\end{megoldas}

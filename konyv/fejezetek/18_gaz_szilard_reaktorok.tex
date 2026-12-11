@@ -1,0 +1,350 @@
+% =====================================================================
+%  18. fejezet – Gáz–szilárd reaktorok
+%  Forrás: VEMKFOM458M_14_G_Sz_reakt.pdf (Németh S.); Levenspiel (1972)
+% =====================================================================
+\chapter{Gáz--szilárd reaktorok}\label{ch:gazszilard}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Gáz--szilárd reakcióknál (égetés, pörkölés, redukció, elgázosítás) a szilárd
+reaktáns szemcséi a berendezésen áthaladva alakulnak át. A berendezés konverziója három szint eredménye: az
+\emph{egy szemcse} átalakulási kinetikája (\cref{sec:szm-mag}), a \emph{szemcsehalmaz} méreteloszlása és a szilárd fázis
+\emph{tartózkodásiidő-eloszlása} (\cref{ch:rtd}). A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item osztályozni tudja a gáz--szilárd reaktorokat a fázisok állapota és áramlása szerint;
+  \item fel tudja írni a fogyó szemcse modelljét több soros ellenállással, és fel tudja ismerni a meghatározó lépést;
+  \item ki tudja számítani egy méreteloszlású szemcsehalmaz konverzióját dugattyús, kevert és kaszkád berendezésben.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Gáz--szilárd reakciók és reaktortípusok}\label{sec:gsz-tipusok}
+% ---------------------------------------------------------------------
+
+A reakciók a termékek halmazállapota szerint csoportosíthatók:
+\begin{itemize}[nosep]
+  \item gáz termék, a szemcse fogy: $\mathrm{A(g)}+b\,\mathrm{B(s)}\to\text{gáz}$, pl.\ $\mathrm{C}+\mathrm{O_2}\to\mathrm{CO_2}$;
+  \item szilárd termék, a szemcse mérete állandó (hamuréteg): pl.\ $\mathrm{CaC_2}+\mathrm{N_2}\to\mathrm{CaCN_2}+\mathrm{C}$;
+  \item gáz és szilárd termék egyaránt, pl.\ szulfidércek pörkölése: $\mathrm{2\,ZnS}+3\,\mathrm{O_2}\to\mathrm{2\,ZnO}+2\,\mathrm{SO_2}$.
+\end{itemize}
+A berendezéseket a szilárd fázis állapota és a fázisok relatív áramlása szerint osztályozzuk (\cref{tab:gsz-tipusok}).
+
+\begin{table}[htbp]
+\centering
+\caption{Gáz--szilárd reaktorok osztályozása.}
+\label{tab:gsz-tipusok}
+\begin{tabular}{p{0.42\textwidth}p{0.48\textwidth}}
+\toprule
+A szilárd fázis állapota & A fázisok áramlása\\
+\midrule
+álló réteg (a halmazsűrűségnek megfelelően tölti ki a teret) & a szilárd áll, a gáz a felülettel párhuzamosan, merőlegesen vagy átáramolva halad\\
+mozgó réteg (gravitációs áramlás, keverés: forgó csőkemence) & mindkét fázis mozog: egyenáram, ellenáram, keresztáram\\
+fluidizált réteg & a szilárd fázis közel tökéletesen kevert, a gáz buborékokban és az emulzióban áramlik\\
+hígított állapot (pneumatikus szállítás) & mindkét fázis közel dugattyúsan, egyenáramban\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Az egy szemcse modelljei}\label{sec:gsz-szemcse}
+% ---------------------------------------------------------------------
+
+A kifogyó mag modell (Yagi és Kunii) elemi lépéseit és három határesetét a \cref{sec:szm-mag} szakaszban tárgyaltuk. A
+teljes modell a gázfilmre, a hamurétegre és a magra:
+\begin{align}
+  &\text{gázfilm:}\quad \frac{\partial c_\mathrm{A}}{\partial t}=D_\mathrm{G}\frac{\partial^2c_\mathrm{A}}{\partial x^2},\qquad
+    x\to\infty:\ c_\mathrm{A}=c_\mathrm{A}^\mathrm{G},\\
+  &\text{hamuréteg:}\quad \frac{\partial c_\mathrm{A}}{\partial t}=D_\mathrm{e}\Bigl(\frac{\partial^2c_\mathrm{A}}{\partial r^2}+\frac2r\frac{\partial c_\mathrm{A}}{\partial r}\Bigr),\qquad
+    r=R:\ c_\mathrm{A}=c_\mathrm{A}^\mathrm{S}(t),\\
+  &\text{mag felülete:}\quad 4\pi r_c^2D_\mathrm{e}\frac{\partial c_\mathrm{A}}{\partial r}\Big|_{r_c}=4\pi r_c^2\,k''c_\mathrm{A}(r_c),\qquad
+   -\rho_\mathrm{B}4\pi r_c^2\ddt{r_c}=b\,4\pi r_c^2k''c_\mathrm{A}(r_c),
+\end{align}
+a felület két oldalán az áramok egyenlők. Kvázistacionárius közelítésben (a gázkoncentráció-profil gyorsan beáll a mag
+lassú mozgásához képest) a három soros ellenállás összeadódik, és a mag sebessége
+\begin{equation}\label{eq:gsz-soros}
+  -\ddt{r_c}=\frac{b\,c_\mathrm{A}^\mathrm{G}/\rho_\mathrm{B}}
+  {\dfrac{r_c^2}{R^2k_\mathrm{g}}+\dfrac{(R-r_c)r_c}{RD_\mathrm{e}}+\dfrac1{k''}} ;
+\end{equation}
+integrálva a teljes átalakulás ideje $\tau=\tau_\mathrm{f}+\tau_\mathrm{h}+\tau_\mathrm{r}$ – a \eqref{eq:szm-film}--\eqref{eq:szm-reakcio}
+egyenletek összege.
+
+\paragraph{Fogyó szemcse.} Ha nem képződik hamuréteg (pl.\ szénégés), a szemcse sugara csökken, és a gázfilm-tényező a
+mérettel változik. A Ranz--Marshall-korreláció, $\mathrm{Sh}=2+0{,}6\,\mathrm{Re}^{1/2}\mathrm{Sc}^{1/3}$, szerint kis szemcsére
+(kis Re) $k_\mathrm{g}=D/r_c$, nagy szemcsére $k_\mathrm{g}\sim(v/r_c)^{1/2}$. Kis szemcsére film és felületi reakció sorosan:
+\begin{equation}\label{eq:gsz-fogyo}
+  -\ddt{r_c}=\frac{b\,c_\mathrm{A}/\rho_\mathrm{B}}{r_c/D+1/k''}
+  \quad\Longrightarrow\quad
+  \tau=\frac{\rho_\mathrm{B}}{b\,c_\mathrm{A}}\Bigl(\frac{R^2}{2D}+\frac{R}{k''}\Bigr),\qquad
+  \frac{t}{\tau_\mathrm{f}}=1-\Bigl(\frac{r_c}{R}\Bigr)^2=1-(1-X_\mathrm{B})^{2/3}
+\end{equation}
+(az utóbbi a filmszabályozott eset). A két tag egyenlő, ha $R^*=2D/k''$: ennél kisebb szemcséknél a reakció, nagyobbaknál a
+diffúzió a meghatározó. Mivel $k''$ a hőmérséklettel exponenciálisan, $D$ csak hatványfüggvényként nő, magas hőmérsékleten
+$R^*$ kicsi, és a folyamat diffúziószabályozottá válik.
+
+\begin{pelda}{Szénszemcse kiégése}{gsz-kieges}
+Szénszemcsék ($\rho=\SI{2000}{kg/m^3}$, $\rho_\mathrm{B}=\SI{1.667e5}{mol/m^3}$) égnek levegőben (\SI{21}{\percent} O$_2$, \SI{1}{atm}),
+$\mathrm{C}+\mathrm{O_2}\to\mathrm{CO_2}$ ($b=1$). Szemléltető kinetika: $k''=10^5\exp(-18000/T)$ \si{m/s},
+$D=2\cdot10^{-5}(T/300)^{1{,}75}$ \si{m^2/s}. Számítsuk ki a kiégési időt különböző méretekre \SI{1200}{} és \SI{1800}{K}-en!
+
+\Modell
+\eqref{eq:gsz-fogyo}, $c_\mathrm{A}=y_{\mathrm{O_2}}p/(RT)$; a film és a reakció részesedése $\tau_\mathrm{f}/\tau$, illetve $\tau_\mathrm{r}/\tau$.
+
+\Szamitas
+\matlabresz{ch18/fejezet18_peldak.m}{pelda1}
+\begin{kimenet}
+T = 1200 K: cA = 2.13 mol/m3, k = 0.0306 m/s, D = 2.26e-04 m2/s
+   R =   10 µm: tau =   25.563 s  (film   0.1 %, reakció  99.9 %)
+   R =   50 µm: tau =  128.161 s  (film   0.3 %, reakció  99.7 %)
+   R =  200 µm: tau =  517.825 s  (film   1.3 %, reakció  98.7 %)
+   R = 1000 µm: tau = 2727.270 s  (film   6.3 %, reakció  93.7 %)
+T = 1800 K: cA = 1.42 mol/m3, k = 4.54 m/s, D = 4.60e-04 m2/s
+   R =   10 µm: tau =    0.271 s  (film   4.7 %, reakció  95.3 %)
+   R =   50 µm: tau =    1.609 s  (film  19.8 %, reakció  80.2 %)
+   R =  200 µm: tau =   10.260 s  (film  49.7 %, reakció  50.3 %)
+   R = 1000 µm: tau =  153.219 s  (film  83.1 %, reakció  16.9 %)
+\end{kimenet}
+
+\Eredmeny
+\SI{1200}{K}-en minden méretnél a reakció a meghatározó ($\tau\sim R$); \SI{1800}{K}-en \SI{200}{\micro m} körül egyenlő a két
+ellenállás, a nagyobb szemcséknél a diffúzió dominál ($\tau\sim R^2$, \cref{fig:gsz-kieges}).
+
+\Ertelmezes
+A hőmérséklet \SI{600}{K}-es emelése a reakciót 150-szeresére, a diffúziót csak kétszeresére gyorsítja, ezért a nagy
+szemcsék kiégési ideje ,,csak'' 18-szorosára csökken. Porszéntüzelésben ezért őrlik a szenet \SI{100}{\micro m} alá: a
+kiégési idő ott néhány másodperc, ami a kazán tartózkodási idejébe belefér.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch18_kieges.pdf}
+\caption{Szénszemcse kiégési ideje a sugár függvényében; szaggatott és pontozott: a tisztán reakció-, illetve filmszabályozott határeset \SI{1200}{K}-en.}
+\label{fig:gsz-kieges}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Szemcsehalmaz és berendezés}\label{sec:gsz-berendezes}
+% ---------------------------------------------------------------------
+
+\paragraph{Szemcsehalmaz.} Legyen $\phi(R)\,\dd R$ az $(R,R+\dd R)$ mérettartományba eső szemcsék \emph{tömeghányada}, és
+$X_\mathrm{B}(t,R)$ az $R$ méretű szemcse konverziója $t$ idő alatt. A szilárd fázis el nem reagált hányada
+\begin{equation}\label{eq:gsz-halmaz}
+  1-\bar X_\mathrm{B}(t)=\int_0^{R_\text{max}}\bigl(1-X_\mathrm{B}(t,R)\bigr)\phi(R)\,\dd R
+  \approx\sum_i\bigl(1-X_\mathrm{B}(t,R_i)\bigr)\phi_i .
+\end{equation}
+\paragraph{Berendezés.} A szilárd fázis tartózkodásiidő-eloszlása $E(t)$; a $(t,t+\dd t)$ ideig bent tartózkodó hányad
+$1-\bar X_\mathrm{B}(t)$ részben alakult át. A berendezés konverziója (szegregált áramlás – a szemcsék nem cserélnek anyagot,
+\cref{ch:mikrokeveredes})
+\begin{equation}\label{eq:gsz-berendezes}
+  1-X_\text{berendezés}=\int_0^\infty\bigl(1-\bar X_\mathrm{B}(t)\bigr)E(t)\,\dd t
+  =\sum_i\phi_i\int_0^{\tau_i}\bigl(1-X_\mathrm{B}(t,R_i)\bigr)E(t)\,\dd t ,
+\end{equation}
+mert $t\ge\tau_i$ után az $R_i$ méretű szemcse teljesen átalakult. Dugattyús áramlásnál $E(t)=\delta(t-\bar t)$, kevert
+berendezésnél (TKE, pl.\ fluidágy) $E(t)=e^{-t/\bar t}/\bar t$, $N$ tagú kaszkádnál a \cref{ch:rtd} gamma-eloszlása.
+
+\begin{pelda}{Méreteloszlású szemcsehalmaz konverziója}{gsz-halmaz}
+A betáplált szemcsehalmaz \SI{30}{\percent} \SI{50}{\micro m}, \SI{40}{\percent} \SI{100}{\micro m} és \SI{30}{\percent}
+\SI{200}{\micro m} méretű szemcséből áll; teljes átalakulásuk ideje 5, 10 és \SI{20}{min}, a kémiai reakció a meghatározó.
+Mekkora konverzió érhető el \SI{8}{min} átlagos tartózkodási idővel dugattyús, kevert és kaszkád berendezésben?
+
+\Modell
+$1-X_\mathrm{B}=(1-t/\tau_i)^3$, ha $t<\tau_i$ \eqref{eq:szm-reakcio}; \eqref{eq:gsz-berendezes} numerikus integrálással.
+
+\Szamitas
+\matlabkod{ch18/konverzio_szemcse.m}
+\matlabkod{ch18/reaktor_konverzio.m}
+\matlabresz{ch18/fejezet18_peldak.m}{pelda2}
+\begin{kimenet}
+dugattyús: X = 0.932;  TKE: X = 0.737
+    2 tagú kaszkád: X = 0.825
+    5 tagú kaszkád: X = 0.888
+   20 tagú kaszkád: X = 0.921
+\end{kimenet}
+
+\Eredmeny
+Dugattyús áramlásnál $X=0{,}932$: a \SI{50}{\micro m}-es szemcsék teljesen, a \SI{100}{\micro m}-esek \SI{99.2}{\percent}-ban, a
+\SI{200}{\micro m}-esek \SI{78.4}{\percent}-ban alakulnak át. Kevert berendezésben $X=0{,}737$; a kaszkád a kettő között
+(\cref{fig:gsz-halmaz}). (Az előadásban a TKE-re közölt 0,71 közelítő érték; a pontos integrál 0,737.)
+
+\Ertelmezes
+Kevert berendezésben a szemcsék egy része nagyon rövid ideig marad bent, és szinte átalakulatlanul távozik; ezt a hosszan bent
+maradók többlete nem tudja ellensúlyozni. Fluidágyas pörkölőkben ezért alkalmaznak több egymás utáni réteget, vagy
+visszavezetik a kihordott finom szemcséket.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch18_halmaz.pdf}
+\caption{A szemcsehalmaz konverziója az átlagos tartózkodási idő függvényében három áramlási modellel.}
+\label{fig:gsz-halmaz}
+\end{figure}
+
+\begin{pelda}{A meghatározó lépés hatása kevert berendezésben}{gsz-tke}
+Egyforma méretű szemcsék esetén hasonlítsuk össze a konverziót dugattyús és kevert berendezésben a három határesetre
+(gázfilm, hamuréteg, reakció) a $\bar t/\tau$ arány függvényében!
+
+\Modell
+\eqref{eq:gsz-berendezes} egy méretosztállyal ($\phi=1$, $\tau=1$); a hamuréteg-szabályozott $X(t)$ implicit, ezért
+$y=(1-X)^{1/3}$-ra a $1-3y^2+2y^3=t/\tau$ egyenletet felezéssel oldjuk meg.
+
+\Szamitas
+\matlabresz{ch18/fejezet18_peldak.m}{pelda3}
+\begin{kimenet}
+egyforma szemcsék, tatl/tau:      0.5     1.0     2.0     5.0
+film     dugattyús 1-X:          0.5000  0.0000  0.0000  0.0000
+film     TKE       1-X:          0.5677  0.3679  0.2131  0.0937
+hamu     dugattyús 1-X:          0.1250  0.0000  0.0000  0.0000
+hamu     TKE       1-X:          0.2717  0.1623  0.0897  0.0383
+reakcio  dugattyús 1-X:          0.1250  0.0000  0.0000  0.0000
+reakcio  TKE       1-X:          0.3515  0.2073  0.1135  0.0481
+\end{kimenet}
+
+\Eredmeny
+Dugattyús áramlásnál $\bar t\ge\tau$ teljes átalakulást ad; kevert berendezésben $\bar t=5\tau$ mellett is
+\SIrange{4}{9}{\percent} marad átalakulatlanul (\cref{fig:gsz-tke}).
+
+\Ertelmezes
+Nagy $\bar t/\tau$-nál a TKE el nem reagált hányada $1-X\approx\frac1{\bar t}\int_0^\tau(1-X(t))\,\dd t$, azaz fordítottan
+arányos a tartózkodási idővel (\ref{fel:gsz-f3}.\ feladat). A gázfilm-szabályozott eset a legkedvezőtlenebb, mert ott a
+konverzió lineárisan, a többi esetben gyorsulva nő az elején.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch18_tke.pdf}
+\caption{Egyforma szemcsék el nem reagált hányada kevert berendezésben.}
+\label{fig:gsz-tke}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:gsz-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Gáz--szilárd reaktorokban a szilárd fázis konverziója a szemcse kinetikájának, a méreteloszlásnak és a
+        tartózkodásiidő-eloszlásnak az együttes eredménye \eqref{eq:gsz-berendezes}.
+  \item Soros ellenállásoknál a teljes átalakulási idők összeadódnak; fogyó szemcsénél a film- és a reakcióidő aránya $R/R^*$,
+        $R^*=2D/k''$.
+  \item Kevert szilárd áramlás (fluidágy) lényegesen kisebb konverziót ad, mint a dugattyús; nagy tartózkodási időnél
+        $1-X\sim1/\bar t$.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch18} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet18\_peldak.m} -- a 18.1--18.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet18\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{konverzio\_szemcse.m}, \texttt{reaktor\_konverzio.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/18\_gaz\_szilard\_reaktorok.ipynb} és
+\texttt{python/18\_gaz\_szilard\_reaktorok\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:gsz-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Átmeneti szemcseméret}{gsz-f1}
+Számítsa ki a \ref{pel:gsz-kieges}.\ példa adataival egy \SI{100}{\micro m} sugarú szemcse film- és reakcióidejét
+\SI{1200}{K}-en, valamint azt a sugarat, amelynél a két ellenállás egyenlő!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:gsz-f1}]
+\Modell
+$\tau_\mathrm{f}=\rho_\mathrm{B}R^2/(2Dc_\mathrm{A})$, $\tau_\mathrm{r}=\rho_\mathrm{B}R/(k''c_\mathrm{A})$, $R^*=2D/k''$.
+
+\Szamitas
+$\tau_\mathrm{f}=1{,}667\cdot10^5\cdot10^{-8}/(2\cdot2{,}26\cdot10^{-4}\cdot2{,}13)=\SI{1.73}{s}$;
+$\tau_\mathrm{r}=1{,}667\cdot10^5\cdot10^{-4}/(0{,}0306\cdot2{,}13)=\SI{255}{s}$; $R^*=2\cdot2{,}26\cdot10^{-4}/0{,}0306=\SI{14.8}{mm}$.
+
+\Eredmeny
+$\tau_\mathrm{f}=\SI{1.7}{s}$, $\tau_\mathrm{r}=\SI{255}{s}$; $R^*\approx\SI{15}{mm}$.
+
+\Ertelmezes
+\SI{1200}{K}-en gyakorlatilag minden tüzelési méretnél a kémiai reakció a meghatározó; ilyenkor a szemcse belsejébe is
+behatolhat az oxigén (a kifogyó mag kép helyett a kvázihomogén modell, \cref{sec:szm-kvazi}, a pontosabb).
+\end{megoldas}
+
+\begin{feladat}{Tartózkodási idő a teljes, illetve 99\,\%-os konverzióhoz}{gsz-f2}
+Mekkora átlagos tartózkodási idő kell a \ref{pel:gsz-halmaz}.\ példa szemcsehalmazának teljes átalakulásához dugattyús
+berendezésben, és mekkora a \SI{99}{\percent}-os konverzióhoz kevert berendezésben?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:gsz-f2}]
+\Modell
+Dugattyús: $\bar t=\max\tau_i$; TKE: $X(\bar t)=0{,}99$ megoldása (\texttt{fzero}).
+
+\Szamitas
+Dugattyús: \SI{20}{min}; TKE: $\bar t=\SI{285}{min}$.
+
+\Eredmeny
+\SI{20}{min}, illetve \SI{285}{min}.
+
+\Ertelmezes
+Kevert berendezésben a nagy konverzió aránytalanul hosszú tartózkodási időt (és nagy készüléket) igényel – ugyanaz a
+jelenség, mint homogén reakcióknál a TKE és a csőreaktor összehasonlításakor.
+\end{megoldas}
+
+\begin{feladat}{Aszimptotikus közelítés}{gsz-f3}
+Mutassa meg, hogy kevert berendezésben nagy $\bar t/\tau$ esetén $1-X\approx\frac{\tau}{\bar t}\,a$, ahol $a=1/2$ (gázfilm), $1/5$
+(hamuréteg), $1/4$ (reakció)! Hasonlítsa össze a pontos értékkel $\bar t/\tau=5$-nél!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:gsz-f3}]
+\Modell
+$t<\tau\ll\bar t$ esetén $E(t)\approx1/\bar t$, így $1-X\approx\frac1{\bar t}\int_0^\tau(1-X(t))\,\dd t$.
+
+\Szamitas
+Gázfilm: $\int_0^\tau(1-t/\tau)\dd t=\tau/2$; reakció: $\int_0^\tau(1-t/\tau)^3\dd t=\tau/4$; hamuréteg: $1-X=y^3$,
+$t/\tau=1-3y^2+2y^3$, $\dd t=\tau(6y^2-6y)\dd y$, így $\int_0^\tau y^3\dd t=\tau\int_0^1y^3(6y-6y^2)\dd y=\tau(6/5-1)=\tau/5$.
+$\bar t/\tau=5$-nél: 0,100 / 0,040 / 0,050 a pontos 0,0937 / 0,0383 / 0,0481 helyett.
+
+\Eredmeny
+A közelítés hibája $\bar t=5\tau$-nál \SIrange{4}{7}{\percent}.
+
+\Ertelmezes
+Gyors becslésre a közelítés kiváló; azt is mutatja, hogy TKE-ben a nem átalakult hányad a tartózkodási idővel csak
+hiperbolikusan csökken.
+\end{megoldas}
+
+\begin{feladat}{Konverziós előírás}{gsz-f4}
+Mekkora átlagos tartózkodási idő kell a \ref{pel:gsz-halmaz}.\ példa halmazának \SI{95}{\percent}-os konverziójához kevert
+berendezésben?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:gsz-f4}]
+\Modell
+$X(\bar t)=0{,}95$, \eqref{eq:gsz-berendezes}.
+
+\Szamitas
+\texttt{fzero}: $\bar t=\SI{54.6}{min}$.
+
+\Eredmeny
+\SI{55}{min}.
+
+\Ertelmezes
+A \SI{99}{\percent}-hoz szükséges idő (\SI{285}{min}) ennek több mint ötszöröse – összhangban a $1-X\sim1/\bar t$ aszimptotikával.
+\end{megoldas}
+
+\begin{feladat}{Fogyó és állandó méretű szemcse}{gsz-f5}
+Hasonlítsa össze filmszabályozás és $\mathrm{Sh}=2$ esetén a fogyó szemcse és az állandó méretű (hamuréteget képező, de
+hamuellenállás nélküli) szemcse teljes átalakulási idejét!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:gsz-f5}]
+\Modell
+Fogyó: $\tau=\rho_\mathrm{B}R^2/(2bDc_\mathrm{A})$ \eqref{eq:gsz-fogyo}; állandó méret: $\tau=\rho_\mathrm{B}R/(3bk_\mathrm{g}c_\mathrm{A})$, $k_\mathrm{g}=D/R$
+\eqref{eq:szm-film}.
+
+\Szamitas
+$\tau_\text{fogyó}/\tau_\text{állandó}=\frac{R^2/(2D)}{R^2/(3D)}=1{,}5$.
+
+\Eredmeny
+A fogyó szemcse 1,5-ször tovább ég.
+
+\Ertelmezes
+Bár a fogyó szemcse $k_\mathrm{g}$-je nő ($D/r_c$), felülete gyorsabban csökken ($r_c^2$); állandó méretnél a teljes külső
+felület végig rendelkezésre áll, csak az átalakult rész nem reagál.
+\end{megoldas}

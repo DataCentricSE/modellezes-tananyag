@@ -1,0 +1,448 @@
+% =====================================================================
+%  20. fejezet – Polimerizációs reaktorok
+%  Forrás: VEMKFOM458M_15.pdf (Németh S.); Polimerizáció és Aspen-segédlet (Takács-Bárkányi Á.)
+% =====================================================================
+\chapter{Polimerizációs reaktorok modellezése}\label{ch:polimerizacio}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A polimerizációban a ,,komponensek'' száma gyakorlatilag végtelen: minden lánchossz
+külön molekula. A fejezet bemutatja, hogyan lesz a diszkrét elemek (láncok) végtelen rendszeréből a
+\emph{momentummódszerrel} néhány differenciálegyenletből álló, zárt modell, és hogyan számíthatók belőle a polimer minőségi
+jellemzői (átlagos molekulatömeg, polidiszperzitás). A modellt a metil-metakrilát (MMA) oldószeres, gyökös
+polimerizációjára alkalmazzuk, ugyanazokkal a kinetikai adatokkal, amelyeket az Aspen Polymers gyakorlat használ. A fejezet végére
+az olvasó
+\begin{itemize}[nosep]
+  \item fel tudja írni a gyökös polimerizáció elemi lépéseit és komponensforrásait;
+  \item le tudja vezetni az élő és a lezárt láncok momentumegyenleteit, és alkalmazni tudja a kvázistacionárius közelítést;
+  \item össze tudja hasonlítani a szakaszos és a folyamatos reaktor termékét;
+  \item fel tudja építeni a szakaszos és a folyamatos polimerizációs reaktor modelljét Aspen Plusban.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Polimerek és polimerizációs eljárások}\label{sec:pol-alapok}
+% ---------------------------------------------------------------------
+
+A polimereket lánc\-szerkezetük (lineáris, elágazó, térhálós), összetételük (homo-, kopolimer), termikus és mechanikai
+tulajdonságaik (hőre lágyuló, hőre keményedő, elasztomer) és felhasználásuk (műanyag, műszál, műgumi, festék, kompozit,
+hab) szerint csoportosítjuk. A fő reakciótípusok:
+\begin{itemize}[nosep]
+  \item \textbf{polikondenzáció} (funkciós csoportok reakciója, pl.\ poliészterek, poliamidok) és poliaddíció;
+  \item \textbf{gyökös polimerizáció} (PS, PVC, PMMA, LDPE): iniciátor $\to$ szabad gyök $\to$ láncindítás, láncnövekedés,
+        láncátadás monomerre, oldószerre vagy láncátadószerre, lánczáródás;
+  \item \textbf{emulziós polimerizáció} (festékek, szintetikus kaucsuk, PVC);
+  \item \textbf{koordinációs (Ziegler--Natta) polimerizáció} (PP, HDPE, LLDPE): aktív hely kialakulása, növekedés, átadás,
+        elágazás, deaktiválódás.
+\end{itemize}
+Az ipari megvalósítás lehet \emph{tömb} (oldószer nélkül), \emph{oldószeres}, \emph{emulziós} vagy \emph{szuszpenziós}
+polimerizáció; a rendszer homogén (oldat) vagy heterogén (emulzió, szuszpenzió, zagy) lehet (\cref{tab:pol-tipusok}).
+
+\begin{table}[htbp]
+\centering
+\caption{Polimerizációs eljárások példákkal.}
+\label{tab:pol-tipusok}
+\begin{tabular}{lll}
+\toprule
+Eljárás & Homogén & Heterogén\\
+\midrule
+tömb & PS, PMMA, PVAc & PAN, PP\\
+oldószeres & PS benzolban & PP hexánban\\
+emulziós & -- & PVC, természetes kaucsuk\\
+szuszpenziós & -- & PS (gyöngy), PVC\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A gyökös polimerizáció erősen exoterm; nagy konverziónál a viszkozitás megnő, ami a (diffúziókontrollált) lánczáródást
+lassítja: nő a gyökkoncentráció és a reakciósebesség, ami hőmérséklet-elfutáshoz vezethet (\emph{gélhatás},
+Trommsdorff-effektus). Ellenszere a nagy hőelvonó felület vagy a szuszpenziós eljárás.
+
+\paragraph{Dekompozíció.} A PVC-gyártás példáján: technológia (polimerizáció, VCM-mentesítés, tisztítás, szárítás,
+kiszerelés) $\to$ polimerizációs alrendszer (reaktor, adagolótartály, hőcserélő, kondenzátor, biztonsági berendezések,
+szivattyúk) $\to$ reaktor (belső tér, köpeny) $\to$ fázisok (gőz, vizes és szerves folyadék, szilárd) $\to$ fáziselemek
+(folytonos fázis, cseppek) $\to$ kémiai komponensek (monomer, iniciátor, polimer, láncátadószer).
+
+% ---------------------------------------------------------------------
+\section{A gyökös polimerizáció diszkrét modellje}\label{sec:pol-diszkret}
+% ---------------------------------------------------------------------
+
+Az elemek: iniciátor (I), aktív iniciátorgyök (I$^*$), monomer (M), $i$ hosszúságú növekvő (élő) lánc ($R_i$), lezárt (halott)
+lánc ($P_i$), láncátadószer vagy oldószer (S). A reakciók és sebességeik:
+\begin{align*}
+  &\text{iniciálás:} & \mathrm{I}&\xrightarrow{k_d}2\,\mathrm{I^*} & r_d&=k_d[\mathrm I]\\
+  &\text{láncindítás:} & \mathrm{I^*}+\mathrm M&\xrightarrow{k_i}R_1 & r_i&=k_i[\mathrm{I^*}][\mathrm M]\\
+  &\text{láncnövekedés:} & R_n+\mathrm M&\xrightarrow{k_p}R_{n+1} & r_{p,n}&=k_p[\mathrm M]R_n\\
+  &\text{láncátadás monomerre:} & R_n+\mathrm M&\xrightarrow{k_{tm}}P_n+R_1 & r_{tm,n}&=k_{tm}[\mathrm M]R_n\\
+  &\text{láncátadás oldószerre:} & R_n+\mathrm S&\xrightarrow{k_{ts}}P_n+R_1 & r_{ts,n}&=k_{ts}[\mathrm S]R_n\\
+  &\text{lánczáródás rekombinációval:} & R_n+R_m&\xrightarrow{k_{tc}}P_{n+m} & &\\
+  &\text{lánczáródás diszproporcionálódással:} & R_n+R_m&\xrightarrow{k_{td}}P_n+P_m & r_{td,n}&=k_{td}R_n\textstyle\sum_jR_j
+\end{align*}
+Az $R_k$ élő lánc forrása (TKE-ben ehhez jönnek a be- és kilépő áramok):
+\begin{equation}\label{eq:pol-Rk}
+  \mathcal R_{R_k}=k_p[\mathrm M]R_{k-1}-R_k\Bigl(k_p[\mathrm M]+k_{tm}[\mathrm M]+k_{ts}[\mathrm S]+(k_{tc}+k_{td})\sum_jR_j\Bigr),\qquad k\ge2,
+\end{equation}
+$R_1$-nél az első tag helyett a láncindítás és a láncátadásban keletkező új láncok szerepelnek. A lezárt láncra
+\begin{equation}\label{eq:pol-Pk}
+  \mathcal R_{P_k}=R_k\Bigl(k_{tm}[\mathrm M]+k_{ts}[\mathrm S]+k_{td}\sum_jR_j\Bigr)+\frac{k_{tc}}2\sum_{j=1}^{k-1}R_jR_{k-j} .
+\end{equation}
+Ez végtelen sok egyenlet: a modell kezelhetetlen méretű.
+
+% ---------------------------------------------------------------------
+\section{Momentummódszer}\label{sec:pol-momentum}
+% ---------------------------------------------------------------------
+
+Bevezetjük az élő és a lezárt láncok $j$-edik momentumát:
+\begin{equation}\label{eq:pol-mom}
+  \lambda_j=\sum_{i=1}^\infty i^jR_i,\qquad \mu_j=\sum_{i=1}^\infty i^jP_i,\qquad j=0,1,2 .
+\end{equation}
+$\lambda_0$ az összes gyök, $\lambda_1+\mu_1$ a beépült monomer koncentrációja. \eqref{eq:pol-Rk}-t $i^j$-vel szorozva és
+összegezve ($\sum_i i^jR_{i-1}=\sum_i(i+1)^jR_i$ felhasználásával) diszproporcionálódásos zárásra ($k_{tc}=0$), az iniciálást
+és a láncindítást összevonva ($R_\text{i}=2fk_d[\mathrm I]$, $f$ az iniciátor-hatásfok):
+\begin{align}
+  \ddt{\lambda_0}&=R_\text{i}-k_{td}\lambda_0^2,\label{eq:pol-l0}\\
+  \ddt{\lambda_1}&=R_\text{i}+k_p[\mathrm M]\lambda_0+T(\lambda_0-\lambda_1)-k_{td}\lambda_0\lambda_1,\\
+  \ddt{\lambda_2}&=R_\text{i}+k_p[\mathrm M](2\lambda_1+\lambda_0)+T(\lambda_0-\lambda_2)-k_{td}\lambda_0\lambda_2,\\
+  \ddt{\mu_j}&=T\lambda_j+k_{td}\lambda_0\lambda_j,\qquad j=0,1,2,\label{eq:pol-mu}
+\end{align}
+ahol $T=k_{tm}[\mathrm M]+k_{ts}[\mathrm S]$. (Rekombinációnál a $\mu_2$ egyenletébe $k_{tc}(\lambda_0\lambda_2+\lambda_1^2)$ kerül.)
+A kis molekulák mérlege:
+\begin{equation}\label{eq:pol-kis}
+  \ddt{[\mathrm I]}=-k_d[\mathrm I],\quad
+  \ddt{[\mathrm M]}=-(k_p+k_{tm})[\mathrm M]\lambda_0-k_{ts}[\mathrm S]\lambda_0-R_\text{i},\quad
+  \ddt{[\mathrm S]}=-k_{ts}[\mathrm S]\lambda_0 .
+\end{equation}
+(Az oldószergyök gyorsan új láncot indít, ezért az oldószerre történő átadás is fogyaszt egy monomert.) A modell így
+12-ről 9 egyenletre, a láncok végtelen rendszeréről véges rendszerre redukálódott.
+
+\paragraph{Kvázistacionárius közelítés.} A gyökök élettartama a másodperc törtrésze, a folyamaté órák: a gyökkoncentráció
+gyorsan beáll. \eqref{eq:pol-l0} és a $\lambda_1$, $\lambda_2$ egyenlet bal oldalát nullának véve:
+\begin{equation}\label{eq:pol-qssa}
+  \lambda_0=\sqrt{\frac{2fk_d[\mathrm I]}{k_{td}}},\qquad
+  \lambda_1=\frac{R_\text{i}+(k_p[\mathrm M]+T)\lambda_0}{T+k_{td}\lambda_0},\qquad
+  \lambda_2=\frac{R_\text{i}+k_p[\mathrm M](2\lambda_1+\lambda_0)+T\lambda_0}{T+k_{td}\lambda_0},
+\end{equation}
+és a modell merevsége megszűnik: elég a $[\mathrm I]$, $[\mathrm M]$, $[\mathrm S]$, $\mu_0$, $\mu_1$, $\mu_2$ hat egyenlete.
+
+\paragraph{Polimertulajdonságok.} A lezárt láncok darab- és tömegátlagos polimerizációs foka, a molekulatömegek és a
+polidiszperzitás:
+\begin{equation}\label{eq:pol-atlag}
+  \mathrm{DP}_n=\frac{\mu_1}{\mu_0},\quad \mathrm{DP}_w=\frac{\mu_2}{\mu_1},\quad
+  M_n=\mathrm{DP}_nM_\text{mon},\quad M_w=\mathrm{DP}_wM_\text{mon},\quad \mathrm{PDI}=\frac{\mathrm{DP}_w}{\mathrm{DP}_n} .
+\end{equation}
+Az élő láncokra ugyanígy $\lambda_1/\lambda_0$ és $\lambda_2/\lambda_1$. (Aspenben: ZMOM, FMOM, SMOM a 0., 1., 2.\ momentum, DPN, DPW, PDI,
+MWN, MWW; LDPN/LDPW az élő láncokra.) Átadás nélkül a \emph{kinetikus lánchossz}
+$\nu=k_p[\mathrm M]\lambda_0/R_\text{i}=k_p[\mathrm M]/\sqrt{2fk_d[\mathrm I]k_{td}}$; láncátadással a Mayo-egyenlet szerint
+$1/\mathrm{DP}_n=1/\nu+C_\mathrm M+C_\mathrm S[\mathrm S]/[\mathrm M]$, $C_\mathrm M=k_{tm}/k_p$, $C_\mathrm S=k_{ts}/k_p$.
+
+\paragraph{Kinetikai adatok.} Az MMA etil-acetátos oldatban, AIBN iniciátorral végzett polimerizációjának paraméterei (az
+Aspen-gyakorlat adatai, $k=A\exp(-E/RT)$, $f=0{,}5$, a rekombinációs zárást elhanyagoljuk):
+
+\begin{table}[htbp]
+\centering
+\caption{Az MMA gyökös polimerizációjának kinetikai paraméterei (egységek: kmol, m$^3$, h; $E$ cal/mol).}
+\label{tab:pol-kinetika}
+\begin{tabular}{rlrr}
+\toprule
+& Reakció & $A$ & $E$\\
+\midrule
+1 & iniciátorbomlás ($k_d$, \si{1/h}) & \num{4.51e17} & \num{29330.3}\\
+2 & láncindítás ($k_i$) & \num{1.7712e9} & \num{4356.5}\\
+3 & láncnövekedés ($k_p$) & \num{1.7712e9} & \num{4356.5}\\
+4 & láncátadás monomerre ($k_{tm}$) & \num{2.58372e13} & \num{17944.5}\\
+5 & láncátadás oldószerre ($k_{ts}$) & \num{1.68228e12} & \num{15692.2}\\
+6 & lánczáródás diszproporcionálódással ($k_{td}$) & \num{3.528e11} & \num{701.5}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{pelda}{Szakaszos oldószeres MMA-polimerizáció}{pol-szakaszos}
+Szakaszos, izoterm (\SI{70}{\celsius}) reaktorban $[\mathrm M]_0=\SI{4}{kmol/m^3}$ MMA, $[\mathrm S]_0=\SI{6}{kmol/m^3}$ etil-acetát és
+$[\mathrm I]_0=\SI{0.02}{kmol/m^3}$ AIBN van. Mennyi idő alatt érjük el a \SI{99}{\percent}-os monomerkonverziót, és milyen lesz a polimer?
+Mekkora a hőfejlődés ($\Delta H_p=\SI{-57.8}{kJ/mol}$)?
+
+\Modell
+\eqref{eq:pol-kis}, \eqref{eq:pol-mu} és \eqref{eq:pol-qssa}; tulajdonságok \eqref{eq:pol-atlag}; hőfejlődés $-\Delta H_pk_p[\mathrm M]\lambda_0$.
+
+\Szamitas
+\matlabkod{ch20/pmma_kinetika.m}
+\matlabkod{ch20/pmma_qssa.m}
+\matlabkod{ch20/pmma_rhs.m}
+\matlabresz{ch20/fejezet20_peldak.m}{pelda1}
+\begin{kimenet}
+70 °C: kd = 0.0938 1/h, kp = 2.974e+06, ktd = 1.261e+11 m3/(kmol h)
+99 %-os konverzió: t = 18.79 h
+ekkor: DPn = 217, DPw = 772, PDI = 3.56, Mn = 21723, Mw = 77298 kg/kmol
+kezdeti pillanatnyi DPn = l1/l0 = 710, élő gyökök: 1.22e-07 kmol/m3
+hőfejlődés: kezdetben 23.30 kW/m3, 5 h után 3.64 kW/m3; összesen 229 MJ/m3
+\end{kimenet}
+
+\Eredmeny
+A \SI{99}{\percent}-os konverzió \SI{18.8}{h} alatt érhető el; a termék $M_n\approx\SI{21700}{kg/kmol}$, $\mathrm{PDI}=3{,}56$. A
+hőfejlődés kezdetben \SI{23}{kW/m^3}, és a monomer fogyásával gyorsan csökken (\cref{fig:pol-szakaszos}).
+
+\Ertelmezes
+A kezdetben képződő láncok hosszúak (pillanatnyi $\mathrm{DP}_n=710$), később – a monomer fogyása miatt – egyre rövidebbek:
+a kumulált átlag \SI{217}-re csökken, és az eltérő hosszúságú ,,generációk'' keveredése miatt a PDI jóval 2 fölé nő. Az
+összes felszabaduló hő \SI{229}{MJ/m^3}, ami hűtés nélkül több mint \SI{100}{K}-es hőmérséklet-emelkedést okozna
+(\ref{fel:pol-f4}.\ feladat): a reaktor első óráiban a hőelvonás a kritikus.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch20_szakaszos.pdf}
+\caption{Szakaszos MMA-polimerizáció 70\,°C-on: konverzió és a lezárt láncok kumulált átlagos polimerizációs foka.}
+\label{fig:pol-szakaszos}
+\end{figure}
+
+\begin{pelda}{A hőmérséklet hatása}{pol-homerseklet}
+Hogyan változik a \SI{99}{\percent}-os konverzió ideje és a polimer minősége 50, 60 és \SI{70}{\celsius}-on?
+
+\Modell
+A \ref{pel:pol-szakaszos}.\ példa modellje a három hőmérsékleten.
+
+\Szamitas
+\matlabresz{ch20/fejezet20_peldak.m}{pelda2}
+\begin{kimenet}
+50 °C: t99 =   77.5 h, DPn =   463, PDI = 4.23, maradék iniciátor 60.2 %
+60 °C: t99 =   35.5 h, DPn =   304, PDI = 3.96, maradék iniciátor 40.0 %
+70 °C: t99 =   18.8 h, DPn =   217, PDI = 3.56, maradék iniciátor 17.1 %
+\end{kimenet}
+
+\Eredmeny
+\SI{20}{K}-es hőmérséklet-emelés a reakcióidőt háromnegyedével csökkenti, de a polimerizációs fokot felére csökkenti.
+
+\Ertelmezes
+A bruttó sebesség $k_p\sqrt{k_d}$-vel, a lánchossz $k_p/\sqrt{k_d}$-vel arányos; mivel az iniciátorbomlás aktiválási energiája a
+legnagyobb, a hőmérséklet emelése gyorsít, de rövidebb láncokat ad. A hőmérséklet tehát a termelékenység és a minőség közötti
+kompromisszum változója. Alacsony hőmérsékleten az iniciátor nagy része el sem bomlik: az iniciátor-adagolás és a hőmérséklet-profil
+együtt optimalizálandó.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Szakaszos és folyamatos reaktor}\label{sec:pol-tke}
+% ---------------------------------------------------------------------
+
+Folyamatos TKE-ben minden mérlegegyenlethez hozzáadódik a $(c_\text{be}-c)/\tau$ tag ($\tau=V/B$); állandó térfogat és sűrűség mellett
+a stacionárius állapotot az egyenletek hosszú idejű integrálásával kapjuk. A TKE-ben a koncentrációk állandók, ezért minden lánc
+ugyanolyan körülmények között képződik.
+
+\begin{pelda}{Folyamatos reaktor a szakaszos reakcióidővel}{pol-tke}
+Számítsuk ki a TKE stacionárius konverzióját és termékét, ha a tartózkodási idő a szakaszos \SI{99}{\percent}-os reakcióidő
+(\SI{18.79}{h})! Hogyan függ a konverzió a tartózkodási időtől?
+
+\Modell
+\texttt{pmma\_rhs} a $(c_\text{be}-c)/\tau$ taggal, integrálás $15\tau$-ig.
+
+\Szamitas
+\matlabresz{ch20/fejezet20_peldak.m}{pelda3}
+\begin{kimenet}
+TKE, tau = 18.79 h: X = 0.805, DPn = 226, PDI = 2.00, Mn = 22579 kg/kmol
+tau [h]:      1     2     5    10    20    50   100
+X:        0.258 0.400 0.600 0.723 0.811 0.884 0.919
+\end{kimenet}
+
+\Eredmeny
+A TKE ugyanakkora tartózkodási idővel csak \SI{80.5}{\percent} konverziót ad, \SI{99}{\percent}-hoz \SI{100}{h} sem elég
+(\cref{fig:pol-tke}); a termék viszont szűk eloszlású: $\mathrm{PDI}=2{,}00$.
+
+\Ertelmezes
+A TKE-ben az alacsony monomerkoncentráció lassítja a reakciót, de az állandó körülmények miatt a polimer egyenletes: a
+PDI a diszproporcionálódásos zárás és a láncátadás elméleti értéke (2). Szakaszos reaktorban a 2--2,5 közötti PDI például
+a konverzió korlátozásával, iniciátor- vagy monomer-utánadagolással, illetve hőmérséklet-programmal érhető el; a folyamatos
+reaktor el nem reagált monomerét viszont el kell választani és vissza kell vezetni (pl.\ FLASH2 egységgel).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch20_tke.pdf}
+\caption{Monomerkonverzió a TKE tartózkodási idejének, illetve a szakaszos reakcióidőnek a függvényében.}
+\label{fig:pol-tke}
+\end{figure}
+
+\begin{pelda}{A kvázistacionárius közelítés ellenőrzése}{pol-qssa}
+Hasonlítsuk össze a teljes (9 egyenletes, merev) momentummodellt a QSSA-modellel!
+
+\Modell
+\texttt{pmma\_teljes}: \eqref{eq:pol-l0}--\eqref{eq:pol-kis}, kezdetben gyökmentes rendszer; merev megoldó (\texttt{ode15s}).
+
+\Szamitas
+\matlabkod{ch20/pmma_teljes.m}
+\matlabresz{ch20/fejezet20_peldak.m}{pelda4}
+\begin{kimenet}
+teljes modell / QSSA:
+t = 0.001 h: l0 1.220e-07 / 1.220e-07, X 0.0003 / 0.0004, DPn 680.2 / 709.5
+t = 0.010 h: l0 1.219e-07 / 1.219e-07, X 0.0036 / 0.0036, DPn 705.6 / 708.5
+t = 0.100 h: l0 1.214e-07 / 1.214e-07, X 0.0356 / 0.0356, DPn 698.4 / 698.7
+t = 1.000 h: l0 1.164e-07 / 1.164e-07, X 0.2989 / 0.2989, DPn 612.5 / 612.5
+t = 5.000 h: l0 9.649e-08 / 9.649e-08, X 0.8025 / 0.8025, DPn 394.0 / 394.0
+\end{kimenet}
+
+\Eredmeny
+\SI{3.6}{s} ($0{,}001$ h) után a gyökkoncentráció már a kvázistacionárius értéken van; a két modell \SI{0.1}{h} után négy
+értékes jegyre egyezik.
+
+\Ertelmezes
+A teljes modell merev: a gyökök időállandója ($1/(k_{td}\lambda_0)\approx\SI{0.2}{s}$) és a folyamaté (órák) között öt nagyságrend
+van, ezért explicit megoldóval nagyon kis lépésköz kellene. A QSSA ezt a merevséget küszöböli ki – a modellredukció (\cref{ch:redukalt})
+tipikus példája.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Szimuláció Aspen Plusban}\label{sec:pol-aspen}
+% ---------------------------------------------------------------------
+
+Az Aspen Plus Polymers modulja ugyanezt a momentummodellt oldja meg, és a polimer tulajdonságait (ZMOM, FMOM, SMOM, DPN, DPW,
+PDI, MWN, MWW) az anyagáramok attribútumaiként kezeli. A PMMA oldószeres polimerizációjának modellje a következő lépésekben
+építhető fel\footnote{A gyakorlat a Takács-Bárkányi Á.\ által készített segédletet követi. Az Aspen-futtatás eredményei
+helyett a fenti MATLAB-modell eredményei szolgálnak összehasonlításul; a hallgatói feladat a kettő összevetése.}:
+\begin{enumerate}
+  \item \textbf{Adatbázisok:} a komponensadatbázisok közé fel kell venni az INITIATO, POLYMER és SEGMENT adatbázist.
+  \item \textbf{Komponensek:} metil-metakrilát (monomer), etil-acetát (oldószer), AIBN (iniciátor), PMMA (típusa
+        \emph{Polymer}) és a metil-metakrilát szegmens (típusa \emph{Segment}, ez az ismétlődő egység).
+  \item \textbf{Components -- Polymers:} az ismétlődő egység a szegmens; a mechanizmus \emph{Free-radical}; a kiszámítandó
+        tulajdonságok (Attribute list) a momentumok és az átlagok; beállítható a lánchossz-eloszlás ábrázolásának felső határa.
+  \item \textbf{Tulajdonságszámítási módszer:} POLYNRTL.
+  \item \textbf{Reakciók:} \emph{Free-Rad} típusú reakciócsoport; a komponensek szerepe (iniciátor, monomer, oldószer,
+        polimer, szegmens). Az automatikus generálás a mechanizmus minden reakcióját létrehozza (iniciálás, láncindítás,
+        láncnövekedés, átadás monomerre és oldószerre, lánczáródás diszproporcionálódással és rekombinációval); az MMA-ra nem
+        jellemző rekombinációs zárást törölni kell. A sebességi paraméterek a \cref{tab:pol-kinetika} adatai, az
+        iniciátor-hatásfok 0,5. (A gélhatás modellezése is beállítható, itt nem használjuk.)
+  \item \textbf{Folyamatábra:} betáplálás $\to$ RBatch (szakaszos reaktor) $\to$ termék. A reaktor izoterm (vagy hőmérséklet-,
+        illetve hőáramprofillal adható meg); a \emph{Reactions} fülön a reakciócsoportot hozzá kell rendelni; a
+        \emph{megállási kritérium} a monomer \SI{99}{\percent}-os konverziója, a \emph{ciklusidő} a betöltött mennyiséget szabja meg.
+  \item \textbf{Folyamatos változat:} RCSTR ugyanazzal a reakciócsoporttal, a tartózkodási idő a szakaszos reaktor
+        eredményei között látható \emph{Operation Time}.
+  \item \textbf{Elválasztás:} FLASH2 egységben a polimer legalább 90 tömeg\%-os tisztaságú elválasztása (legfeljebb
+        \SI{70}{\celsius}-on), a nyomás és a hőmérséklet megválasztásával.
+\end{enumerate}
+Vizsgálandó kérdések (a beadandó feladat alapján): a reaktorhőmérséklet, a betáplálási hőmérséklet és a megállási kritérium
+hatása a hőforgalomra és a termékre; a 2--2,5 közötti PDI elérésének módja; a szakaszos és a folyamatos reaktor termékének
+összehasonlítása (50, 60, \SI{70}{\celsius}; 1 és \SI{2}{bar}).
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:pol-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A gyökös polimerizáció diszkrét modellje végtelen sok egyenletből áll; a momentummódszer véges, zárt rendszert ad
+        (diszproporcionálódás és láncátadás esetén pontosan).
+  \item A gyökökre alkalmazott kvázistacionárius közelítés megszünteti a merevséget, és a QSSA-modell a teljes modellel
+        gyakorlatilag azonos eredményt ad.
+  \item Szakaszos reaktorban a láncok ,,generációi'' miatt a PDI 2-nél nagyobb; TKE-ben a termék egyenletes (PDI $=2$), de a
+        konverzió kisebb.
+  \item A hőmérséklet növelése gyorsítja a reakciót, de csökkenti a molekulatömeget; a gélhatás és a nagy reakcióhő miatt a
+        hőelvonás tervezése biztonsági kérdés.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch20} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet20\_peldak.m} -- a 20.1--20.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet20\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{pmma\_kinetika.m}, \texttt{pmma\_qssa.m}, \texttt{pmma\_rhs.m}, \texttt{pmma\_teljes.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/20\_polimerizacio.ipynb} és \texttt{python/20\_polimerizacio\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:pol-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Az iniciátor felezési ideje}{pol-f1}
+Számítsa ki az AIBN felezési idejét 60 és \SI{70}{\celsius}-on a \cref{tab:pol-kinetika} adataival!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pol-f1}]
+\Modell
+$t_{1/2}=\ln2/k_d$, $k_d=4{,}51\cdot10^{17}\exp(-29330/(1{,}987\,T))$ \si{1/h}.
+
+\Szamitas
+\SI{70}{\celsius}: $k_d=\SI{0.0938}{h^{-1}}$, $t_{1/2}=\SI{7.39}{h}$; \SI{60}{\celsius}: $t_{1/2}=\SI{26.9}{h}$.
+
+\Eredmeny
+\SI{7.4}{h}, illetve \SI{26.9}{h}.
+
+\Ertelmezes
+Az AIBN-t általában 60--\SI{70}{\celsius} között használják, ahol felezési ideje a reakcióidővel összemérhető; \SI{50}{\celsius}-on
+alig bomlik, ezért ott a \ref{pel:pol-homerseklet}.\ példában az iniciátor \SI{60}{\percent}-a megmaradt.
+\end{megoldas}
+
+\begin{feladat}{Kinetikus lánchossz}{pol-f2}
+Számítsa ki a kinetikus lánchosszat a reakció kezdetén \SI{70}{\celsius}-on!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pol-f2}]
+\Modell
+$\nu=k_p[\mathrm M]/\sqrt{2fk_d[\mathrm I]k_{td}}$.
+
+\Szamitas
+$\nu=2{,}974\cdot10^6\cdot4/\sqrt{2\cdot0{,}5\cdot0{,}0938\cdot0{,}02\cdot1{,}261\cdot10^{11}}=773$.
+
+\Eredmeny
+$\nu=773$.
+
+\Ertelmezes
+Diszproporcionálódásos zárásnál átadás nélkül $\mathrm{DP}_n=\nu$ lenne; a láncátadás ezt csökkenti (\ref{fel:pol-f3}.\ feladat).
+\end{megoldas}
+
+\begin{feladat}{Mayo-egyenlet}{pol-f3}
+Számítsa ki a kezdeti pillanatnyi $\mathrm{DP}_n$-t a Mayo-egyenlettel, és vesse össze a \ref{pel:pol-szakaszos}.\ példa értékével!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pol-f3}]
+\Modell
+$1/\mathrm{DP}_n=1/\nu+C_\mathrm M+C_\mathrm S[\mathrm S]/[\mathrm M]$.
+
+\Szamitas
+$C_\mathrm M=3{,}23\cdot10^{-5}$, $C_\mathrm S=5{,}72\cdot10^{-5}$; $1/\mathrm{DP}_n=1/773+3{,}23\cdot10^{-5}+5{,}72\cdot10^{-5}\cdot1{,}5=1{,}411\cdot10^{-3}$,
+$\mathrm{DP}_n=709$.
+
+\Eredmeny
+$\mathrm{DP}_n=709$, egyezésben a momentummodell 710-es értékével.
+
+\Ertelmezes
+Az oldószerre történő átadás a nagyobb hatás: oldószeres eljárással ezért kisebb molekulatömegű (pl.\ ragasztó célú) PMMA
+állítható elő, tömbpolimerizációval nagyobb.
+\end{megoldas}
+
+\begin{feladat}{Adiabatikus hőmérséklet-emelkedés}{pol-f4}
+Mekkora lenne a hőmérséklet-emelkedés teljes konverziónál hűtés nélkül ($\rho c_p=\SI{1800}{kJ/(m^3.K)}$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pol-f4}]
+\Modell
+$\Delta T_\text{ad}=(-\Delta H_p)[\mathrm M]_0/(\rho c_p)$.
+
+\Szamitas
+$57\,800\cdot4/1800=\SI{128}{K}$.
+
+\Eredmeny
+\SI{128}{K}.
+
+\Ertelmezes
+Ez messze meghaladja az oldószer forráspontját; a reaktort folyamatos hűtéssel (köpeny, visszafolyó hűtő) kell üzemeltetni, és a
+gélhatás miatti gyorsulásra is méretezni kell.
+\end{megoldas}
+
+\begin{feladat}{Kétszeres iniciátor}{pol-f5}
+Hogyan változik a reakcióidő és a polimerizációs fok, ha kétszer annyi iniciátort adagolunk?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:pol-f5}]
+\Modell
+A \ref{pel:pol-szakaszos}.\ példa $[\mathrm I]_0=\SI{0.04}{kmol/m^3}$-rel.
+
+\Szamitas
+$t_{99}=\SI{11.24}{h}$, $\mathrm{DP}_n=143$ (eredetileg \SI{18.79}{h}, 217).
+
+\Eredmeny
+A reakcióidő \SI{40}{\percent}-kal csökken, a polimerizációs fok egyharmadával.
+
+\Ertelmezes
+A sebesség $\sqrt{[\mathrm I]}$-vel nő, a lánchossz $1/\sqrt{[\mathrm I]}$-vel csökken; a változás a gyökös polimerizáció alaptörvényét
+követi, a láncátadás és a monomerfogyás miatt nem pontosan $\sqrt2$-szeresen.
+\end{megoldas}

@@ -29,7 +29,7 @@ jobs:
       - name: Python-notebookok futtatása
         working-directory: python
         run: |
-          for nb in [0-9][0-9]_*.ipynb; do
+          for nb in *_*.ipynb; do
             jupyter nbconvert --to notebook --execute --inplace "$nb"
           done
 
