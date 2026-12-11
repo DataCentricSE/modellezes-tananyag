@@ -1,0 +1,708 @@
+% =====================================================================
+%  II. kötet, 4. fejezet – Regressziós technikák
+%  Forrás: regresszios_techn_MI_v0, gradient_descent_v0 (Kummer A.), Regression.m
+% =====================================================================
+\chapter{Regressziós technikák}\label{ch:regresszio}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A regresszió a folytonos célváltozó becslése a bemenetekből – a soft sensorok, a teljesítmény-
+és hozammodellek, a surrogate modellek alapja. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item fel tudja írni és meg tudja oldani a lineáris (és bázisfüggvényes) regressziót a legkisebb négyzetek módszerével,
+        és ismeri a dummy változók használatát;
+  \item ki tudja értékelni a modellt ($R^2$, korrigált $R^2$, MAE, MSE, RMSE), és helyesen bontja az adatokat tanító,
+        validációs és tesztkészletre, illetve keresztvalidál;
+  \item érti a gradiens módszert, a tanulási ráta szerepét és a konvergencia feltételét;
+  \item tud regularizált (ridge, LASSO, elastic net) modellt illeszteni kollineáris bemenetekre;
+  \item ismeri a nemparaméteres módszereket ($k$ legközelebbi szomszéd, regressziós fa, bagging, véletlen erdő);
+  \item késleltetett bemenetekkel dinamikus soft sensort tud építeni.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A regressziós feladat}\label{sec:rg-feladat}
+% ---------------------------------------------------------------------
+
+\paragraph{Jelölések.} Bishop \emph{Pattern Recognition and Machine Learning} c.\ könyvét követjük: $\vect x$ oszlopvektor
+(kis, félkövér betű), $\vect x^\mathsf T$ sorvektor, $\mat M$ mátrix (nagy, félkövér), $\vect w=(w_1,\dots,w_M)^\mathsf T$
+$M$ elemű oszlopvektor, $\mat I_M$ az $M\times M$-es egységmátrix, $[a,b]$ zárt, $(a,b)$ nyílt intervallum;
+$\mathbb E_x[f(x,y)]$ az $f$ várható értéke $x$ szerint, $\mathrm{var}[f(x)]$ a variancia, $\mathrm{cov}[\vect x,\vect y]$
+a kovarianciamátrix.
+
+A \emph{regresszió} statisztikai módszerek csoportja, amelyek a függő változó ($y_k$; célváltozó) és a független
+változók ($\vect x_k$; magyarázó változók, prediktorok, jellemzők) közötti kapcsolatot becslik, ahol $k$ a minta sorszáma:
+\begin{equation}
+  y_k=f(\vect x_k)+\varepsilon_k,
+  \label{eq:rg-feladat}
+\end{equation}
+ahol $y$ többnyire valós értékű, folytonos változó, $\varepsilon_k$ a modell által nem magyarázott rész (zaj). Az
+alapmódszerek: a (paramétereiben) lineáris regresszió (egy-, többváltozós, polinomiális), a $k$ legközelebbi szomszéd
+(kNN), a regressziós fa (CART) és a fákból álló együttesek, a tartóvektoros regresszió (SVR), a Gauss-folyamat regresszió
+(GPR) és a neurális hálózatok (8.\ fejezet).
+
+\paragraph{A példák adatai.} A fejezet fő adatsora egy \emph{kombinált ciklusú erőmű} (CCPP) 9568 órás átlagértéke, ebből
+a tárgy beadandójában használt 8568 minta: a gázturbinák és a gőzturbina együttes villamos teljesítménye (PE, \SI{}{MW}) a
+környezeti hőmérséklet (AT, \SI{}{\celsius}), a gőzturbina kondenzátorának vákuuma (V, \SI{}{cmHg}), a környezeti nyomás
+(AP, \SI{}{mbar}) és a relatív páratartalom (RH, \%) függvényében (Előszó). A gázturbina teljesítménye a beszívott levegő
+sűrűségétől, így a hőmérséklettől függ; a gőzturbináé a kondenzátornyomástól. Az adatokból minden negyedik minta a teszthalmaz
+(2142), a többi a tanítóhalmaz (6426). A regularizációt a \cref{ch:eda} desztillációs tornyán, a dinamikus modellezést a
+debutanizeren mutatjuk be.
+
+% ---------------------------------------------------------------------
+\section{Lineáris regresszió}\label{sec:rg-linearis}
+% ---------------------------------------------------------------------
+
+\paragraph{Modell.} Az egyváltozós lineáris regresszió $y_i=\beta_0+\beta_1x_i+\varepsilon_i$ ($\beta_0$ a
+tengelymetszet, $\beta_1$ a meredekség); a többváltozós
+\begin{equation}
+  \hat y=\beta_0+\sum_{j=1}^m\beta_jx_j .
+  \label{eq:rg-linearis}
+\end{equation}
+A korlát az, hogy csak lineáris függvényt tudunk illeszteni. Ezért a bemenetek rögzített, nemlineáris függvényeinek
+($\phi_j(\vect x)$, \emph{bázisfüggvények}) lineáris kombinációját használjuk; a $\phi_0(\vect x)=1$ ,,dummy'' bázisfüggvénnyel
+\begin{equation}
+  y(\vect x,\vect w)=\sum_{j=0}^{M-1}w_j\phi_j(\vect x)=\vect w^\mathsf T\boldsymbol\phi(\vect x).
+  \label{eq:rg-bazis}
+\end{equation}
+Mivel $\phi_j$ nemlineáris, $y$ az $\vect x$ nemlineáris függvénye lehet – a paraméterekben azonban lineáris, így
+lineáris regresszióval megoldható. Polinomiális esetben $\phi_j(x)=x^j$ (pl.\ az $x$ változóból előállítjuk az $x^2$-et);
+ezek \emph{globális} bázisfüggvények: a hozzájuk tartozó $w_j$ az $x$ teljes tartományán hat. Tetszőleges függvény
+($\log x$, $\sqrt x$, $1/T$) is szerepelhet. \emph{Lokális} bázisfüggvények a Gauss-féle (radiális,
+$\phi_j(x)=\exp[-(x-\mu_j)^2/(2s^2)]$) és a szigmoid ($\phi_j(x)=\sigma((x-\mu_j)/s)$) függvények, ahol $\mu_j$ a
+bázisfüggvény helye, $s$ a kiterjedése; a \cref{ch:mi} RBF-surrogate modellje ilyen.
+
+\paragraph{A legkisebb négyzetek módszere.} Az $n$ mintát mátrixba rendezve $\vect y=\mat X\boldsymbol\beta+\boldsymbol\varepsilon$, ahol
+$\mat X$ első oszlopa csupa egyes. A paramétereket úgy választjuk, hogy a maradékok négyzetösszege minimális legyen:
+\begin{equation}
+  \mathrm{RSS}(\boldsymbol\beta)=\sum_{i=1}^n\Bigl(y_i-\beta_0-\sum_{j=1}^mx_{ij}\beta_j\Bigr)^2
+  =(\vect y-\mat X\boldsymbol\beta)^\mathsf T(\vect y-\mat X\boldsymbol\beta).
+  \label{eq:rg-rss}
+\end{equation}
+A gradiens $\partial\mathrm{RSS}/\partial\boldsymbol\beta=-2\mat X^\mathsf T\vect y+2\mat X^\mathsf T\mat X\boldsymbol\beta=\vect 0$, amiből a
+\emph{normálegyenlet} megoldása
+\begin{equation}
+  \hat{\boldsymbol\beta}=(\mat X^\mathsf T\mat X)^{-1}\mat X^\mathsf T\vect y .
+  \label{eq:rg-normal}
+\end{equation}
+Numerikusan nem invertálunk: a MATLAB \verb|X\y| operátora QR-felbontással old meg, ami rosszul kondicionált $\mat X$-nél is
+stabil. Az együtthatók értelmezéséhez a bemenetek mértékegysége számít; a \emph{standardizált együttható} $\beta_js_j$ azt
+mutatja, mennyit változik $\hat y$, ha $x_j$ egy szórásnyit változik – így a bemenetek hatása összevethető.
+
+\paragraph{Dummy (segéd)változók.} Kategorikus bemenetet 0/1 értékű segédváltozókkal veszünk a modellbe. Ha pl.\ egy reaktor
+két katalizátortétellel üzemel, és a második tétellel a hozam a betáplálástól függetlenül nagyobb, akkor a
+$Q=a_1+a_2D+bx$ modellben $D=1$ a második tételnél: $a_1$ az első tétel tengelymetszete, $a_2$ a két tétel különbsége (azonos
+meredekség, eltolt egyenesek). Ha a meredekség is különbözik, egy \emph{kölcsönhatási} tagot is felveszünk:
+$Q=a+b_1x+c\,(xD)$, ahol $c$ a meredekségek különbsége. $K$ kategóriához $K-1$ segédváltozó kell (a kimaradó a
+referencia), különben $\mat X$ oszlopai lineárisan összefüggők.
+
+\begin{pelda}{Az erőmű teljesítménye a környezeti jellemzőkből}{rg-ccpp}
+Illesszünk többváltozós lineáris regressziót a CCPP adatokra, és értékeljük a tanító- és a teszthalmazon!
+
+\Modell
+$\mathrm{PE}=\beta_0+\beta_1\mathrm{AT}+\beta_2\mathrm V+\beta_3\mathrm{AP}+\beta_4\mathrm{RH}$; legkisebb négyzetek
+\eqref{eq:rg-normal} a 6426 tanítómintán; mérőszámok a \cref{sec:rg-kiertekeles} szerint ($K=5$ együttható).
+
+\Szamitas
+\matlabkod{k2/ch04/regr_metrika.m}
+\matlabresz{k2/ch04/fejezet04_peldak.m}{pelda1}
+\begin{kimenet}
+tanító: 6426, teszt: 2142 minta
+PE = 467.60 -1.9858 AT -0.2306 V +0.0493 AP -0.1591 RH  [MW]
+standardizált együtthatók (MW/szórás): -14.86 -2.95 +0.29 -2.32
+halmaz        R2  R2korr     MAE    RMSE
+tanító    0.9279  0.9278   3.646   4.600
+teszt     0.9293  0.9292   3.624   4.542
+\end{kimenet}
+
+\Eredmeny
+A modell a teljesítmény varianciájának 93\,\%-át magyarázza; a teszthiba ($\mathrm{RMSE}=\SI{4.54}{MW}$, a PE szórása
+\SI{17.1}{MW}) nem nagyobb a tanítóhibánál. A környezeti hőmérséklet hatása messze a legnagyobb: egy szórásnyi
+(\SI{7.5}{\celsius}) melegedés \SI{14.9}{MW}-tal csökkenti a teljesítményt.
+
+\Ertelmezes
+Az előjelek fizikailag értelmesek: melegebb, párásabb levegő kisebb sűrűségű, a gázturbina kevesebb levegőt szív be; nagyobb
+kondenzátornyomás (rosszabb vákuum) a gőzturbina teljesítményét csökkenti; nagyobb légnyomás növeli a levegő sűrűségét. A
+maradékok a hőmérséklet függvényében (\cref{fig:rg-ccpp}) görbült mintázatot mutatnak: a kapcsolat nem teljesen lineáris –
+ezt a következő példák nemlineáris modelljei kihasználják.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch04_ccpp_lin.pdf}
+\caption{A CCPP lineáris modellje: becsült és mért teljesítmény a teszthalmazon, illetve a maradék a környezeti hőmérséklet
+függvényében (MATLAB).}
+\label{fig:rg-ccpp}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A modellek kiértékelése}\label{sec:rg-kiertekeles}
+% ---------------------------------------------------------------------
+
+\paragraph{Determinációs együttható.} Az $R^2$ azt méri, mennyivel jobb a modell annál, mintha minden mintát a célváltozó
+átlagával becsülnénk. Az átlagtól való eltérés felbontható: $y_i-\bar y=(\hat y_i-\bar y)+(y_i-\hat y_i)$, és a legkisebb
+négyzetes illesztésnél a négyzetösszegek is összeadódnak:
+\begin{equation}
+  \underbrace{\sum_{i=1}^n(y_i-\bar y)^2}_{\mathrm{SST}}=\underbrace{\sum_{i=1}^n(\hat y_i-\bar y)^2}_{\mathrm{SSR}}
+  +\underbrace{\sum_{i=1}^n(y_i-\hat y_i)^2}_{\mathrm{SSE}},\qquad
+  R^2=1-\frac{\mathrm{SSE}}{\mathrm{SST}}=\frac{\mathrm{var}[\varepsilon_\text{átlag}]-\mathrm{var}[\varepsilon_\text{modell}]}{\mathrm{var}[\varepsilon_\text{átlag}]},
+  \label{eq:rg-r2}
+\end{equation}
+ahol SST a teljes, SSR a regresszió által magyarázott, SSE a maradék négyzetösszeg. Az $R^2$ az átlagtól való eltérések
+modell által magyarázott hányada; legfeljebb 1 (tökéletes modell), és a tesztadaton negatív is lehet, ha a modell rosszabb
+az átlagnál. Lineáris regressziónál $R^2$ a mért és a becsült érték korrelációjának négyzete. Az $R^2$ nem ok-okozat, és
+értelmezése függ a körülményektől: nagy mintánál már a 0,2--0,3 is szignifikáns kapcsolatot jelez, kis mintánál csak a
+nagyon nagy érték; aggregált adatokon (napi helyett havi átlag) és idősorokon általában nagyobb.
+
+\paragraph{Korrigált $R^2$.} Ha új változót veszünk a modellbe, az $R^2$ a tanítóadaton \emph{mindig} nő (vagy nem változik) –
+ez csalóka, mert azt hisszük, a modell egyre jobb. A korrigált $R^2$ figyelembe veszi a mintaszámot ($N$) és a becsült
+együtthatók számát ($K$, a konstanssal együtt):
+\begin{equation}
+  \bar R^2=1-(1-R^2)\frac{N-1}{N-K}.
+  \label{eq:rg-r2korr}
+\end{equation}
+
+\paragraph{Hibamértékek.} Az átlagos abszolút hiba, a négyzetes középhiba és ennek gyöke:
+\begin{equation}
+  \mathrm{MAE}=\frac1n\sum_{i=1}^n|y_i-\hat y_i|,\qquad \mathrm{MSE}=\frac1n\sum_{i=1}^n(y_i-\hat y_i)^2,\qquad
+  \mathrm{RMSE}=\sqrt{\mathrm{MSE}}.
+  \label{eq:rg-hibak}
+\end{equation}
+A MAE a legkönnyebben értelmezhető (átlagos hiba); az MSE jobban bünteti a nagy hibákat (és deriválható – ezért ez a
+legtöbb tanítóalgoritmus célfüggvénye); az RMSE mértékegysége a célváltozóéval azonos. Mindhárom \emph{veszteségfüggvény}
+(loss function), amelyet minimalizálni akarunk; az $R^2$ ezzel szemben ,,pontszám'' jellegű mérték, amelyet maximalizálunk.
+
+\paragraph{Tanító, validációs és teszthalmaz.} A modell a \emph{tanítóhalmazon} tanul. A \emph{validációs halmazon} a
+fejlesztő a modell hiperparamétereit (fokszám, regularizáció, szomszédszám, fa mélysége) hangolja – így a modell óhatatlanul
+erre a halmazra is ,,rátanul''. A \emph{teszthalmazt} \emph{csak} a végső teljesítmény mérésére használjuk. Szokásos arányok
+(tanító--validációs--teszt) a 0,8--0,1--0,1 és a 0,6--0,2--0,2; kevés hiperparaméternél a validációs rész kicsi lehet vagy
+elmaradhat. Idősoroknál időrendben bontunk (\cref{ch:eda}).
+
+\paragraph{Keresztvalidáció.} A $k$-szoros keresztvalidációban a tanítóhalmazt $k$ részre (hajtásra) osztjuk; mindegyiket
+egyszer kihagyjuk, a többin tanítunk, és a kihagyott részen mérünk; a $k$ hiba átlaga a validációs hiba. Így minden minta egyszer
+validációs, és a hiperparaméter-választás kevésbé függ egyetlen véletlen felosztástól. Speciális eset a leave-one-out ($k=n$,
+\cref{ch:mi}). Idősoroknál a hajtások egymást követő blokkok.
+
+\paragraph{Torzítás és variancia.} A modell várható hibája új adaton három részből áll: a \emph{torzításból} (a modell túl
+merev, nem tudja leírni a kapcsolatot – alultanulás), a \emph{varianciából} (a modell túl rugalmas, a tanítóadatok zaját is
+megtanulja, és más tanítóhalmazon egészen más lenne – túltanulás) és az elkerülhetetlen zajból. A modell bonyolultságának
+növelésével a torzítás csökken, a variancia nő; a validációs hiba minimuma a kettő egyensúlya.
+
+\begin{pelda}{Polinomiális bázisfüggvények és túltanulás}{rg-polinom}
+Illesszünk első-, másod- és harmadfokú polinomot (minden kereszttaggal) a CCPP négy standardizált bemenetére, egyszer a
+teljes tanítóhalmazon, egyszer csak az első 40 tanítómintán!
+
+\Modell
+$\boldsymbol\phi(\vect z)$: minden $z_1^{e_1}z_2^{e_2}z_3^{e_3}z_4^{e_4}$ tag, ahol $\sum e_i\le d$; a tagok száma
+$K=\binom{4+d}{d}$, azaz 5, 15, 35. Legkisebb négyzetek; RMSE a tanító- és a teszthalmazon.
+
+\Szamitas
+\matlabkod{k2/ch04/polijellemzo.m}
+\matlabresz{k2/ch04/fejezet04_peldak.m}{pelda2}
+\begin{kimenet}
+fok     K  tan. (6426)        teszt    tan. (40)        teszt
+1       5        4.600        4.542        3.709        4.808
+2      15        4.291        4.249        2.788        5.063
+3      35        4.182        4.168        1.535       24.005
+\end{kimenet}
+
+\Eredmeny
+A teljes tanítóhalmazon a fokszám növelése a tanító- és a teszthibát egyaránt csökkenti ($4{,}54\to4{,}17$). 40 mintán a
+tanítóhiba gyorsan csökken ($3{,}71\to1{,}54$), a teszthiba viszont nő, harmadfokon $24{,}0$-ra ugrik
+(\cref{fig:rg-polinom}).
+
+\Ertelmezes
+6426 mintánál a 35 paraméter jól meghatározott: a görbült kapcsolat leírása csökkenti a torzítást, a variancia kicsi marad.
+40 mintánál a harmadfokú modell 35 paramétere szinte interpolálja a tanítópontokat (és a zajukat): klasszikus túltanulás. A
+tanítóhiba ezért soha nem alkalmas a modell kiválasztására; a modell bonyolultságát a rendelkezésre álló adatmennyiséghez kell
+igazítani.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{k2_ch04_polinom.pdf}
+\caption{Tanító- és teszthiba a polinom fokszámának függvényében, nagy és kis tanítóhalmazzal (MATLAB).}
+\label{fig:rg-polinom}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A gradiens módszer}\label{sec:rg-gradiens}
+% ---------------------------------------------------------------------
+
+A normálegyenlet zárt alakban megoldja a lineáris regressziót, de a legtöbb gépi tanulási modellnél (logisztikus regresszió,
+neurális hálók) nincs zárt alakú megoldás, és nagyon sok adatnál a mátrixműveletek is drágák. A \emph{gradiens módszer}
+(gradient descent) egy differenciálható $f$ függvény lokális minimumát keresi: a gradiens a legnagyobb növekedés irányát
+mutatja, a negatív gradiens a legnagyobb csökkenését, és a derivált definíciója garantálja, hogy elég kis lépéssel ebben az
+irányban a függvény értéke csökken. Az algoritmus: kezdőpont $\vect x_0$, majd a konvergenciáig
+\begin{equation}
+  \vect x_{t+1}=\vect x_t-\alpha\nabla f(\vect x_t),
+  \label{eq:rg-gd}
+\end{equation}
+ahol $\alpha$ (gyakran $\eta$) a \emph{tanulási ráta}. Az $f(x)=x^2$ ($\nabla f=2x$) példán $\alpha=0{,}8$-cal és
+$x_0=-4$-ből: $x_1=-4-0{,}8\cdot2\cdot(-4)=2{,}4$, $x_2=-1{,}44$, $x_3=0{,}864$, \dots – az iteráció oszcillálva konvergál
+(\ref{fel:rg-f1}.\ feladat).
+
+\paragraph{A hibafüggvényre alkalmazva.} Tanítóminták $\vect x_n$, célértékek $t_n$ ($n=1,\dots,N$), modellparaméterek $\vect
+w$. A hibafüggvény és gradiense lineáris modellnél
+\begin{equation}
+  J(\vect w)=\frac1{2N}\sum_{n=1}^N\bigl(\vect w^\mathsf T\boldsymbol\phi(\vect x_n)-t_n\bigr)^2,\qquad
+  \nabla J(\vect w)=\frac1N\mat\Phi^\mathsf T(\mat\Phi\vect w-\vect t),
+  \label{eq:rg-gd-j}
+\end{equation}
+és a súlyokat a gradienssel ellentétes irányban módosítjuk: $\vect w\leftarrow\vect w-\alpha\nabla J(\vect w)$.
+
+\paragraph{Konvergencia.} Négyzetes célfüggvénynél a $\mat H=\mat\Phi^\mathsf T\mat\Phi/N$ Hesse-mátrix sajátirányaiban az
+eltérés lépésenként $(1-\alpha\lambda_i)$-szeresére változik. A módszer akkor és csak akkor konvergál, ha minden $i$-re
+$|1-\alpha\lambda_i|<1$, azaz
+\begin{equation}
+  0<\alpha<\frac{2}{\lambda_\text{max}};
+  \label{eq:rg-alfa}
+\end{equation}
+a leglassabb irány üteme $1-\alpha\lambda_\text{min}$. Ha a sajátértékek nagyon különbözők (rossz kondicionáltság,
+$\lambda_\text{max}/\lambda_\text{min}\gg1$), a módszer lassú: a nagy sajátértékű irány korlátozza $\alpha$-t, a kicsi
+sajátértékű irányban pedig alig halad. Ezért fontos a \emph{skálázás}: különböző nagyságrendű bemeneteknél a Hesse-mátrix
+rendkívül rosszul kondicionált.
+
+\paragraph{Változatok.} A \emph{kötegelt} (batch) gradiens módszer minden lépésben az összes mintát használja; a
+\emph{sztochasztikus} (SGD) mintánként, a \emph{mini-batch} változat néhány tíz--száz mintás csomagonként lép. Az utóbbiak
+olcsóbbak és nagy adathalmazon gyorsabban haladnak, a zajos gradiens a lokális minimumokból való kiszabadulást is segíti; a
+neurális hálók (8.\ fejezet) tanítása így történik, adaptív tanulási rátával (momentum, Adam).
+
+\begin{pelda}{Gradiens módszer a CCPP lineáris modelljére}{rg-gd}
+Tanítsuk a lineáris modellt (standardizált bemenetekkel) gradiens módszerrel $\alpha=0{,}01$; 0,1; 0,5 és 0,9 tanulási
+rátával, legfeljebb 2000 lépésig, és hasonlítsuk össze a legkisebb négyzetes megoldással!
+
+\Modell
+\eqref{eq:rg-gd} és \eqref{eq:rg-gd-j}, $\vect w_0=\vect 0$; leállás, ha $\|\nabla J\|<10^{-6}$ (vagy ha $J>10^{10}$,
+divergencia). A konvergencia határa \eqref{eq:rg-alfa}.
+
+\Szamitas
+\matlabresz{k2/ch04/fejezet04_peldak.m}{pelda3}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+a Hesse-mátrix sajátértékei: 0.1029 0.5555 0.9089 1.0000 2.4321 ; alfa_max = 2/lambda_max = 0.8224
+alfa = 0.01: 2000 lépés, J = 10.6688 (J_LS = 10.5807), max|w - w_LS| = 1.0e+00
+alfa = 0.10: 1342 lépés, J = 10.5807 (J_LS = 10.5807), max|w - w_LS| = 7.4e-06
+alfa = 0.50:  264 lépés, J = 10.5807 (J_LS = 10.5807), max|w - w_LS| = 6.9e-06
+alfa = 0.90:   53 lépés után divergál (J = 1.1e+10)
+\end{kimenet}
+
+\Eredmeny
+A konvergencia határa $\alpha_\text{max}=0{,}822$. $\alpha=0{,}5$-tel 264, $\alpha=0{,}1$-gyel 1342 lépés kell; $\alpha=0{,}01$-gyel
+2000 lépés után sem érjük el a minimumot (a paraméterek még $1$-gyel eltérnek); $\alpha=0{,}9$-cel az iteráció divergál
+(\cref{fig:rg-gd}).
+
+\Ertelmezes
+A tanulási ráta a legfontosabb hiperparaméter: túl kicsinél a tanítás reménytelenül lassú, a határ fölött felrobban. A
+Hesse-mátrix kondíciószáma a standardizálás után is $2{,}43/0{,}103\approx24$ (a bemenetek korrelálnak: AT és V között
+$r\approx0{,}84$), ezért a leglassabb irány $\alpha=0{,}5$-nél is csak $1-0{,}5\cdot0{,}103=0{,}95$-szörösére csökken
+lépésenként. Skálázatlan bemenetekkel (AP $\approx1013$, RH $\approx73$) a kondíciószám sok nagyságrenddel nagyobb lenne.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{k2_ch04_gradiens.pdf}
+\caption{A célfüggvény eltérése a minimumtól a gradiens módszer iterációi során, különböző tanulási rátákkal (MATLAB).}
+\label{fig:rg-gd}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Regularizált regresszió}\label{sec:rg-regularizacio}
+% ---------------------------------------------------------------------
+
+Ha túl sok (és egymással korreláló) bemenet van, a legkisebb négyzetes becslés varianciája nagy: az együtthatók nagyon
+nagyok, ellentétes előjelűek, és a modell előrejelző képessége romlik. Megoldások: (1) a változók egy részhalmazának
+kiválasztása (minden részhalmaz kipróbálása, korlátozás és szétválasztás, lépésenkénti – stepwise – kiválasztás, AIC, BIC);
+(2) a paraméterek zsugorítása (shrinkage, regularizáció); (3) származtatott bemenetek (főkomponensek, 5.\ fejezet).
+
+\paragraph{Ridge-regresszió.} A legkisebb négyzetek feltételes minimuma a $\sum_j\beta_j^2\le s$ korláttal, vagy
+ekvivalensen a büntetett célfüggvény
+\begin{equation}
+  \hat{\boldsymbol\beta}^\text{ridge}=\arg\min_{\boldsymbol\beta}\Bigl[\sum_{i=1}^n\Bigl(y_i-\beta_0-\sum_{j=1}^mx_{ij}\beta_j\Bigr)^2
+  +\lambda\sum_{j=1}^m\beta_j^2\Bigr],\qquad
+  \hat{\boldsymbol\beta}^\text{ridge}=(\mat X^\mathsf T\mat X+\lambda\mat I)^{-1}\mat X^\mathsf T\vect y .
+  \label{eq:rg-ridge}
+\end{equation}
+Az első tag a jó illeszkedést, a második a kis paraméterértékeket jutalmazza. $\lambda>0$ a büntetési (shrinkage)
+paraméter; a korrelációs mátrix átlójához adott értékről – a mátrix átlója mint ,,hegygerinc'' – kapta a nevét. $\lambda=0$
+esetén a sima legkisebb négyzetek módszerét kapjuk, $\lambda\to\infty$ esetén minden paraméter nullához tart (,,null
+modell''). A büntetés csak a meredekségeket érinti, a tengelymetszetet nem. A bemeneteket előbb standardizálni kell, hogy a
+büntetés minden változót egyformán érintsen. A ridge csökkenti a túltanulást, és különösen hasznos korrelált változóknál;
+\emph{változókiválasztást azonban nem végez}: az együtthatók 0 felé zsugorodnak, de pontosan nullák nem lesznek. A
+$\lambda$-t keresztvalidációval választjuk; az együttható-útvonalak ábráján ott, ahol a paraméterek már stabilizálódtak (a
+plató bal szélén).
+
+\paragraph{LASSO.} A \emph{Least Absolute Shrinkage and Selection Operator} a négyzetes ($\ell_2$) büntetést abszolút
+értékes ($\ell_1$) büntetésre cseréli:
+\begin{equation}
+  \tilde{\boldsymbol\beta}=\arg\min_{\boldsymbol\beta}\Bigl[\frac1{2n}\sum_{i=1}^n\Bigl(y_i-\beta_0-\sum_{j=1}^mx_{ij}\beta_j\Bigr)^2
+  +\lambda\sum_{j=1}^m|\beta_j|\Bigr].
+  \label{eq:rg-lasso}
+\end{equation}
+(Általánosan $\lambda\sum|\beta_j|^q$: $q=1$ a LASSO, $q=2$ a ridge.) Nagy $\lambda$-nál egyes együtthatók \emph{pontosan
+nullává} válnak: a LASSO egyszerre regularizál és változót választ. Geometriailag: a hibafüggvény szintvonalai a ridge
+körlap alakú tartományát a tengelyek között, a LASSO rombusz alakú tartományát többnyire egy csúcsban – egy tengelyen, ahol
+néhány együttható nulla – érintik. Zárt alakú megoldás nincs; hatékony algoritmus a \emph{koordinátánkénti csökkentés}: a
+változókon sorban végighaladva mindegyik együtthatót a többi rögzítése mellett optimalizáljuk, ami egyváltozós esetben
+\emph{lágy küszöbölés}:
+\begin{equation}
+  \beta_j\leftarrow\frac{S(\rho_j,\lambda)}{c_j},\qquad S(\rho,\lambda)=\mathrm{sign}(\rho)\max(|\rho|-\lambda,0),\qquad
+  \rho_j=\frac1n\vect x_j^\mathsf T\vect r_{(-j)},\quad c_j=\frac1n\vect x_j^\mathsf T\vect x_j,
+  \label{eq:rg-cd}
+\end{equation}
+ahol $\vect r_{(-j)}$ a $j$-edik változó nélküli maradék. A nemnulla együtthatók száma nem feltétlenül monoton függvénye
+$\lambda$-nak.
+
+\paragraph{Elastic net.} A ridge a korrelált változók együtthatóit egyformán csökkenti, a LASSO közülük többnyire csak egyet
+választ ki; mindkettő segít a túltanulás ellen. Az elastic net a kettőt kombinálja:
+$\sum(y_i-\beta_0-\sum x_{ij}\beta_j)^2+k_2\sum\beta_j^2+k_1\sum|\beta_j|$. Nagy dimenziójú, kevés mintás adatsoroknál a LASSO
+legfeljebb $n$ változót választ, az elastic net többet is; korrelált változócsoportokból a LASSO sokszor csak egyet tart meg;
+sok mintánál és erős korrelációnál a ridge előrejelzése jobb a LASSO-énál – az elastic net mindkét helyzetben javít.
+
+\begin{pelda}{Ridge és LASSO a desztillációs torony kollineáris adatain}{rg-regularizacio}
+Becsüljük a gőznyomást a desztillációs torony 26 bemenetéből! Az első 177 nap a tanító-, a többi 76 a teszthalmaz.
+Hasonlítsuk össze a legkisebb négyzetes, a ridge- és a LASSO-modellt; $\lambda$-t ötszörös blokkos keresztvalidációval
+válasszuk!
+
+\Modell
+Standardizált bemenetek (a tanítóhalmaz átlagával és szórásával), centrált célváltozó. Ridge: \eqref{eq:rg-ridge},
+$\lambda\in[10^{-2},10^3]$, 26 pont logaritmikus rácson. LASSO: \eqref{eq:rg-lasso} koordinátánkénti csökkentéssel
+\eqref{eq:rg-cd}, $\lambda\in[10^{-2},10^{0{,}5}]$, 11 pont, a nagytól a kicsi felé haladva (az előző megoldásból indítva). A
+keresztvalidáció hajtásai egymást követő időblokkok; minden hajtásban a skálázás csak a hajtás tanító részéből számít.
+
+\Szamitas
+\matlabkod{k2/ch04/lasso_cd.m}
+\matlabkod{k2/ch04/cv_regularizalt.m}
+\matlabresz{k2/ch04/fejezet04_peldak.m}{pelda4}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+OLS (26 bemenet): teszt RMSE = 1.826, max |b_j| = 21913
+ridge: lambda = 0.398 (CV-RMSE = 1.800), teszt RMSE = 1.320, max |w_j| = 5.51
+LASSO: lambda = 0.0178 (CV-RMSE = 1.734), teszt RMSE = 1.338, 10 nemnulla együttható:
+  Temp1, TempC1, Temp4, PressureC1, OC1, Temp8, TempC9, FlowC2, InvTemp3, InvPressure1
+\end{kimenet}
+
+\Eredmeny
+A legkisebb négyzetes modell egyik (standardizált!) együtthatója 21\,913 – fizikailag értelmetlen –, a teszthiba $1{,}83$. A ridge
+($\lambda=0{,}40$) együtthatói legfeljebb $5{,}5$ nagyságúak, a teszthiba $1{,}32$; a LASSO ($\lambda=0{,}018$) 10 változót tart
+meg, teszthibája $1{,}34$ (\cref{fig:rg-regularizacio}).
+
+\Ertelmezes
+A 26 bemenet erősen kollineáris (45 pár korrelációja nagyobb 0,9-nél, \cref{ch:eda}): $\mat X^\mathsf T\mat X$ közel
+szinguláris, és a legkisebb négyzetes becslés a zajt hatalmas, egymást kioltó együtthatókkal illeszti. A regularizáció
+mindkét formája kb.\ 27--28\,\%-kal csökkenti a teszthibát. A LASSO által kiválasztott változók között minden mérésfajta (hőmérséklet,
+nyomás, áramlás, analizátor) szerepel; a korrelált hőmérséklet-csoportokból egy-egy képviselőt tart meg. A kiválasztás
+azonban nem egyértelmű: kicsit más $\lambda$-nál más képviselő kerülhet be (\ref{fel:rg-f4}.\ feladat).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch04_regularizacio.pdf}
+\caption{A standardizált együtthatók útvonala $\lambda$ függvényében a ridge- és a LASSO-regresszióban; a szaggatott vonal a
+keresztvalidációval választott $\lambda$ (MATLAB). A ridge-együtthatók folytonosan zsugorodnak, a LASSO-együtthatók egymás
+után nullává válnak.}
+\label{fig:rg-regularizacio}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Nemparaméteres modellek}\label{sec:rg-nemparameteres}
+% ---------------------------------------------------------------------
+
+\subsection{\texorpdfstring{$k$}{k} legközelebbi szomszéd}
+
+A $k$ legközelebbi szomszéd (kNN) ,,lusta tanuló'' (lazy learner), mint a diák, aki tudás nélkül érkezik a vizsgára, és a
+szomszédai tudására hagyatkozik: a tanítás csak a minták tárolása ($\langle\vect x_i,f(\vect x_i)\rangle$, példányalapú
+tanulás). Egy új $\vect x_q$ mintára megkeressük a $k$ legközelebbi tanítómintát, és a függvényértékeik átlagát adjuk:
+$\hat f(\vect x_q)=\frac1k\sum_{i=1}^kf(\vect x_i)$ (diszkrét célváltozónál a többségi szavazatot). Nincs explicit
+$y=f(\vect x)$ függvény: minden lekérdezésnél meg kell keresni a szomszédokat. Kis $k$ (1 szomszéd) érzékeny, bonyolult
+modell, nagy $k$ sima, merev modell – fordítva, mint a döntési fa mélységénél. A bemeneteket \emph{skálázni kell}, különben a
+nagy számértékű változó határozza meg a távolságot. Előnyei: gyors tanítás, bonyolult célfüggvény is megtanulható, nincs
+információvesztés; hátrányai: lassú alkalmazás (minden lekérdezésnél keresés), és könnyen megzavarják az irreleváns változók.
+
+\paragraph{Távolsággal súlyozott kNN és lokálisan súlyozott regresszió.} A közelebbi szomszédok nagyobb súlyt kapnak:
+$\hat f(\vect x_q)=\sum w_if(\vect x_i)/\sum w_i$, $w_i=K(d(\vect x_q,\vect x_i))$, ahol a $K$ kernelfüggvény lehet pl.\
+$1/d^2$, $1/(d_0+d)^2$ vagy $\exp[-(d/\sigma_0)^2]$. A $k$ szomszéd helyett az összes tanítómintát is használhatjuk (Shepard
+módszere). A \emph{lokálisan súlyozott regresszió} ennél tovább megy: minden lekérdezési pont körül a kernelsúlyokkal súlyozott
+lineáris regressziót illeszt.
+
+\subsection{Regressziós fa}
+
+A fa alapú módszerek (Classification and Regression Trees, CART) az ,,oszd meg és uralkodj'' elvet követik: a bemenetek terét
+a tengelyekkel párhuzamos vágásokkal téglalapokra ($R_1,\dots,R_J$) osztják, és mindegyikben egyszerű (konstans) modellt
+illesztenek – a régióba eső tanítóminták átlagát. A fa \emph{belső csomópontjaiban} döntési feltétel áll ($x_j<t$), a
+\emph{levelek} adják a kimenetet; bináris fánál konvenció szerint az igaz ág a bal oldali. Cél a
+\begin{equation}
+  \mathrm{RSS}=\sum_{j=1}^J\sum_{i\in R_j}\bigl(y_i-\hat y_{R_j}\bigr)^2
+  \label{eq:rg-fa}
+\end{equation}
+minimalizálása. Az összes lehetséges felosztás kipróbálása számításilag lehetetlen, ezért \emph{felülről lefelé haladó, mohó,
+rekurzív bináris felosztást} használunk: minden mintával egy dobozból indulunk; minden lépésben azt a (változó, küszöb) párt
+választjuk, amely a két új ág négyzetes hibaösszegét a legjobban csökkenti – előretekintés nélkül. A fa méretével a tanítóhiba
+csökken, de a nagy fa túltanul, a kicsi nem tanulja meg a struktúrát. Stratégiák: csak akkor vágunk, ha a hiba csökken
+(rövidlátó: pl.\ a XOR-jellegű kapcsolatot nem találja meg), vagy nagy fát növesztünk és visszametsszük
+(\emph{cost-complexity pruning}: $\mathrm{RSS}+\alpha|T|$ minimuma, ahol $|T|$ a levelek száma) – ez az ajánlott. A fa
+nagyon jól értelmezhető, de érzékeny a tanítómintákra: más mintán egészen más fát adhat.
+
+\subsection{Együttes tanulás: bagging, véletlen erdő, boosting}
+
+Az \emph{együttes tanulás} (ensemble learning) a ,,több szem többet lát'' elvét követi: ugyanarra a feladatra több modellt
+tanítunk, és a becsléseik aggregátumát (átlagát, szavazatát) használjuk. Két fajtája: a \emph{soros} (boosting), ahol a modellek
+egymás hibáiból tanulnak (pl.\ gradient boosting: minden új fa az előzők maradékát illeszti), és a \emph{párhuzamos}
+(bootstrap aggregation, \emph{bagging}), ahol a modelleket egymástól függetlenül, a tanítóhalmaz visszatevéses
+(bootstrap) mintáin tanítjuk, és a kimeneteiket átlagoljuk. A \emph{véletlen erdő} (random forest) bagging regressziós
+fákkal, ahol minden vágásnál a változóknak csak egy véletlen részhalmaza közül választunk – így a fák kevésbé korrelálnak.
+A fák között tanítás közben nincs kölcsönhatás; regressziónál a becslések átlagát, osztályozásnál a legtöbb szavazatot kapó
+osztályt adjuk. Előnyök: az egyik legpontosabb módszer, nagy adatbázisokon is hatékony, több ezer bemenetet kezel, becslést ad a
+változók fontosságáról, a kimaradt (out-of-bag) mintákon belső, torzítatlan becslést ad az általánosítási hibáról, és jól kezeli
+a hiányzó adatokat. Hátrányok: zajos adatoknál túltanulhat; a különböző számú kategóriájú változóknál a több szintű változók
+felé torzít, ezért a változófontossági mutatók ilyenkor nem megbízhatók; és elveszik a fa értelmezhetősége. Általánosan: a
+modell bonyolultságával a pontosság nő, az értelmezhetőség csökken (lineáris regresszió $\to$ fa $\to$ együttes $\to$
+neurális háló).
+
+\begin{pelda}{kNN, regressziós fa és bagging a CCPP adatokon}{rg-nemparam}
+Hasonlítsuk össze a kNN-regressziót ($k=1$, 3, 5, 10, 20, 50; standardizált bemenetek), a különböző mélységű regressziós fákat
+(legalább 5 minta levelenként) és 30, egyenként 15 mélységű fa bagging-együttesét a lineáris modellel!
+
+\Modell
+kNN: euklideszi távolság, egyenlő súlyok. Fa: mohó bináris felosztás \eqref{eq:rg-fa} szerint, a vágás a szomszédos
+különböző értékek felezőpontjában. Bagging: a bootstrap mintákat egy determinisztikus (Park--Miller-féle) véletlenszám-generátor
+adja, hogy a MATLAB- és a Python-eredmény azonos legyen.
+
+\Szamitas
+\matlabkod{k2/ch04/fa_epit.m}
+\matlabresz{k2/ch04/fejezet04_peldak.m}{pelda5}
+\begin{kimenet}
+kNN  k = 1, 3, 5, 10, 20, 50: teszt RMSE = 4.406 3.825 3.807 3.841 4.001 4.232
+fa mélység   csomó   levél  tan. RMSE teszt RMSE
+2                7       4      6.362      6.387
+4               31      16      4.642      4.652
+6              127      64      3.986      4.159
+8              433     217      3.471      4.003
+10            1011     506      3.048      3.983
+15            1963     982      2.553      4.054
+bagging (30 fa, mélység 15): teszt RMSE = 3.440
+\end{kimenet}
+
+\Eredmeny
+A kNN legjobb teszthibája $3{,}81$ ($k=5$); a fa teszthibája a 10-es mélységig csökken ($3{,}98$), utána nő, miközben a
+tanítóhiba tovább csökken (\cref{fig:rg-fa}). A bagging teszthibája $3{,}44$ – a legjobb az eddigi modellek közül (lineáris:
+$4{,}54$, harmadfokú polinom: $4{,}17$).
+
+\Ertelmezes
+A nemparaméteres modellek a nemlineáris kapcsolatot előzetes feltevés nélkül tanulják meg. A 15 mélységű egyedi fa már túltanul
+(tanítóhiba $2{,}55$, teszthiba $4{,}05$), de a 30 ilyen fa átlaga a varianciát nagyrészt kiátlagolja: a bagging a túltanult,
+kis torzítású, nagy varianciájú fákból kis varianciájú együttest épít. Az ár: a modell 30 fából és kb.\ 60\,000 csomópontból
+áll, nem értelmezhető úgy, mint egy négy együtthatós egyenes.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{k2_ch04_fa.pdf}
+\caption{A regressziós fa tanító- és teszthibája a mélység függvényében, a bagging-együttes és a lineáris modell teszthibájával
+összevetve (MATLAB).}
+\label{fig:rg-fa}
+\end{figure}
+
+\paragraph{További módszerek.} A \emph{Gauss-folyamat regresszió} (GPR) a függvényre adott valószínűségi eloszlást becsül:
+minden becsléshez szórást is ad, ami surrogate-alapú optimalizálásnál (\cref{ch:mi}) és bizonytalanságbecslésnél értékes.
+A \emph{tartóvektoros regresszió} (SVR) egy $\varepsilon$ szélességű sávon belüli hibát nem büntet, és kernelekkel nemlineáris
+kapcsolatot is leír. A MATLAB megfelelő függvényei: \texttt{fitlm}, \texttt{regress}, \texttt{stepwiselm}, \texttt{ridge},
+\texttt{lasso}, \texttt{fitrtree}, \texttt{TreeBagger}, \texttt{fitrensemble}, \texttt{fitrgp}, \texttt{fitrsvm},
+\texttt{fitrnet} (Statistics and Machine Learning Toolbox); a \emph{Regression Learner} alkalmazás grafikusan hasonlítja össze
+őket.
+
+% ---------------------------------------------------------------------
+\section{Dinamikus soft sensor}\label{sec:rg-soft-sensor}
+% ---------------------------------------------------------------------
+
+A \cref{ch:eda,ch:adatelokeszites} megmutatta, hogy a debutanizer butántartalma a bemenetek \emph{késleltetett} értékeivel
+korrelál. Egy statikus regressziós modell dinamikussá tehető, ha a bemenetek késleltetett értékeit új jellemzőként vesszük
+fel: $\hat y(t)=\beta_0+\sum_j\sum_{l\in L}\beta_{jl}u_j(t-l)$ – ez a véges impulzusválasz (FIR) modell, amely kimeneti
+késleltetésekkel kiegészítve ARX-modellé válik (9.\ fejezet).
+
+\begin{pelda}{Statikus és dinamikus soft sensor a debutanizerhez}{rg-debutanizer}
+Illesszünk lineáris regressziót a debutanizer 7 bemenetéből (csak pillanatnyi értékek), illetve a bemenetek 0, 5, 10, 15 és
+20 mintával késleltetett értékeiből! Az adatsor első fele a tanító, második fele a teszthalmaz.
+
+\Modell
+Statikus modell: 7 bemenet; dinamikus modell: $7\times5=35$ bemenet. Legkisebb négyzetek; RMSE és $R^2$.
+
+\Szamitas
+\matlabresz{k2/ch04/fejezet04_peldak.m}{pelda6}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+késleltetések 0                 7 bemenet: tanító RMSE 0.1292, teszt RMSE 0.1833, teszt R2 -0.104
+késleltetések [0 5 10 15 20]   35 bemenet: tanító RMSE 0.0688, teszt RMSE 0.1277, teszt R2 +0.461
+\end{kimenet}
+
+\Eredmeny
+A statikus modell a teszthalmazon rosszabb az átlagnál ($R^2=-0{,}10$); a késleltetett bemenetekkel a teszthiba 30\,\%-kal
+csökken, $R^2=0{,}46$ (\cref{fig:rg-debutanizer}).
+
+\Ertelmezes
+A butántartalom a kolonna dinamikája és a gázkromatográf késleltetése miatt a bemenetek múltbeli értékeitől függ; pillanatnyi
+értékekből nem becsülhető. A dinamikus modell tanítóhibája (0,069) azonban jóval kisebb a teszthibánál (0,128): a 35 erősen
+korrelált bemenet (egy változó szomszédos késleltetései szinte azonosak) túltanuláshoz vezet, és a két adatfél üzemállapota is
+eltér. A javítás iránya a regularizáció vagy a látens változós modellek (PLS, 5.\ fejezet), illetve a nemlineáris dinamikus
+modellek (8.\ fejezet).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch04_debutanizer.pdf}
+\caption{A debutanizer butántartalma és a statikus, illetve a késleltetett bemenetekkel épített regressziós modell becslése a
+teszthalmaz egy szakaszán (MATLAB).}
+\label{fig:rg-debutanizer}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:rg-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A lineáris regresszió a paraméterekben lineáris; bázisfüggvényekkel (polinom, Gauss, szigmoid) nemlineáris kapcsolatot is
+        leír; kategorikus bemenet dummy változókkal kezelhető. Megoldás: $\hat{\boldsymbol\beta}=(\mat X^\mathsf T\mat X)^{-1}\mat X^\mathsf T\vect y$.
+  \item Kiértékelés: $R^2$ (SST = SSR + SSE), korrigált $R^2$, MAE, MSE, RMSE – mindig független teszthalmazon; a hiperparamétereket
+        validációs halmazzal vagy keresztvalidációval választjuk. A túl rugalmas modell túltanul (torzítás--variancia).
+  \item Gradiens módszer: $\vect w\leftarrow\vect w-\alpha\nabla J$; konvergál, ha $\alpha<2/\lambda_\text{max}$; skálázás nélkül lassú.
+  \item Kollineáris bemeneteknél regularizálunk: a ridge zsugorít, a LASSO változót is választ, az elastic net kombinálja őket.
+  \item kNN, regressziós fa, bagging és véletlen erdő: nemparaméteres, nemlineáris modellek; az együttes a varianciát csökkenti.
+  \item Dinamikus folyamatoknál a késleltetett bemenetek statikus modellből is dinamikus soft sensort építenek.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch04} mappában találhatók: \texttt{fejezet04\_peldak.m}, \texttt{regr\_metrika.m},
+\texttt{rmse\_.m}, \texttt{polijellemzo.m}, \texttt{ridge\_illeszt.m}, \texttt{lasso\_cd.m}, \texttt{cv\_regularizalt.m},
+\texttt{knn\_szomszedok.m}, \texttt{fa\_epit.m}, \texttt{fa\_becsul.m}, \texttt{pm\_minta.m}. A módszereket a könnyebb
+követhetőség és a Python-változattal való pontos egyezés kedvéért saját függvények valósítják meg; a Toolbox megfelelőiket a
+\cref{sec:rg-nemparameteres} végén soroltuk fel.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/04\_regresszio.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:rg-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Gradiens módszer egy változóban}{rg-f1}
+Alkalmazza a gradiens módszert az $f(x)=x^2$ függvényre $x_0=-4$-ből $\alpha=0{,}8$; 1,0 és 1,1 tanulási rátával! Adja meg az
+első öt iterációt és $x_{30}$-at, és magyarázza meg a viselkedést!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rg-f1}]
+\Modell
+$x_{t+1}=x_t-2\alpha x_t=(1-2\alpha)x_t$, tehát $x_t=(1-2\alpha)^tx_0$; konvergencia, ha $|1-2\alpha|<1$, azaz $0<\alpha<1$
+(lásd \eqref{eq:rg-alfa}, itt $\lambda=2$).
+
+\Szamitas
+\begin{kimenet}
+4.1: alfa = 0.8: x1..x5 = 2.4 -1.44 0.864 -0.5184 0.311 , x30 = -8.843e-07
+4.1: alfa = 1.0: x1..x5 = 4 -4 4 -4 4 , x30 = -4
+4.1: alfa = 1.1: x1..x5 = 4.8 -5.76 6.912 -8.294 9.953 , x30 = -949.5
+\end{kimenet}
+
+\Eredmeny
+$\alpha=0{,}8$: a szorzó $-0{,}6$, oszcillálva konvergál ($x_{30}=-8{,}8\cdot10^{-7}$). $\alpha=1$: a szorzó $-1$, az iteráció
+$\pm4$ között oszcillál. $\alpha=1{,}1$: a szorzó $-1{,}2$, divergál ($x_{30}=-949{,}5$).
+
+\Ertelmezes
+A leggyorsabb konvergenciát $\alpha=0{,}5$ adja (egyetlen lépés: a szorzó 0) – négyzetes függvénynél $\alpha=1/\lambda$ a Newton-lépés.
+$1/\lambda<\alpha<2/\lambda$ esetén a módszer ,,átlő'' és oszcillál, de még konvergál; $2/\lambda$ fölött divergál.
+\end{megoldas}
+
+\begin{feladat}{Egyváltozós modell és korrigált \texorpdfstring{$R^2$}{R2}}{rg-f2}
+Illesszen egyváltozós lineáris modellt a CCPP adatokra csak a környezeti hőmérséklettel! Hasonlítsa össze $R^2$-ét, korrigált
+$R^2$-ét és teszthibáját a négyváltozós modellével!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rg-f2}]
+\Modell
+$\mathrm{PE}=\beta_0+\beta_1\mathrm{AT}$, $K=2$; \eqref{eq:rg-r2}, \eqref{eq:rg-r2korr}.
+
+\Szamitas
+\begin{kimenet}
+4.2: csak AT: PE = 497.02 -2.1706 AT; R2 = 0.8988, R2korr = 0.8988, teszt RMSE = 5.468
+\end{kimenet}
+
+\Eredmeny
+A hőmérséklet egyedül a variancia 89,9\,\%-át magyarázza (négy változóval 92,8\,\%); a teszthiba \SI{5.47}{MW} (négy változóval
+\SI{4.54}{MW}). A korrigált és a sima $R^2$ négy tizedesre egyezik.
+
+\Ertelmezes
+A teljesítményt elsősorban a környezeti hőmérséklet határozza meg; a másik három változó együtt kb.\ 3 százalékpontot tesz
+hozzá, de ez a teszthibát 17\,\%-kal csökkenti. A korrigálás 6426 mintánál elhanyagolható – kis mintánál és sok változónál
+számít (pl.\ 30 minta, 10 változó: $(N-1)/(N-K)=29/19$). Az egyváltozós modell együtthatója ($-2{,}17$) nagyobb abszolút értékű,
+mint a többváltozósban ($-1{,}99$): az AT a vele korreláló V hatását is ,,átveszi''.
+\end{megoldas}
+
+\begin{feladat}{A szomszédszám választása keresztvalidációval}{rg-f3}
+Válassza ki a kNN-modell $k$ paraméterét a tanítóhalmaz ötszörös keresztvalidációjával ($k\in\{1,3,5,10,20,50\}$), és adja meg
+a választott modell teszthibáját!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rg-f3}]
+\Modell
+A tanítóminták $(i-1)\bmod5$ szerinti öt hajtása (a CCPP minták nem időrendiek, így a váltakozó hajtás megfelelő); a
+skálázás a teljes tanítóhalmaz paramétereivel.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+4.3: kNN 5-szörös CV-RMSE (k = [1 3 5 10 20 50]): 4.668 4.079 4.022 4.077 4.187 4.378  -> k = 5, teszt RMSE = 3.807
+\end{kimenet}
+
+\Eredmeny
+A CV-hiba $k=5$-nél minimális ($4{,}02$); a választott modell teszthibája $3{,}81$ – ugyanaz a $k$, amely a teszthalmazon is a
+legjobb volt.
+
+\Ertelmezes
+A keresztvalidáció a teszthalmaz felhasználása nélkül választotta ki a jó hiperparamétert. A CV-hiba kissé nagyobb a
+teszthibánál, mert a hajtásokban a modell csak a tanítóminták 80\,\%-át látja (ritkábbak a szomszédok). A $k=1$ túl érzékeny
+(variancia), a $k=50$ túl sima (torzítás).
+\end{megoldas}
+
+\begin{feladat}{Változókiválasztás LASSO-val}{rg-f4}
+Illesszen LASSO-modellt a desztillációs torony adataira $\lambda=0{,}3$-mal! Mely változók maradnak meg? Illesszen ezekre
+legkisebb négyzetes modellt is (relaxed LASSO), és hasonlítsa össze a teszthibákat!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rg-f4}]
+\Modell
+\eqref{eq:rg-lasso} $\lambda=0{,}3$-mal; majd a nemnulla együtthatójú változókra \eqref{eq:rg-normal}.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+4.4: LASSO lambda = 0.3: PressureC1, InvTemp1, InvTemp2, InvTemp3; teszt RMSE 1.269; OLS ugyanezekkel: 1.062
+\end{kimenet}
+
+\Eredmeny
+Négy változó marad: a nyomás és a három inverz hőmérséklet. A LASSO teszthibája $1{,}27$, a négy változóra illesztett legkisebb
+négyzetes modellé $1{,}06$ – jobb a keresztvalidált ridge- és LASSO-modellnél is.
+
+\Ertelmezes
+A fizikailag értelmes kép: a termék gőznyomását a kolonna nyomása és hőmérséklete (az inverz hőmérséklet a Clausius--Clapeyron
+összefüggés természetes változója) határozza meg. A LASSO a kiválasztott együtthatókat is zsugorítja (torzítja); a kiválasztás
+utáni újrailleszés ezt a torzítást megszünteti. Az, hogy a keresztvalidáció kisebb $\lambda$-t választott, a kevés (177)
+tanítóminta és az időbeli változás jele: a validációs blokkok üzemállapota eltér a teszthalmazétól.
+\end{megoldas}
+
+\begin{feladat}{A bagging-együttes mérete}{rg-f5}
+Hogyan változik a \ref{pel:rg-nemparam}.\ példa bagging-együttesének teszthibája a fák számával?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rg-f5}]
+\Modell
+Az első $m$ fa becslésének átlaga, $m=1,5,10,20,30$.
+
+\Szamitas
+\begin{kimenet}
+4.5: bagging teszt RMSE 1, 5, 10, 20, 30 fával: 4.471 3.700 3.530 3.464 3.440
+\end{kimenet}
+
+\Eredmeny
+Egy bootstrap-mintán tanított fa teszthibája $4{,}47$; 5 fával $3{,}70$, 30 fával $3{,}44$ – a javulás egyre lassul.
+
+\Ertelmezes
+Ha a fák becslési hibái $\sigma^2$ varianciájúak és páronként $\rho$ korrelációjúak, $m$ fa átlagának varianciája
+$\rho\sigma^2+(1-\rho)\sigma^2/m$: az első tag a fák számával nem csökken. Ezért a hiba egy határértékhez tart; a véletlen erdő
+a fák korrelációjának ($\rho$) csökkentésével (véletlen változó-részhalmaz minden vágásnál) javít tovább. A fák számát
+általában addig növeljük, amíg a (out-of-bag) hiba már nem változik érdemben.
+\end{megoldas}
