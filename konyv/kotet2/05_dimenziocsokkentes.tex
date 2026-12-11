@@ -1,0 +1,544 @@
+% =====================================================================
+%  II. kötet, 5. fejezet – Dimenziócsökkentés: PCA, PCR, PLS
+%  Forrás: DimRed_MI_v1 (Kummer A.)
+% =====================================================================
+\chapter{Dimenziócsökkentés: PCA, PCR és PLS}\label{ch:dimred}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A folyamatadatokban sok, egymással erősen korreláló változó van (\cref{ch:eda}): a desztillációs
+torony 26 bemenete valójában néhány független ,,mozgást'' tükröz. A dimenziócsökkentés ezeket a rejtett (látens) változókat
+keresi meg. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item érti a dimenzió átkát, és meg tudja különböztetni a változókiválasztást és a jellemzőkinyerést;
+  \item lépésenként el tudja végezni a főkomponens-elemzést (PCA), meg tudja választani a komponensek számát, és értelmezni
+        tudja a score- és loading-ábrákat;
+  \item PCA-alapú folyamatmonitorozást tud építeni a Hotelling-féle $T^2$ és az SPE (Q) statisztikával;
+  \item ismeri a főkomponens-regressziót (PCR) és a parciális legkisebb négyzetek módszerét (PLS), és keresztvalidációval
+        választja meg a látens változók számát;
+  \item ismeri a további módszerek (NMF, LDA, MDS, t-SNE, autoenkóder) alapgondolatát.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Miért csökkentjük a dimenziót?}\label{sec:dr-miert}
+% ---------------------------------------------------------------------
+
+Nem minden változó hasznos, és lehet, hogy kevesebb változó is elég: ha két mért jellemző szorosan együtt mozog, a
+pontfelhő egy egyenes mentén helyezkedik el, és egyetlen új koordináta – az egyenes menti helyzet – szinte minden
+információt hordoz. A \emph{dimenzió átka} (curse of dimensionality): a változók számának növelése nem mindig javítja a
+regresszió vagy az osztályozás pontosságát, a gyakorlatban sokszor rontja. Ha minden változó tartományát $k$ részre
+osztjuk, a $d$ dimenziós tér $k^d$ cellából áll: a lefedéséhez szükséges minták száma exponenciálisan nő (egy változónál 3,
+kettőnél 9, háromnál 27 cella $k=3$ esetén), így rögzített mintaszámnál a tér egyre ,,üresebb''.
+
+A dimenziócsökkentés célja, hogy a változók egy optimális (kisebb) csoportjával dolgozzunk. Két megközelítés:
+\begin{itemize}[nosep]
+  \item \emph{változókiválasztás} (feature selection): az eredeti változók egy részhalmazát választjuk ki (pl.\ LASSO,
+        \cref{ch:regresszio}); az eredmény jól értelmezhető;
+  \item \emph{jellemzőkinyerés} (feature extraction): az eredeti $N$ változóból egy $f(\cdot)$ függvénnyel új, $K\ll N$ változót
+        képezünk, $\vect y=f(\vect x)$; $f$ lehet lineáris vagy nemlineáris.
+\end{itemize}
+A lineáris leképezések különösen népszerűek, mert egyszerűen számolhatók és analitikusan elemezhetők: adott $\vect x\in\mathbb
+R^N$-hez keresünk egy $N\times K$-s $\mat U$ mátrixot, hogy $\vect y=\mat U^\mathsf T\vect x\in\mathbb R^K$ – vetítés az $N$
+dimenziós térből a $K$ dimenziósba. Az $M\times N$-es adatmátrixból így $M\times K$-s lesz. A ,,legjobb'' leképezés egy
+célfüggvény optimuma, amely különböző lehet: minimális információveszteség (PCA), az osztályozás hatékonysága (LDA), a
+szomszédsági viszonyok (t-SNE) vagy a páronkénti távolságok megőrzése (MDS).
+
+% ---------------------------------------------------------------------
+\section{Főkomponens-elemzés}\label{sec:dr-pca}
+% ---------------------------------------------------------------------
+
+\paragraph{A cél.} Az $M\times N$-es $\mat X$ adatmátrix (M minta, N változó) felírható az $N$ oszlopvektor és egy bázis
+szorzataként: $\mat X=\sum_{i=1}^N\vect x_i\vect v_i^\mathsf T$. A legegyszerűbb bázisban $\vect v_i$ az $i$-edik egységvektor –
+ekkor $\vect x_1\vect v_1^\mathsf T$ csak kiválasztja az első változót, minden tengely egy változó. Választhatunk azonban más bázist
+is, amelynek tengelyei a változók \emph{keverékei}: mint egy recept, az új tengely 0,4 rész az első változóból, 0,2 rész a
+másodikból stb. Ekkor $\mat X=\sum_{i=1}^N\vect y_i\vect u_i^\mathsf T$, ahol $\vect u_i$ az új tengely iránya (az eredeti változók
+súlyai), $\vect y_i$ pedig a minták koordinátái az új tengelyen – ezeknek többnyire nincs közvetlen fizikai jelentése. A
+főkomponens-elemzés (Principal Component Analysis, PCA) úgy választja meg az $\vect u_i$ tengelyeket, hogy egymásra merőlegesek
+(ortonormáltak) legyenek, és az első $K$ közülük a lehető legtöbbet őrizze meg az adatok varianciájából:
+$\hat{\mat X}=\sum_{i=1}^K\vect y_i\vect u_i^\mathsf T$, $K<N$, és $\|\mat X-\hat{\mat X}\|$ minimális (a változók átlagát
+$\hat{\mat X}$-hez még hozzá kell adni).
+
+\paragraph{A PCA lépései.}
+\begin{enumerate}[nosep]
+  \item a változók átlaga: $\bar{\vect x}=\frac1M\sum_{i=1}^M\vect x_i$ (itt $\vect x_i$ a minta sorvektora);
+  \item centrálás: $\boldsymbol\Phi=\mat X-\vect 1\bar{\vect x}$ (és többnyire standardizálás, lásd alább);
+  \item kovarianciamátrix: $\boldsymbol\Sigma_x=\frac1{M-1}\boldsymbol\Phi^\mathsf T\boldsymbol\Phi$ ($N\times N$);
+  \item sajátérték-felbontás: $\boldsymbol\Sigma_x\vect u_i=\lambda_i\vect u_i$, csökkenő sorrendben $\lambda_1\ge\lambda_2\ge\dots\ge\lambda_N$
+        (a legtöbb szoftver csökkenő sorrendben adja vissza – ha nem, nekünk kell rendezni); a sajátvektorokat egységnyi hosszúra
+        normáljuk (ha $\vect u_i$ megoldás, $c\,\vect u_i$ is az – az előjel tehát önkényes);
+  \item az új koordináták (\emph{score-ok}): $\mat Y=\boldsymbol\Phi\mat U$, ahol $\mat U$ oszlopai a \emph{loadingok};
+  \item dimenziócsökkentés: csak az első $K$ sajátvektort tartjuk meg, $\mat Y_K=\boldsymbol\Phi\mat U_K$ ($M\times K$).
+\end{enumerate}
+
+\paragraph{Geometriai értelmezés.} A $\lambda_i$ sajátérték az adatok varianciája az $\vect u_i$ irányban. A PCA tehát azokra az
+irányokra vetít, amelyekben a variancia a legnagyobb: $\vect u_1$ a maximális variancia iránya, $\vect u_2$ az erre merőleges
+irányok közül a legnagyobb varianciájú, és így tovább.
+
+\paragraph{A komponensek számának megválasztása.} Az első $K$ főkomponens a variancia
+\begin{equation}
+  \frac{\sum_{i=1}^K\lambda_i}{\sum_{i=1}^N\lambda_i}>T
+  \label{eq:dr-K}
+\end{equation}
+hányadát írja le; a $T$ küszöb (pl.\ 0,9) megadásával választjuk $K$-t. $K=N$-nél semmi nem vész el (csak a bázist
+cseréltük), de a PCA-t dimenziócsökkentésre használjuk. Grafikus eszköz a \emph{könyökábra} (scree plot): a komponensenkénti
+és a kumulált magyarázott variancia; ott vágunk, ahol a görbe ,,megtörik''.
+
+\paragraph{Rekonstrukció és hibája.} A rekonstruált adat $\hat{\mat X}=\vect 1\bar{\vect x}+\mat Y_K\mat U_K^\mathsf T$, azaz
+mintánként $\hat{\vect x}=\bar{\vect x}+\sum_{i=1}^Ky_i\vect u_i^\mathsf T$. A rekonstrukciós hiba négyzetösszege az elhagyott
+sajátértékekkel fejezhető ki:
+\begin{equation}
+  \frac1{M-1}\|\boldsymbol\Phi-\mat Y_K\mat U_K^\mathsf T\|_F^2=\sum_{i=K+1}^N\lambda_i
+  \label{eq:dr-rekonstrukcio}
+\end{equation}
+(\ref{fel:dr-f2}.\ feladat). Fontos: a PCA előtt (különböző mértékegységű változóknál) \emph{mindig standardizálunk}, különben a
+nagy számértékű változók (pl.\ \SI{1013}{mbar}-os nyomás) uralják a varianciát.
+
+\paragraph{Szinguláris felbontás.} Sok változónál az $N\times N$-es kovarianciamátrix nagy, és a sajátvektorok keresése lassú.
+A gyakorlatban a (centrált) adatmátrix szinguláris felbontását (SVD) használjuk: $\boldsymbol\Phi=\mat U_s\mat D\mat V^\mathsf T$,
+ahol $\mat D$ átlójában a $\sigma_i$ szinguláris értékek állnak, $\mat V$ oszlopai a kovarianciamátrix sajátvektorai (a
+loadingok), $\mat U_s\mat D$ a score-ok, és $\lambda_i=\sigma_i^2/(M-1)$. Az SVD csak az első $K$ komponenst is ki tudja
+számítani (rangcsökkentés), és nagyon jó implementációi vannak (MATLAB: \texttt{svd}, \texttt{pca}; Python: \texttt{numpy.linalg.svd},
+\texttt{sklearn.decomposition.PCA}). Klasszikus alkalmazása a ,,sajátarcok'' módszere (Turk és Pentland, 1991): az arcképek az
+átlagarc és néhány sajátarc keverékeként írhatók le.
+
+\paragraph{Ábrázolás: score- és loading-ábra, biplot.} A \emph{score-ábra} a mintákat az első két (három) főkomponens síkjában
+mutatja – csoportok, trendek, kiugró minták láthatók rajta. A \emph{loading-ábra} azt mutatja, hogyan járulnak hozzá az eredeti
+változók a főkomponensekhez: minden változó egy vektor az origóból, a vetületei a főkomponensekre a súlyai; az egymáshoz közeli
+(kis szöget bezáró) vektorok korreláló változók. A \emph{biplot} a kettőt egy ábrán egyesíti. A klasszikus példában 17
+élelmiszer heti fogyasztásából az Egyesült Királyság négy országának adatain az első főkomponens már kiemeli Észak-Írországot,
+a loadingokból pedig az is kiolvasható, miben más (több friss burgonya, kevesebb friss gyümölcs, sajt, hal és alkohol).
+
+\paragraph{Korlátok.} A PCA lineáris, és a célfüggvénye a variancia; ha a cél a távolságok, a szomszédsági viszonyok vagy az
+osztályok elkülönítése, más módszer a jobb (\cref{sec:dr-egyeb}).
+
+\begin{pelda}{Főkomponens-elemzés lépésenként}{dr-kezi}
+Végezzük el a PCA-t a nyolcmintás, kétváltozós adatsoron: $(1,2)$, $(3,3)$, $(3,5)$, $(5,4)$, $(5,6)$, $(6,5)$, $(8,7)$, $(9,8)$!
+
+\Modell
+A fenti 1--5.\ lépés (standardizálás nélkül, mert a két változó azonos skálájú); a sajátvektorok előjele: az első elem pozitív.
+
+\Szamitas
+\matlabresz{k2/ch05/fejezet05_peldak.m}{pelda1}
+\begin{kimenet}
+átlag: 5.000 5.000
+kovarianciamátrix: [7.143 4.857; 4.857 4.000]
+sajátértékek: 10.676, 0.466; magyarázott variancia: 95.8 %, 4.2 %
+u1 = [0.809 0.588], u2 = [0.588 -0.809]
+az első három minta score-jai (y1, y2): (-4.999, 0.073) (-2.794, 0.441) (-1.617, -1.177)
+\end{kimenet}
+
+\Eredmeny
+$\lambda_1=10{,}68$, $\lambda_2=0{,}47$; az első főkomponens a variancia 95,8\,\%-át írja le. Iránya $\vect u_1=(0{,}809;\,0{,}588)$, a
+második erre merőleges.
+
+\Ertelmezes
+A pontfelhő egy $\approx36^\circ$-os ($\arctan(0{,}588/0{,}809)$) egyenes mentén nyúlik el: egyetlen koordináta (az első score) az
+információ 96\,\%-át hordozza, a második csak az egyenestől való kis eltérést. Ellenőrzés: $\lambda_1+\lambda_2=11{,}14$ egyenlő a
+két variancia összegével ($7{,}14+4{,}00$) – a forgatás a teljes varianciát nem változtatja meg.
+\end{pelda}
+
+\begin{pelda}{A desztillációs torony főkomponensei}{dr-torony}
+Végezzünk főkomponens-elemzést a desztillációs torony 26 bemenetén! Hány komponens kell a variancia 90\,\%-ához, és mit
+jelentenek az első komponensek?
+
+\Modell
+Standardizált adatok, SVD; \eqref{eq:dr-K} $T=0{,}9$-del; a loadingok előjele: összegük pozitív. Az első két score
+korrelációja a (PCA-ban nem szereplő) gőznyomással.
+
+\Szamitas
+\matlabresz{k2/ch05/fejezet05_peldak.m}{pelda2}
+\begin{kimenet}
+sajátértékek (1-6): 13.467 4.490 2.860 1.901 1.215 0.566
+kumulált magyarázott variancia (1-6): 0.518 0.691 0.801 0.874 0.920 0.942
+a variancia 90 %-ához 5 főkomponens kell
+PC1 legnagyobb loadingjai: Temp10 (+0.27), Temp6 (+0.27), Temp3 (+0.27)
+     korreláció a gőznyomással: -0.849
+PC2 legnagyobb loadingjai: Temp11 (+0.39), FlowC1 (+0.36), TempC9 (+0.36)
+     korreláció a gőznyomással: +0.303
+\end{kimenet}
+
+\Eredmeny
+Az első főkomponens a 26 változó varianciájának 51,8\,\%-át írja le, öt komponens 92,0\,\%-ot. Az első komponens a
+hőmérsékletek közel egyenlő súlyú átlaga, és $-0{,}85$-ös korrelációt mutat a gőznyomással; a második komponensben egy
+hőmérséklet és két áramlás dominál (\cref{fig:dr-torony}).
+
+\Ertelmezes
+A 26 mérés lényegében öt független ,,mozgást'' tükröz. Az első komponens a kolonna \emph{hőmérsékletszintje} (ha melegebb a
+kolonna, minden hőmérséklet nő): fizikailag ez határozza meg a termék összetételét és így a gőznyomását. A második a
+\emph{terhelés} (áramlások), amely a hőmérséklet-profiltól függetlenül változik. A score-ábrán a gőznyomás színe az első
+komponens mentén változik – a felügyelet nélkül talált fő irány a célváltozóhoz is kapcsolódik, de ez nem garantált
+(\cref{sec:dr-pcr}).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch05_pca_torony.pdf}
+\caption{A desztillációs torony PCA-ja: könyökábra (oszlop: komponensenkénti, vonal: kumulált magyarázott variancia),
+score-ábra a gőznyomással színezve és loading-ábra (MATLAB).}
+\label{fig:dr-torony}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Folyamatmonitorozás PCA-val}\label{sec:dr-monitorozas}
+% ---------------------------------------------------------------------
+
+A többváltozós statisztikai folyamatszabályozás (MSPC) a PCA-modellt a \emph{normál üzem} adataiból építi fel, és az új
+mintákat két statisztikával vizsgálja:
+\begin{itemize}
+  \item \emph{Hotelling-féle $T^2$}: a minta távolsága a modell középpontjától a főkomponensek terében, a komponensenkénti
+        varianciával súlyozva,
+  \begin{equation}
+    T^2=\sum_{k=1}^K\frac{y_k^2}{\lambda_k};
+    \label{eq:dr-T2}
+  \end{equation}
+  nagy értéke azt jelzi, hogy a minta a megszokott korrelációs szerkezeten \emph{belül}, de szokatlanul messze mozdult el;
+  \item \emph{négyzetes előrejelzési hiba} (SPE, Q-statisztika): a rekonstrukció hibája,
+  \begin{equation}
+    \mathrm{SPE}=\|\vect z-\hat{\vect z}\|^2=\|\vect z(\mat I-\mat P\mat P^\mathsf T)\|^2,
+    \label{eq:dr-SPE}
+  \end{equation}
+  ahol $\vect z$ a standardizált minta (sorvektor), $\mat P$ az első $K$ loading; nagy értéke azt jelzi, hogy a változók
+  közötti \emph{kapcsolat} sérült (a minta kilép a modell síkjából).
+\end{itemize}
+A határértékek elméletileg: $T^2_\alpha=\frac{K(n-1)(n+1)}{n(n-K)}F_\alpha(K,n-K)$ ($F$-eloszlás), illetve az SPE-re
+$g\chi^2_\alpha(h)$, ahol $g=v/(2m)$, $h=2m^2/v$, $m$ és $v$ a normál üzemi SPE átlaga és varianciája (Box-közelítés). Egyszerűbb
+és eloszlásfeltevés nélküli megoldás a normál üzemi statisztikák empirikus 99\,\%-os kvantilise – ezt használjuk.
+
+\begin{pelda}{Hibák felismerése egy hűtött tartályreaktorban}{dr-monitor}
+Egy exoterm, elsőrendű reakciót ($A\to B$) végző, hűtött folyamatos tartályreaktor (CSTR) hét változóját mérjük: betáplálás
+térfogatárama ($F$), koncentrációja ($c_{Af}$) és hőmérséklete ($T_f$), a hűtőközeg hőmérséklete ($T_c$), a reaktor
+hőmérséklete ($T$) és koncentrációja ($c_A$), valamint az elvont hőáram ($Q$). A négy bemenet normál üzemben véletlenszerűen
+ingadozik, a mérések zajosak. Építsünk PCA-monitorozást 500 normál mintán, és vizsgáljuk négy hibát (100--100 minta):
+a hőátadás romlását (lerakódás, $UA$ 20\,\%-kal kisebb), a reaktor-hőmérséklet szenzorának $+$\SI{1.5}{K}-es eltolódását, a
+katalizátor dezaktiválódását ($k_0$ 30\,\%-kal kisebb) és a betáplálási koncentráció \SI{0.1}{mol/L}-es növekedését!
+
+\Modell
+A reaktor állandósult állapota: $0=F(c_{Af}-c_A)-Vk(T)c_A$ és $0=F(T_f-T)+\frac{(-\Delta H)Vk(T)c_A}{\rho c_p}-\frac{UA}{\rho
+c_p}(T-T_c)$, $k(T)=k_0e^{-E/(RT)}$; $V=\SI{100}{L}$, $\rho c_p=\SI{239}{J/(L\,K)}$, $-\Delta H=\SI{5e4}{J/mol}$, $E/R=\SI{8750}{K}$,
+$k_0=\SI{7.2e10}{min^{-1}}$, $UA=\SI{1.5e5}{J/(min\,K)}$; névleges $F=\SI{100}{L/min}$, $c_{Af}=\SI{1}{mol/L}$, $T_f=\SI{350}{K}$,
+$T_c=\SI{330}{K}$ (szórások 4; 0,03; 2; 1,5). A $T$-re vonatkozó egyenletet felezéssel oldjuk meg (a paraméterekkel az
+állandósult állapot egyértelmű). PCA a standardizált adatokon, $K$ a 90\,\%-os szabállyal; \eqref{eq:dr-T2}, \eqref{eq:dr-SPE},
+99\,\%-os empirikus határ.
+
+\Szamitas
+\matlabkod{k2/ch05/cstr_adatok.m}
+\matlabresz{k2/ch05/fejezet05_peldak.m}{pelda3}
+\begin{kimenet}
+sajátértékek: 3.788 1.173 1.024 0.978 0.019 0.012 0.007
+kumulált: 0.541 0.709 0.855 0.995 0.997 0.999 1.000  -> K = 4
+határok: T2 = 12.55, SPE = 0.1737
+eset                 T2 [%]  SPE [%]   együtt
+normál                    0        0        0
+hűtés romlik             25      100      100
+T-szenzor +1,5 K          3       79       80
+katalizátor              10      100      100
+betáplálás               68       21       69
+\end{kimenet}
+
+\Eredmeny
+Négy főkomponens a variancia 99,5\,\%-át írja le; a maradék három sajátérték 0,02 alatti. A normál tesztminták közül egyik sem
+lépi át a határokat. A hőátadás romlását és a katalizátor dezaktiválódását az SPE minden mintán jelzi, a szenzorhibát 79\,\%-ban; a
+betáplálási koncentráció növekedését főleg a $T^2$ jelzi (68\,\%) (\cref{fig:dr-monitor}).
+
+\Ertelmezes
+A hét mért változót négy független bemenet mozgatja – ezért négy jelentős főkomponens van, a többi csak mérési zaj. A
+lerakódás, a dezaktiválódás és a szenzorhiba megváltoztatja a változók közötti \emph{kapcsolatot} (pl.\ a hőáram és a
+hőmérséklet-különbség arányát, illetve a mért és a mérlegekből következő hőmérséklet viszonyát): a minta kilép a modell
+síkjából, az SPE megugrik. A nagyobb betáplálási koncentráció viszont a normál üzemben is előforduló irányba mozdítja el a reaktort
+(ugyanúgy, mint egy nagyobb normál ingadozás): a kapcsolatok épek, csak a távolság szokatlan – ezt a $T^2$ veszi észre, de csak a
+nagyobb eltéréseknél. A két statisztika tehát kiegészíti egymást.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch05_monitorozas.pdf}
+\caption{A $T^2$ és az SPE statisztika a CSTR öt, egyenként 100 mintás tesztszakaszán, a 99\,\%-os határral (szaggatott vonal)
+(MATLAB).}
+\label{fig:dr-monitor}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Főkomponens-regresszió és PLS}\label{sec:dr-pcr}
+% ---------------------------------------------------------------------
+
+\paragraph{Főkomponens-regresszió (PCR).} A többváltozós lineáris regresszió tömören $\mat Y=\mat X\mat B+\mat E$, ahol
+$\mat Y$ ($n\times p$) a célváltozók, $\mat X$ ($n\times m$) a bemenetek, $\mat B$ a paraméterek, $\mat E$ a maradékok mátrixa; a
+megoldás $\mat B=(\mat X^\mathsf T\mat X)^{-1}\mat X^\mathsf T\mat Y$. Sok (korrelált) változónál – ahogy a változók száma közelít a
+minták számához – egyre inkább túltanul (\cref{ch:regresszio}). A PCA viszont előállítja a változásokat legjobban leíró $K$ új
+változót. A PCR ezeket használja: (1) PCA a (skálázott) $\mat X$-en: $\mat X=\mat T\mat P^\mathsf T+\mat E$ (score-ok $\mat T$,
+loadingok $\mat P$); (2) $\mat Y$ illesztése a score-okra: $\mat Y=\mat T\mat B+\mat E$. A score-ok egymásra merőlegesek, így a
+regresszió jól kondicionált. \emph{A probléma}: a főkomponensek az $\mat X$ varianciáját reprezentálják, nem azt, ami $\mat Y$
+leírásához kell. Lehet, hogy egy későbbi, elhagyott komponens a fontosabb $\mat Y$ szempontjából – pl.\ egy NIR-spektrumban az első
+komponensek a különböző olajtartalmakat írják le, a víztartalomra jellemző változás csak később jelenik meg.
+
+\paragraph{Parciális legkisebb négyzetek (PLS).} A PLS egy lépéssel tovább megy: már a változók transzformációjánál figyelembe
+veszi, hogy a cél $\mat X$ és $\mat Y$ minél jobb kapcsolata. Mindkét mátrixot felbontja (külső kapcsolatok):
+\begin{equation}
+  \mat X=\mat T\mat P^\mathsf T+\mat E,\qquad \mat Y=\mat U\mat Q^\mathsf T+\mat F,
+  \label{eq:dr-pls}
+\end{equation}
+úgy, hogy az $\mat X$ azon részei kerüljenek a komponensekbe, amelyek $\mat Y$-nal korrelálnak, és $\mat F$ minimális legyen. A
+belső kapcsolat a score-ok között áll fenn, és ebből $\mat Y=\mat X\mat B+\mat F$ alakú regressziós modell adódik, $\mat
+B=\mat W(\mat P^\mathsf T\mat W)^{-1}\mat Q^\mathsf T$, ahol $\mat W$ a súlymátrix. (A súlyokra azért van szükség, mert a $\mat P$
+loadingok nem ortogonálisak; részletesen: Geladi és Kowalski, \emph{Analytica Chimica Acta} 1986.) Gyakorlati példa a NIR-spektrumból
+való beltartalom-becslés (pl.\ gyümölcsök Brix-foka, gabona víztartalma): több száz hullámhossz – több a változó, mint a minta –,
+ahol a sima regresszió nem is oldható meg.
+
+\paragraph{A NIPALS-algoritmus.} A \emph{Nonlinear Iterative Partial Least Squares} eredetileg PCA-algoritmus volt, a PLS-re
+kiterjesztve a két mátrix ,,score-cserével'' kapcsolódik össze. Egy célváltozónál (PLS1) az iteráció egy lépésben konvergál;
+minden $h$ komponensre:
+\begin{equation}
+  \begin{gathered}
+  \vect w_h=\frac{\mat X_h^\mathsf T\vect y_h}{\|\mat X_h^\mathsf T\vect y_h\|},\quad \vect t_h=\mat X_h\vect w_h,\quad
+  \vect p_h=\frac{\mat X_h^\mathsf T\vect t_h}{\vect t_h^\mathsf T\vect t_h},\quad q_h=\frac{\vect y_h^\mathsf T\vect t_h}{\vect t_h^\mathsf T\vect t_h},\\
+  \mat X_{h+1}=\mat X_h-\vect t_h\vect p_h^\mathsf T,\quad \vect y_{h+1}=\vect y_h-q_h\vect t_h .
+  \end{gathered}
+  \label{eq:dr-nipals}
+\end{equation}
+A súlyvektor a bemenetek és a (maradék) célváltozó kovarianciájának iránya: a PLS-komponens tehát a $\mat X$-nek az az iránya, amely
+$\vect y$-nal a legjobban kovariál. Az egyes komponensekben megjelenő információt a defláció kivonja, így az a következőkben már nem
+jelenik meg. Több célváltozónál ($\mat Y$ mátrix) a lépések iterálnak: $\vect u_h$ ($\mat Y$ score-ja) $\to$ $\vect w_h$ $\to$
+$\vect t_h$ $\to$ $\vect q_h$ $\to$ $\vect u_h$ a konvergenciáig.
+
+\paragraph{Hány komponens kell?} A modellezés közben a $\mat F$ maradék normája monoton csökken a komponensek számával – ez nem
+alkalmas a választásra. Az előrejelzéshez keresztvalidációt használunk: a PRESS (Prediction Error Sum of Squares) a kihagyott
+minták négyzetes hibáinak összege, $\mathrm{PRESS}=\sum_i(y_i-\hat y_{(-i)})^2$; azt a $K$-t választjuk, amelynél minimális (vagy ahol
+már nem csökken érdemben).
+
+\begin{pelda}{PCR és PLS a debutanizer dinamikus soft sensorához}{dr-pcrpls}
+A \ref{pel:rg-debutanizer}.\ példa 35 bemenete (7 változó, 0, 5, 10, 15, 20 mintás késleltetéssel) erősen korrelált. Hasonlítsuk össze a
+PCR- és a PLS-modellt $K=1,\dots,20$ komponenssel; $K$-t ötszörös blokkos keresztvalidációval válasszuk!
+
+\Modell
+Standardizált bemenetek, centrált célváltozó; PCR: SVD, majd legkisebb négyzetek a score-okra; PLS: NIPALS \eqref{eq:dr-nipals}. Az
+adatsor első fele a tanító-, a második a teszthalmaz; a CV hajtásai a tanítóhalmaz egymást követő blokkjai.
+
+\Szamitas
+\matlabkod{k2/ch05/pls1_nipals.m}
+\matlabresz{k2/ch05/fejezet05_peldak.m}{pelda4}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+K      PCR CV PCR teszt    PLS CV PLS teszt
+1      0.1453    0.2070    0.1169    0.1918
+2      0.1377    0.1336    0.1192    0.1151
+3      0.1415    0.1293    0.1096    0.1378
+4      0.1267    0.1347    0.1097    0.1252
+5      0.1182    0.1325    0.1080    0.1242
+6      0.1193    0.1319    0.1064    0.1247
+8      0.1194    0.1523    0.1066    0.1230
+10     0.1134    0.1413    0.1087    0.1233
+15     0.1144    0.1275    0.1104    0.1271
+20     0.1084    0.1255    0.1107    0.1282
+CV szerint: PCR K = 19 (teszt RMSE 0.1296), PLS K = 6 (teszt RMSE 0.1247); OLS (35 bemenet): 0.1277
+\end{kimenet}
+
+\Eredmeny
+A PLS keresztvalidációs hibája már 3 komponensnél közel minimális, a választott $K=6$-tal a teszthiba $0{,}1247$. A PCR-nek ehhez
+19 komponens kell (teszthiba $0{,}1296$). Mindkettő a 35 bemenetes legkisebb négyzetes modell ($0{,}1277$) szintjén van
+(\cref{fig:dr-pcrpls}).
+
+\Ertelmezes
+A PLS első komponense ($K=1$: CV-hiba 0,117) jobb, mint a PCR első négy komponense együtt (0,127): a PLS azt az irányt keresi,
+amely a butántartalommal kovariál, a PCR pedig azt, amelyben a bemenetek a legjobban szórnak – ez itt nem ugyanaz. A teszthiba
+mindhárom módszernél 0,125 körül van: a nehézség nem a kollinearitás, hanem az, hogy a két adatfél üzemállapota eltér, és a lineáris
+modell nem írja le a kolonna nemlineáris dinamikáját. A PLS előnye itt a takarékosság: 6 látens változóval ugyanazt tudja, mint 35
+bemenettel a legkisebb négyzetek.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{k2_ch05_pcr_pls.pdf}
+\caption{A PCR és a PLS keresztvalidációs és teszthibája a látens változók számának függvényében a debutanizer adatain (MATLAB).}
+\label{fig:dr-pcrpls}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{További dimenziócsökkentő módszerek}\label{sec:dr-egyeb}
+% ---------------------------------------------------------------------
+
+\paragraph{Nemnegatív mátrixfaktorizáció (NMF).} Az $\mat A_{m\times n}\approx\mat W_{m\times k}\mat H_{k\times n}$ felbontás, ahol
+minden elem nemnegatív; a hibát (Frobenius-norma) iteratív eljárás minimalizálja. Minden új jellemző az eredeti változók nemnegatív
+súlyú kombinációja, ezért jól értelmezhető ,,részekre'' bont (pl.\ keverékspektrumok tiszta komponensekre, dokumentumok témákra);
+a mátrixfaktorizáción alapuló ajánlórendszerek (kollaboratív szűrés) is ezt az elvet használják.
+
+\paragraph{Lineáris diszkriminanciaanalízis (LDA).} \emph{Felügyelt} dimenziócsökkentés: a független változók olyan lineáris
+kombinációját keresi, amely mentén a célváltozó által meghatározott osztályok a legjobban elkülönülnek. A vetített osztályközepek
+távolsága önmagában nem jó mérték (nem veszi figyelembe az osztályokon belüli szórást); Fisher kritériuma a vetített közepek
+távolságát az osztályokon belüli szóródással normálja: két osztálynál $J(\vect w)=(\tilde m_2-\tilde m_1)^2/(\tilde s_1^2+\tilde s_2^2)$.
+Az osztályon belüli és az osztályok közötti szórásmátrixszal,
+\begin{equation}
+  \mat S_W=\sum_i\sum_{\vect x\in C_i}(\vect x-\vect m_i)(\vect x-\vect m_i)^\mathsf T,\qquad
+  \mat S_B=\sum_iN_i(\vect m_i-\vect m)(\vect m_i-\vect m)^\mathsf T,\qquad
+  J(\vect w)=\frac{\vect w^\mathsf T\mat S_B\vect w}{\vect w^\mathsf T\mat S_W\vect w},
+  \label{eq:dr-lda}
+\end{equation}
+a maximumot az $\mat S_W^{-1}\mat S_B$ legnagyobb sajátértékű sajátvektorai adják; $C$ osztálynál legfeljebb $C-1$ hasznos irány
+van (6.\ fejezet).
+
+\paragraph{Többdimenziós skálázás (MDS).} A pontpárok közötti távolságokat (hasonlóságokat) próbálja megőrizni az alacsony
+dimenziós ábrázolásban. A \emph{metrikus} (klasszikus) MDS – más néven főkoordináta-analízis (PCoA, nem tévesztendő össze a PCA-val)
+– lineáris skálán mért távolságokat modellez (a 10 egységnyi távolság kétszer akkora, mint az 5); a \emph{nemmetrikus} MDS ordinális
+adatokra való, ahol csak a sorrend számít (pl.\ 1--5 skálás értékelések).
+
+\paragraph{t-SNE.} A \emph{t-Distributed Stochastic Neighbor Embedding} (2008) felügyelet nélküli, nemlineáris módszer: páronként
+hasonlósági értéket számít az eredeti és a csökkentett térben, és a kettő eltérését (Kullback--Leibler-divergencia) optimalizálással
+minimalizálja. A szomszédsági viszonyokat őrzi meg, ezért a csoportok vizualizálására kiváló (pl.\ kézzel írt számjegyek), de a
+távolságok és a tengelyek nem értelmezhetők, és új mintára nem alkalmazható közvetlenül. Hasonló céllal használják az UMAP és az
+ISOMAP módszert.
+
+\paragraph{Autoenkóder.} Szűk keresztmetszetű neurális hálózat (8.\ fejezet): az \emph{enkóder} megtanulja kevesebb változóba
+tömöríteni az adatot, a \emph{szűk keresztmetszetben} van a csökkentett dimenziójú reprezentáció, a \emph{dekóder} ebből
+rekonstruálja az eredetit; a tanítás a rekonstrukciós hibát minimalizálja. Lineáris aktivációval a PCA-val egyenértékű,
+nemlineárissal általánosabb. Alkalmazása: anomáliadetektálás (ha szokatlan bemenetet kap, a rekonstrukciós hiba megugrik – mint
+az SPE) és zajszűrés.
+
+\paragraph{Összegzés.} A módszerek abban különböznek, milyen információt őriznek meg: a PCA a lehető legnagyobb varianciát
+(lineárisan), a PLS a lehető legtöbb kapcsolatot $\mat Y$-nal, az LDA az osztályok közötti különbséget (az osztályokon belüli szórás
+mellett), a t-SNE és az UMAP a szomszédsági viszonyokat, az MDS a távolságokat.
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:dr-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A dimenzió átka miatt a kevesebb, jól választott változó gyakran jobb modellt ad; változókiválasztás vagy jellemzőkinyerés.
+  \item PCA: standardizálás, kovarianciamátrix (vagy SVD), sajátvektorok csökkenő sajátértékek szerint; $K$ a kumulált magyarázott
+        variancia (könyökábra) alapján; a rekonstrukciós hiba az elhagyott sajátértékek összege.
+  \item Folyamatmonitorozás: $T^2$ a modellen belüli szokatlan eltérést, SPE a változók közötti kapcsolat sérülését jelzi.
+  \item PCR: regresszió a főkomponensekre – azok nem feltétlenül a célváltozó szempontjából fontosak; PLS: a látens változók a
+        célváltozóval való kovariancia irányai (NIPALS), kevesebb komponens is elég; $K$ keresztvalidációval (PRESS).
+  \item További módszerek: NMF (nemnegatív részek), LDA (osztályok elkülönítése), MDS (távolságok), t-SNE (szomszédság),
+        autoenkóder (nemlineáris tömörítés).
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch05} mappában találhatók: \texttt{fejezet05\_peldak.m}, \texttt{cstr\_stac.m},
+\texttt{cstr\_adatok.m}, \texttt{pm\_egyenletes.m}, \texttt{pm\_normal.m}, \texttt{pls1\_nipals.m}, \texttt{pcr\_illeszt.m},
+\texttt{kvantilis.m}. A CSTR-adatgenerátort a 6.\ és a 7.\ fejezet is használja. A Toolbox megfelelők: \texttt{pca},
+\texttt{plsregress}, \texttt{lda}-hoz \texttt{fitcdiscr}, \texttt{cmdscale}, \texttt{tsne}, \texttt{nnmf}.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/05\_dimenziocsokkentes.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:dr-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{PCA kézzel}{dr-f1}
+Végezze el a PCA-t az $\mat X=\begin{bmatrix}1&2\\3&4\\5&6\end{bmatrix}$ adatsoron: számítsa ki a kovarianciamátrixot, a
+sajátértékeket, a sajátvektorokat és az első score-okat!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f1}]
+\Modell
+$\bar{\vect x}=(3;\,4)$, $\boldsymbol\Phi=\begin{bmatrix}-2&-2\\0&0\\2&2\end{bmatrix}$, $\boldsymbol\Sigma_x=\frac12\boldsymbol\Phi^\mathsf T\boldsymbol\Phi$; karakterisztikus
+egyenlet $\det(\boldsymbol\Sigma_x-\lambda\mat I)=0$.
+
+\Szamitas
+$\boldsymbol\Sigma_x=\begin{bmatrix}4&4\\4&4\end{bmatrix}$, $(4-\lambda)^2-16=0$, $\lambda_1=8$, $\lambda_2=0$;
+$\vect u_1=(1;1)/\sqrt2$, $\vect u_2=(1;-1)/\sqrt2$. MATLAB-ellenőrzés:
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+5.1: S = [4 4; 4 4], sajátértékek 8, 0; u1 = [0.707 0.707], u2 = [0.707 -0.707]; score-ok y1 = -2.828 0.000 2.828
+\end{kimenet}
+
+\Eredmeny
+$\lambda_1=8$, $\lambda_2=0$; az első score-ok $-2{,}83$; 0; $2{,}83$.
+
+\Ertelmezes
+A három pont pontosan egy egyenesen van ($x_2=x_1+1$): az első főkomponens a variancia 100\,\%-át leírja, a második sajátérték
+nulla. Ez a tökéletes kollinearitás esete – a második változó a PCA szerint semmi új információt nem hordoz.
+\end{megoldas}
+
+\begin{feladat}{A rekonstrukciós hiba}{dr-f2}
+Ellenőrizze a \ref{pel:dr-monitor}.\ példa normál üzemi adatain, hogy az SPE értékek összege $(M-1)$-gyel osztva egyenlő az elhagyott
+sajátértékek összegével!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f2}]
+\Modell
+\eqref{eq:dr-rekonstrukcio}: $\frac1{M-1}\sum_i\mathrm{SPE}_i=\sum_{k=K+1}^N\lambda_k$, $M=500$, $K=4$, $N=7$.
+
+\Szamitas
+\begin{kimenet}
+5.2: sum(SPE)/(n-1) = 0.03754; az elhagyott sajátértékek összege = 0.03754
+\end{kimenet}
+
+\Eredmeny
+Mindkét oldal 0,03754 ($0{,}019+0{,}012+0{,}007$).
+
+\Ertelmezes
+A PCA a teljes varianciát ($N=7$ standardizált változónál $\sum\lambda_k=7$) két részre bontja: a modellezett és a maradék részre.
+A maradék itt 0,5\,\% – gyakorlatilag a mérési zaj. Ez a felbontás adja az SPE statisztika jelentését: az átlagos SPE a maradék
+variancia, egy ennél sokkal nagyobb SPE új, a modellben nem szereplő variációt jelez.
+\end{megoldas}
+
+\begin{feladat}{Komponensszám és küszöb}{dr-f3}
+Hány főkomponens kell a desztillációs torony varianciájának 90, 95 és 99\,\%-ához?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f3}]
+\Modell
+\eqref{eq:dr-K} a \ref{pel:dr-torony}.\ példa sajátértékeivel.
+
+\Szamitas
+\begin{kimenet}
+5.3: torony: PC1 51.8 %; 90 %-hoz K = 5, 95 %-hoz K = 7, 99 %-hoz K = 10
+\end{kimenet}
+
+\Eredmeny
+5, 7, illetve 10 komponens.
+
+\Ertelmezes
+Az első komponens egyedül a felét írja le, a további komponensek egyre kevesebbet. A 99\,\%-os küszöbhöz már a zajt leíró
+komponensek egy része is kell: a küszöb választása a cél függvénye (adattömörítésnél nagyobb, monitorozásnál és regressziónál
+inkább a keresztvalidáció vagy a könyökábra dönt).
+\end{megoldas}
+
+\begin{feladat}{Túl kevés komponens a monitorozásban}{dr-f4}
+Ismételje meg a \ref{pel:dr-monitor}.\ példát $K=2$ főkomponenssel (ugyanazokkal a tesztmintákkal)! Hogyan változik a hibák
+jelzése?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f4}]
+\Modell
+$\mat P$ csak az első két loading; a $T^2$ és az SPE határát újraszámítjuk a normál adatokon.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+5.4: K = 2: jelzési arány (normál, hűtés, szenzor, katalizátor, betáplálás): 2 42 5 47 64  %
+\end{kimenet}
+
+\Eredmeny
+A hűtési hiba jelzése 100\,\%-ról 42\,\%-ra, a katalizátorhibáé 47\,\%-ra, a szenzorhibáé 80\,\%-ról 5\,\%-ra esik.
+
+\Ertelmezes
+Két komponensnél a normál üzem két független irányú ingadozása (a 3.\ és 4.\ főkomponens) a maradéktérbe kerül, így az SPE már a normál
+üzemben is nagy, és a határa is nagy lesz: a hibák okozta kis eltérések elvesznek benne. A monitorozó modellnek a normál
+változékonyság \emph{összes} szisztematikus irányát tartalmaznia kell – itt mind a négyet, mert négy független bemenet ingadozik.
+\end{megoldas}
+
+\begin{feladat}{Mit lát a PLS első komponense?}{dr-f5}
+Melyik késleltetett bemenetek kapják a legnagyobb súlyt a debutanizer PLS-modelljének első súlyvektorában? Vesse össze a
+\ref{pel:ae-skalazas}.\ példa keresztkorrelációjával!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f5}]
+\Modell
+$\vect w_1=\mat X^\mathsf T\vect y/\|\mat X^\mathsf T\vect y\|$ \eqref{eq:dr-nipals}: elemei a standardizált bemenetek és a centrált
+célváltozó kovarianciájával arányosak.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+5.5: az első PLS-súlyvektor legnagyobb elemei: u5(t-15) -0.413, u5(t-10) -0.395, u5(t-20) -0.375, u5(t-5) -0.290, u1(t-15) -0.216
+\end{kimenet}
+
+\Eredmeny
+A négy legnagyobb súly a 6.\ tányér hőmérsékletének ($u_5$) 15, 10, 20 és 5 mintás késleltetésű értékeié, mind negatív.
+
+\Ertelmezes
+A PLS felügyelt módon ,,megtalálta'' azt, amit a 3.\ fejezetben a keresztkorrelációból olvastunk ki: a butántartalmat a
+tányérhőmérséklet kb.\ 14 mintával korábbi értéke befolyásolja a legjobban, negatív előjellel. A súlyvektor tehát értelmezhető
+– ez a PLS egyik nagy előnye a fekete doboz modellekkel szemben.
+\end{megoldas}

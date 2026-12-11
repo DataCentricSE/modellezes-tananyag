@@ -1,0 +1,461 @@
+% =====================================================================
+%  II. kötet, 7. fejezet – Klaszterezés
+%  Forrás: clustering_MI_v0 (Kummer A.)
+% =====================================================================
+\chapter{Klaszterezés}\label{ch:klaszterezes}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A klaszterezés felügyelet nélküli tanulás: címkék nélkül keresi az adatok természetes csoportjait –
+üzemmódokat, termékfajtákat, hasonlóan viselkedő berendezéseket vagy változócsoportokat. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a klaszterezés céljait, az algoritmusokkal szembeni elvárásokat és a fő megközelítéseket;
+  \item tud hasonlósági és távolságmértéket választani különböző típusú (bináris, numerikus, ordinális) változókhoz;
+  \item tud $k$-közép klaszterezést futtatni, és a könyökábra, illetve a sziluett alapján választani a klaszterek számát;
+  \item tud agglomeratív hierarchikus klaszterezést végezni, és dendrogramot értelmezni;
+  \item tud sűrűségalapú (DBSCAN) klaszterezést paraméterezni, és felismeri a zajpontokat.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A klaszterezés feladata}\label{sec:kl-feladat}
+% ---------------------------------------------------------------------
+
+A \emph{klaszter} adatpontok olyan csoportja, amelyek a csoporton belül hasonlók egymáshoz (kicsi a csoporton belüli
+különbözőség), és különböznek a más csoportokba tartozóktól (nagy a csoportok közötti különbözőség). A klaszteranalízis az
+adatpontok klaszterekbe sorolása, előre megadott címkék nélkül (\cref{sec:os-alapok}). Felhasználása: önálló elemzési technika
+az adatok szerkezetének megismerésére, vagy előfeldolgozási lépés más módszerek előtt. Példák: elkülönülő vevőcsoportok a
+marketingben; hasonló felhasználású területek és hasonló értékű ingatlanok; a biztosítottak magas kárigényű csoportja; a
+földrengések epicentrumai a törésvonalak mentén (ezt felügyelet nélkül is megtalálhatjuk); a folyamatelemzésben megmunkálási
+lépések felismerése pozíció- vagy rezgésadatokból; a hibadiagnosztikában eltérő karakterisztikájú hibák elkülönítése; és a
+vegyiparban az üzemmódok, termékfajták és átállások azonosítása az adattárház idősoraiból.
+
+\paragraph{Elvárások.} Egy jó klaszterező algoritmus skálázható; különböző típusú (numerikus, kategorikus) változókat kezel;
+tetszőleges alakú klasztereket talál; kevés szakterületi tudást igényel a paraméterek beállításához; kezeli a zajt és a
+kívülállókat; nem érzékeny a minták sorrendjére és számára; nagy dimenziószámnál is működik; figyelembe veszi a felhasználói
+korlátokat; és az eredménye értelmezhető, felhasználható.
+
+\paragraph{Megközelítések.} A \emph{particionáló} módszerek egymást kizáró, többnyire ,,gömbölyű'' klasztereket keresnek
+távolság alapján, a klasztert az átlagával ($k$-közép) vagy egy reprezentáns elemével ($k$-medoid) jellemezve – kis és közepes
+adathalmazokon hatékonyak. A \emph{hierarchikus} módszerek többszintű felbontást adnak; egy hibás összevonás vagy felosztás
+később nem javítható. A \emph{sűrűségalapú} módszerek tetszőleges alakú klasztereket találnak: a klaszter a tér sűrű régiója,
+amelyet ritka régiók választanak el a többitől; a kívülállókat kiszűrhetik. A bemenet lehet $N$ pont egy $M$ dimenziós térben,
+vagy egy \emph{közelségi mátrix}, amely a pontpárok távolságát vagy hasonlóságát adja meg (ez súlyozott gráfként is
+értelmezhető).
+
+% ---------------------------------------------------------------------
+\section{Hasonlósági és távolságmértékek}\label{sec:kl-tavolsag}
+% ---------------------------------------------------------------------
+
+A klaszterezés első lépése két adatelem hasonlóságának (távolságának) meghatározása. A különböző mértékek teljesen különböző
+klasztereket adhatnak, ezért a mértéknek tükröznie kell az adatok jellegét.
+
+\paragraph{Bináris változók.} Két objektum ($i$ és $j$) bináris változóira megszámoljuk, hány változóban egyezik az 1 ($q$),
+hányban $i=1$, $j=0$ ($r$), hányban $i=0$, $j=1$ ($s$) és hányban egyezik a 0 ($t$). Szimmetrikus változóknál (mindkét érték
+egyenrangú, pl.\ nem) a távolság $d(i,j)=(r+s)/(q+r+s+t)$; aszimmetrikusaknál (a pozitív érték a fontosabb, pl.\ pozitív teszt)
+a közös nullákat nem számítjuk: $d(i,j)=(r+s)/(q+r+s)$. A hasonlóság a \emph{Jaccard-együttható}:
+$\mathrm{sim}(i,j)=q/(q+r+s)=1-d(i,j)$; halmazokra $J(X,Y)=|X\cap Y|/|X\cup Y|$ (\ref{fel:kl-f1}.\ feladat).
+
+\paragraph{Numerikus változók.} Az általános \emph{Minkowski-távolság} két $p$ dimenziós pont között
+\begin{equation}
+  d(i,j)=\bigl(|x_{i1}-x_{j1}|^q+|x_{i2}-x_{j2}|^q+\dots+|x_{ip}-x_{jp}|^q\bigr)^{1/q};
+  \label{eq:kl-minkowski}
+\end{equation}
+$q=1$-re a Manhattan-, $q=2$-re az euklideszi, $q\to\infty$-re a Csebisev-távolság (a legnagyobb koordinátakülönbség). A
+távolság tulajdonságai: $d(i,j)\ge0$, $d(i,i)=0$, $d(i,j)=d(j,i)$ és a háromszög-egyenlőtlenség, $d(i,j)\le d(i,k)+d(k,j)$.
+Súlyozott változatok is használhatók. A változókat a távolság számítása előtt skálázzuk (\cref{ch:adatelokeszites}).
+
+\paragraph{Ordinális változók.} Sorrendezett kategóriáknál (hideg--mérsékelt--meleg, 1.--2.--3.\ osztály) az értékeket rangszámmal
+($r_{if}\in\{1,\dots,M_f\}$) helyettesítjük, majd a $[0,1]$ intervallumra normáljuk: $z_{if}=(r_{if}-1)/(M_f-1)$; ezután a
+numerikus mértékek használhatók.
+
+\paragraph{Koszinusz-hasonlóság.} A két vektor szögének koszinusza: $S_{ij}=\vect x_i^\mathsf T\vect x_j/(\|\vect x_i\|\|\vect x_j\|)$.
+Az irányt méri, nem a nagyságot – ezért szöveges adatoknál (szógyakoriságok) és spektrumoknál (azonos alakú, eltérő intenzitású
+spektrumok) népszerű. Változók közötti távolságként gyakran $1-|r|$-t használunk (\cref{sec:kl-hierarchikus}).
+
+% ---------------------------------------------------------------------
+\section{Particionálás: \texorpdfstring{$k$}{k}-közép}\label{sec:kl-kkozep}
+% ---------------------------------------------------------------------
+
+A particionálás a $D$ adatbázis $n$ pontját $k$ klaszterbe osztja úgy, hogy egy választott kritérium optimális legyen. A globális
+optimumhoz minden lehetséges felosztást ki kellene értékelni; a gyakorlatban heurisztikus algoritmusokat használunk: a
+$k$-közép (k-means, MacQueen 1967) minden klasztert a középpontjával, a $k$-medoid (PAM, Partition Around Medoids, Kaufman és
+Rousseeuw 1987) egy benne lévő elemmel jellemzi. A $k$-közép célfüggvénye a klaszteren belüli négyzetösszeg (WCSS):
+\begin{equation}
+  \mathrm{WCSS}=\sum_{i=1}^k\sum_{\vect x\in C_i}\|\vect x-\vect c_i\|^2,
+  \label{eq:kl-wcss}
+\end{equation}
+ahol $\vect c_i$ a $C_i$ klaszter pontjainak átlaga. Az algoritmus (Lloyd): (1) $k$ kezdő középpont kiválasztása; (2) minden pont a
+hozzá legközelebbi középpont klaszterébe kerül; (3) a középpontok újraszámítása a klaszterek átlagaként; (4) a (2)--(3) lépés
+ismétlése, amíg a besorolás már nem változik. Minden lépés csökkenti a WCSS-t, így az algoritmus véges sok lépésben megáll – de csak
+lokális minimumban.
+
+\paragraph{Kezdőpontok.} Az eredmény érzékeny a kezdő középpontokra (\ref{fel:kl-f4}.\ feladat). A véletlen választás egyszerű, de a
+kezdőpontok valószínűleg rosszul fedik le a klasztereket; ezért sokszor futtatjuk, és a legkisebb WCSS-t tartjuk meg. Jobb, ha a
+kezdőpontokat sűrű régiókból, jól elosztva választjuk; ennek népszerű véletlenített változata a $k$-means++, amely a következő
+középpontot a már választottaktól vett távolság négyzetével arányos valószínűséggel húzza. A könyvben – hogy a MATLAB- és a
+Python-eredmény azonos legyen – determinisztikus kezdést használunk: az első főkomponens mentén rendezett minták $(j-0{,}5)/k$
+kvantiliseit.
+
+\paragraph{Elő- és utófeldolgozás.} A kívülállók uralhatják a klaszterezést; ezeket előfeldolgozással kiszűrhetjük. Az
+utófeldolgozás ,,javítja'' az eredményt: egymáshoz közeli klasztereket összevon, a hibához leginkább hozzájáruló ritkás
+klasztereket felosztja, a nagyon kis (kívülállókat képviselő) klasztereket törli. Ezek heurisztikák, a döntés a felhasználóé.
+
+\paragraph{A klaszterek száma.} Többnyire heurisztikus és adatfüggő: (1) a \emph{könyökábra} a WCSS-t mutatja $k$ függvényében, és
+ott vágunk, ahol a görbe megtörik; (2) a \emph{sziluett}-érték mintánként $s_i=(b_i-a_i)/\max(a_i,b_i)$, ahol $a_i$ a saját
+klaszter pontjaitól, $b_i$ a legközelebbi másik klaszter pontjaitól vett átlagos távolság: $s_i\approx1$ jól besorolt, $s_i\approx0$
+határon lévő, $s_i<0$ valószínűleg rosszul besorolt pont; a $k$-t az átlagos sziluett maximuma szerint is választhatjuk; (3) a
+szakterületi ismeretek: a klasztereket a meglévő tudás alapján ellenőrizzük.
+
+\paragraph{Korlátok.} A $k$-közép a klaszteren belüli hiba minimalizálására épül, ami sok helyzetben nem megfelelő kritérium: nem
+alkalmas nagyon eltérő méretű vagy bonyolult alakú klaszterekre; euklideszi terekre korlátozódik (más adattípusra változatai
+vannak); és minden pontot besorol – pedig kívülállók mindenhol lehetnek.
+
+\begin{pelda}{Üzemmódok azonosítása egy tartályreaktor adataiból}{kl-kkozep}
+A \ref{pel:dr-monitor}.\ példa CSTR-je három termékfajtát gyárt: $(F,T_c)=(80\ \mathrm{L/min},\ \SI{324}{K})$, $(100,\ 331)$ és
+$(120,\ 338)$, üzemmódonként 150 mintával; ezen kívül 30 minta az átállásokból származik (a két szélső üzemmód közötti egyenesen,
+egyenletes eloszlással). A hét mért változóból – címkék nélkül – keressük meg az üzemmódokat $k$-közép klaszterezéssel!
+
+\Modell
+Standardizált adatok; \eqref{eq:kl-wcss}, Lloyd-algoritmus, determinisztikus kezdés; $k=2,\dots,6$; WCSS és átlagos sziluett; az
+eredményt a (klaszterezésben nem használt) valódi üzemmóddal vetjük össze.
+
+\Szamitas
+\matlabkod{k2/ch07/kmeans_.m}
+\matlabresz{k2/ch07/fejezet07_peldak.m}{pelda1}
+\begin{kimenet}
+k        WCSS  lépés  sziluett   klaszterméretek
+2      1504.5      4     0.484   321 159
+3      1024.7      3     0.422   158 165 157
+4       917.0     23     0.358   155 90 79 156
+5       786.2      7     0.337   95 65 163 68 89
+6       669.1     10     0.310   77 81 88 77 89 68
+valódi üzemmód (sor: 1-3 és átállás) - klaszter (oszlop):
+    150    0    0
+      0  150    0
+      0    0  150
+      8   15    7
+középpontok: F [L/min], Tc [K], T [K], cA [mol/L]:
+     80.3   324.2   333.4   0.736
+     99.9   331.0   346.0   0.573
+    119.8   337.9   361.7   0.348
+\end{kimenet}
+
+\Eredmeny
+A WCSS $k=2\to3$ között csökken a legjobban (1504,5 $\to$ 1024,7), utána lassan – a könyök $k=3$-nál van; az átlagos sziluett $k=2$-nél
+a legnagyobb (0,484), $k=3$-nál 0,422 (\cref{fig:kl-konyok}). $k=3$-mal mind a 450 üzemi minta a saját üzemmódjának klaszterébe kerül; a
+klaszterközéppontok a névleges $F$ és $T_c$ értékeket adják vissza. Az átállási minták a három klaszter között oszlanak meg
+(\cref{fig:kl-uzemmodok}).
+
+\Ertelmezes
+A két kritérium itt eltérő választ ad: a sziluett szerint két csoport van, mert a középső üzemmód közelebb esik az egyik szélsőhöz,
+mint a két szélső egymáshoz. A könyökábra és a szakterületi tudás (három termékfajta) a $k=3$-at támasztja alá – a választás végső
+soron a felhasználóé. A középpontok fizikai jelentése (nagyobb terhelés és melegebb hűtőközeg mellett magasabb hőmérséklet, nagyobb
+konverzió) mutatja, hogy a klaszterek értelmezhetők. Az átállási mintákat a $k$-közép kényszerűen besorolja valamelyik klaszterbe,
+pedig egyikhez sem tartoznak.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{k2_ch07_konyok.pdf}
+\caption{A klaszteren belüli négyzetösszeg (könyökábra) és az átlagos sziluett a klaszterek számának függvényében (MATLAB).}
+\label{fig:kl-konyok}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Hierarchikus klaszterezés}\label{sec:kl-hierarchikus}
+% ---------------------------------------------------------------------
+
+A hierarchikus klaszterezés pontpárok távolsága alapján építi fel a klasztereket: lépésenként egy-egy klaszter jön létre,
+amelyben önálló pontok vagy korábban létrejött klaszterek kapcsolódnak össze. Így hierarchia keletkezik, amely megmutatja, melyik
+pont milyen távol van a többitől. Szemléletes példák: egy áruház alkalmazottai árufeltöltőkre, eladókra, vezetőkre, majd részlegekre,
+boltokra, régiókra csoportosíthatók; egy termelőrendszer szenzorai berendezésekre, üzemekre, üzemcsoportokra, gyárakra. Két
+stratégia van:
+\begin{itemize}[nosep]
+  \item \emph{agglomeratív} (AGNES, Agglomerative Nesting; alulról felfelé): kezdetben minden pont külön klaszter; a két
+        legközelebbi klasztert összevonjuk; ismételjük, amíg egyetlen klaszter marad – ez a legnépszerűbb;
+  \item \emph{divizív} (DIANA, Divisive Analysis; felülről lefelé): egy közös klaszterből indulva osztunk, amíg minden pont önálló
+        lesz – kevésbé használt, de hasonlóan jól működik.
+\end{itemize}
+
+\paragraph{Két klaszter távolsága.} Ha $\vect p\in C_i$, $\vect p'\in C_j$, $\vect m_i$ a $C_i$ pontjainak átlaga és $n_i$ a
+pontjainak száma:
+\begin{equation}
+  \begin{aligned}
+  d_\text{min}(C_i,C_j)&=\min_{\vect p,\vect p'}\|\vect p-\vect p'\|&&\text{(egyszerű kapcsolás)},\\
+  d_\text{max}(C_i,C_j)&=\max_{\vect p,\vect p'}\|\vect p-\vect p'\|&&\text{(teljes kapcsolás)},\\
+  d_\text{mean}(C_i,C_j)&=\|\vect m_i-\vect m_j\|&&\text{(centroid)},\\
+  d_\text{avg}(C_i,C_j)&=\frac1{n_in_j}\sum_{\vect p\in C_i}\sum_{\vect p'\in C_j}\|\vect p-\vect p'\|&&\text{(átlagos kapcsolás)}.
+  \end{aligned}
+  \label{eq:kl-kapcsolas}
+\end{equation}
+Az \emph{egyszerű kapcsolás} (single linkage) a két legközelebbi pont távolsága – egyetlen pontpár, egy ,,link'' határozza meg; nem
+ellipszis alakú klasztereket is kezel, de érzékeny a zajra és a kívülállókra (,,láncolódás''). A \emph{teljes kapcsolás} (complete
+linkage) a két legtávolabbi pont távolsága – minden pontpár számít; kevésbé érzékeny a zajra, de a nagy klasztereket hajlamos
+széttörni. Az \emph{átlagos kapcsolás} a kettő közötti kompromisszum.
+
+\paragraph{Dendrogram.} Az összevonások sorrendjét és magasságát (a két klaszter távolságát az összevonáskor) a dendrogram
+mutatja. A klaszterek számát úgy választjuk, hogy megszabunk egy legnagyobb megengedett különbözőséget (egy vízszintes vonalat), és
+ahány függőleges vonalat metsz, annyi klaszterünk lesz. Ökölszabály: ott vágunk, ahol a leghosszabb olyan függőleges szakasz van,
+amelyet egyetlen (az egész ábrán meghosszabbított) vízszintes vonal sem keresztez.
+
+\begin{pelda}{A desztillációs torony változócsoportjai}{kl-hierarchikus}
+Csoportosítsuk a desztillációs torony 27 változóját (a gőznyomással együtt) a korrelációjuk alapján, átlagos kapcsolású
+agglomeratív klaszterezéssel, és vágjuk a dendrogramot öt csoportra!
+
+\Modell
+Távolság a változók között: $d_{ij}=1-|r_{ij}|$ (az erősen – akár negatívan – korreláló változók közel vannak); átlagos kapcsolás
+\eqref{eq:kl-kapcsolas}; vágás az első $n-5$ összevonás után.
+
+\Szamitas
+\matlabkod{k2/ch07/aggl_klaszter.m}
+\matlabresz{k2/ch07/fejezet07_peldak.m}{pelda3}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+az utolsó öt összevonás magassága: 0.548 0.610 0.729 0.824 0.947
+1. csoport ( 3): Temp1, TempC3, Temp4
+2. csoport ( 8): FlowC1, TempC1, OC1, Temp7, TempC9, FlowC3, FlowC4, Temp11
+3. csoport (13): Temp2, Temp3, TempC2, Temp5, Temp6, Temp8, Temp9, Temp10, Temp12, InvTemp1, InvTemp2, InvTemp3, VapourPressure
+4. csoport ( 2): PressureC1, InvPressure1
+5. csoport ( 1): FlowC2
+\end{kimenet}
+
+\Eredmeny
+Öt csoport: a kolonna hőmérsékletprofilja a gőznyomással (13 változó), egy terhelési csoport (áramlások, analizátor és néhány
+hőmérséklet, 8), egy három hőmérsékletből álló csoport, a nyomás és inverze (2), valamint a \texttt{FlowC2} egyedül
+(\cref{fig:kl-dendrogram}).
+
+\Ertelmezes
+A felügyelet nélkül talált csoportok fizikailag értelmesek: a gőznyomás a hőmérsékletprofillal együtt mozog (\cref{ch:eda}, és a PCA
+első komponense, \ref{pel:dr-torony}.\ példa), a terhelés (áramlások) ettől függetlenül változik, a nyomás külön szabályozott. A
+változócsoportok segítik a modellezést (csoportonként egy képviselő vagy egy főkomponens elég), a szenzorhálózat áttekintését és a
+redundáns mérések felismerését (pl.\ a \texttt{Temp3} és a \texttt{TempC2} gyakorlatilag azonos jel).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch07_dendrogram.pdf}
+\caption{A desztillációs torony változóinak dendrogramja ($1-|r|$ távolság, átlagos kapcsolás) (MATLAB).}
+\label{fig:kl-dendrogram}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Sűrűségalapú klaszterezés: DBSCAN}\label{sec:kl-dbscan}
+% ---------------------------------------------------------------------
+
+A sűrűségalapú módszerek a klasztereket a sűrűséggel összekapcsolt pontok halmazaként definiálják. Fő tulajdonságaik: tetszőleges
+alakú klaszterek, a zaj (kívülállók) kezelése, egyetlen végighaladás a pontokon, és sűrűségi paramétereket igényelnek. Ismert
+módszerek: DBSCAN (Density Based Spatial Clustering of Applications with Noise; Ester és mtsai, 1996), OPTICS, DENCLUE, CLIQUE.
+
+A DBSCAN két paramétere: $\varepsilon$ (eps), a szomszédság sugara – két pont szomszédos, ha a távolságuk legfeljebb $\varepsilon$ –,
+és MinPts, a pontok legkisebb száma egy pont $\varepsilon$ sugarú környezetében. Ezek alapján a pontok három fajtája:
+\begin{itemize}[nosep]
+  \item \emph{magpont} (core point): $\varepsilon$ sugarú környezetében (önmagával együtt) legalább MinPts pont van;
+  \item \emph{határpont} (border point): egy magpontból elérhető ($\varepsilon$ távolságon belül van), de a saját környezetében
+        MinPts-nél kevesebb pont van;
+  \item \emph{zajpont} (outlier): sem nem magpont, sem nem érhető el magpontból.
+\end{itemize}
+Formálisan: $N_\varepsilon(p)=\{q\in D\mid d(p,q)\le\varepsilon\}$; $p$ \emph{közvetlenül sűrűség-elérhető} $q$-ból, ha $p\in
+N_\varepsilon(q)$ és $q$ magpont; $p$ \emph{sűrűség-elérhető} $q$-ból, ha van közöttük közvetlenül elérhető pontokból álló lánc;
+$p$ és $q$ \emph{sűrűség-összekapcsolt}, ha mindkettő elérhető egy harmadik $o$ pontból. Egy klasztert az egymásból elérhető
+magpontok és a hozzájuk tartozó határpontok alkotnak.
+
+Előnyei: nem kell előre megadni a klaszterek számát; tetszőleges alakú klasztereknél is jól teljesít; robusztus a kívülállókra, és fel
+is ismeri őket. Hátrányai: az $\varepsilon$ meghatározása nehéz lehet (segít a $k$-adik szomszéd távolságának eloszlása – a
+,,$k$-távolság'' ábra – vagy az OPTICS); nagyon különböző sűrűségű klasztereknél nem jó választás.
+
+\begin{pelda}{Üzemmódok és átállások DBSCAN-nel}{kl-dbscan}
+Klaszterezzük a \ref{pel:kl-kkozep}.\ példa adatait DBSCAN-nel (MinPts = 5) különböző $\varepsilon$ értékekkel! Az $\varepsilon$ választását
+segítse az 5.\ szomszéd távolságának eloszlása!
+
+\Modell
+Standardizált adatok, euklideszi távolság; a magpont feltétele, hogy az 5.\ legközelebbi pont (önmagát is számolva) $\varepsilon$-on
+belül legyen.
+
+\Szamitas
+\matlabkod{k2/ch07/dbscan_.m}
+\matlabresz{k2/ch07/fejezet07_peldak.m}{pelda2}
+\begin{kimenet}
+az 5. szomszéd távolságának kvantilisei (50, 90, 95 %): 0.491 0.896 1.062
+eps = 0.6: 4 klaszter,  80 zajpont, méretek: 129 143 123 5
+eps = 0.7: 3 klaszter,  47 zajpont, méretek: 144 153 136
+eps = 0.8: 3 klaszter,  29 zajpont, méretek: 151 159 141
+eps = 0.9: 3 klaszter,  14 zajpont, méretek: 155 164 147
+eps = 1.0: 2 klaszter,   6 zajpont, méretek: 321 153
+eps = 1.2: 1 klaszter,   1 zajpont, méretek: 479
+eps = 0,9: valódi üzemmód (sor) - zaj és klaszterek (oszlop):
+      2  148    0    0
+      1    0  149    0
+      8    0    0  142
+      3    7   15    5
+\end{kimenet}
+
+\Eredmeny
+$\varepsilon=0{,}7$--$0{,}9$ között a DBSCAN három klasztert talál; $\varepsilon=0{,}9$-nél (az 5.\ szomszéd távolságának 90\,\%-os
+kvantilise) 14 pont zaj, a többi üzemi minta szinte hibátlanul a saját klaszterébe kerül. Kisebb $\varepsilon$-nál sok a zajpont és
+egy apró negyedik klaszter is megjelenik; $\varepsilon=1{,}0$-nál két üzemmód, $1{,}2$-nél minden összeolvad (\cref{fig:kl-uzemmodok}).
+
+\Ertelmezes
+A DBSCAN a $k$-középpel szemben nem sorol be minden pontot: a ritka régiók pontjait – a szélső üzemi mintákat és az átállások egy részét –
+zajként jelöli. A nagy $\varepsilon$-nál bekövetkező összeolvadás oka a láncolódás: az átállási minták ,,hidat'' képeznek az üzemmódok
+között, és a sűrűség-elérhetőség ezen keresztül összeköti őket. Az $\varepsilon$ tehát érzékeny paraméter; a $k$-távolságok eloszlása
+jó kiindulópont, de az eredményt itt is a szakterületi tudással kell ellenőrizni.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch07_uzemmodok.pdf}
+\caption{A CSTR üzemmódjai az első két főkomponens síkjában: a valódi üzemmód (4: átállás), a $k$-közép ($k=3$, $+$: középpontok) és a
+DBSCAN ($\varepsilon=0{,}9$; x: zajpont) eredménye (MATLAB).}
+\label{fig:kl-uzemmodok}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:kl-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A klaszterezés címkék nélkül keres csoportokat; az eredményt erősen befolyásolja a távolság- vagy hasonlósági mérték (bináris:
+        Jaccard; numerikus: Minkowski; ordinális: rangszám; irány: koszinusz) és a skálázás.
+  \item $k$-közép: a WCSS minimalizálása, érzékeny a kezdőpontokra; $k$ a könyökábra, a sziluett és a szakterületi tudás alapján.
+  \item Hierarchikus klaszterezés: agglomeratív vagy divizív; egyszerű, teljes, átlagos vagy centroid kapcsolás; a dendrogram vágása adja a
+        klasztereket.
+  \item DBSCAN: magpontok, határpontok, zaj; tetszőleges alakú klaszterek, a kívülállók felismerése; érzékeny az $\varepsilon$-ra.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch07} mappában találhatók: \texttt{fejezet07\_peldak.m}, \texttt{cstr\_uzemmod.m},
+\texttt{kmeans\_.m}, \texttt{init\_pc1.m}, \texttt{init\_maximin.m}, \texttt{sziluett.m}, \texttt{dbscan\_.m}, \texttt{aggl\_klaszter.m},
+\texttt{aggl\_vagas.m}, \texttt{dendrogram\_rajz.m}. A Toolbox megfelelők: \texttt{kmeans} (alapértelmezésben $k$-means++ kezdéssel),
+\texttt{kmedoids}, \texttt{linkage}, \texttt{cluster}, \texttt{dendrogram}, \texttt{silhouette}, \texttt{evalclusters}, \texttt{dbscan}.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/07\_klaszterezes.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:kl-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Jaccard-hasonlóság és bináris távolság}{kl-f1}
+(a) Mekkora az $A=\{0,1,2,5,6\}$ és a $B=\{0,2,3,4,5,7,9\}$ halmaz Jaccard-hasonlósága? (b) Három beteg tünetei (láz, köhögés,
+négy teszt; Y és P = 1, N = 0): Jack: Y, N, P, N, N, N; Mary: Y, N, P, N, P, N; Jim: Y, P, N, N, N, N. Számítsa ki a páronkénti
+aszimmetrikus bináris távolságokat!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kl-f1}]
+\Modell
+$J=|A\cap B|/|A\cup B|$; $d=(r+s)/(q+r+s)$.
+
+\Szamitas
+$A\cap B=\{0,2,5\}$, $A\cup B=\{0,1,2,3,4,5,6,7,9\}$; Jack--Mary: $q=2$, $r+s=1$; Jack--Jim: $q=1$, $r+s=2$; Jim--Mary: $q=1$, $r+s=3$.
+\begin{kimenet}
+7.1: Jaccard(A, B) = 3/9 = 0.333
+     aszimmetrikus bináris távolság: Jack-Mary 0.33, Jack-Jim 0.67, Jim-Mary 0.75
+\end{kimenet}
+
+\Eredmeny
+$J=0{,}33$; $d(\text{Jack},\text{Mary})=0{,}33$, $d(\text{Jack},\text{Jim})=0{,}67$, $d(\text{Jim},\text{Mary})=0{,}75$.
+
+\Ertelmezes
+Jack és Mary tünetei hasonlók (valószínűleg ugyanaz a betegség), Jim és Mary a legkülönbözőbb. Az aszimmetrikus mérték a közös
+negatív teszteket nem számítja hasonlóságnak – ezek nem mondanak semmit a betegségről.
+\end{megoldas}
+
+\begin{feladat}{Távolságmértékek}{kl-f2}
+Számítsa ki az $\vect x_1=(1,2,3)$ és az $\vect x_2=(4,6,3)$ pont Manhattan-, euklideszi, $q=3$-as Minkowski- és Csebisev-távolságát,
+valamint a koszinusz-hasonlóságukat!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kl-f2}]
+\Modell
+\eqref{eq:kl-minkowski} a $|\Delta|=(3,4,0)$ különbséggel; $S=\vect x_1^\mathsf T\vect x_2/(\|\vect x_1\|\|\vect x_2\|)$.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+7.2: Manhattan 7, euklideszi 5, Minkowski (q = 3) 4.4979, Csebisev 4, koszinusz-hasonlóság 0.8555
+\end{kimenet}
+
+\Eredmeny
+7; 5; 4,50; 4; a koszinusz-hasonlóság 0,856 ($25/(\sqrt{14}\sqrt{61})$).
+
+\Ertelmezes
+$q$ növelésével a távolság a legnagyobb koordinátakülönbség felé tart: a nagy $q$ a ,,legrosszabb'' változót hangsúlyozza, a kis $q$
+az eltérések összegét. A koszinusz-hasonlóság a nagyságtól független: $\vect x_2$ hosszabb, de iránya hasonló.
+\end{megoldas}
+
+\begin{feladat}{Egyszerű és teljes kapcsolás kézzel}{kl-f3}
+Öt pont távolságmátrixa (az előadás példája):
+$\begin{bmatrix}0&0{,}10&0{,}90&0{,}35&0{,}80\\0{,}10&0&0{,}30&0{,}40&0{,}50\\0{,}90&0{,}30&0&0{,}60&0{,}70\\0{,}35&0{,}40&0{,}60&0&0{,}20\\0{,}80&0{,}50&0{,}70&0{,}20&0\end{bmatrix}$.
+Végezze el az agglomeratív klaszterezést egyszerű és teljes kapcsolással!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kl-f3}]
+\Modell
+Minden lépésben a két legközelebbi klasztert vonjuk össze; az új klaszter távolsága a többitől a régi távolságok minimuma, illetve
+maximuma. Az új klaszterek sorszáma 6, 7, 8.
+
+\Szamitas
+Mindkét esetben először $(I_1,I_2)$ 0,10-nél és $(I_4,I_5)$ 0,20-nál. Egyszerű kapcsolással $d(I_{12},I_3)=\min(0{,}90;0{,}30)=0{,}30$,
+$d(I_{12},I_{45})=0{,}35$, $d(I_3,I_{45})=0{,}60$; teljes kapcsolással $0{,}90$, $0{,}80$ és $0{,}70$.
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+7.3: single: (1,2) 0.10; (4,5) 0.20; (3,6) 0.30; (7,8) 0.35;
+     complete: (1,2) 0.10; (4,5) 0.20; (3,7) 0.70; (6,8) 0.90;
+\end{kimenet}
+
+\Eredmeny
+Egyszerű kapcsolás: $I_3$ az $I_{12}$-höz csatlakozik (0,30), majd minden összeolvad 0,35-nél. Teljes kapcsolás: $I_3$ az
+$I_{45}$-höz csatlakozik (0,70), és az utolsó összevonás 0,90-nél van.
+
+\Ertelmezes
+A két módszer más szerkezetet ad: az egyszerű kapcsolásnál egyetlen közeli pár ($I_2$--$I_3$) elég a csatlakozáshoz (láncolódás), a
+teljes kapcsolásnál a legtávolabbi pár dönt ($I_1$--$I_3$: 0,90), ezért $I_3$ a kompaktabb csoporthoz kerül. A dendrogram
+magassága is eltér: az egyszerű kapcsolás ,,laposabb''.
+\end{megoldas}
+
+\begin{feladat}{A kezdőpontok hatása}{kl-f4}
+Futtassa a \ref{pel:kl-kkozep}.\ példa $k=3$-as klaszterezését ,,legtávolabbi pont'' kezdéssel (az első középpont az átlaghoz legközelebbi
+minta, a következő mindig a már választottaktól legtávolabbi)! Hasonlítsa össze az eredményt!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kl-f4}]
+\Modell
+Ugyanaz a Lloyd-algoritmus, más kezdés; összevetés a WCSS-sel.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+7.4: k = 3, legtávolabbi pont kezdés: WCSS = 1380.0, méretek 321 69 90 ; PC1-kvantilis kezdés: WCSS = 1024.7
+\end{kimenet}
+
+\Eredmeny
+A legtávolabbi pont kezdés lokális minimumba vezet (WCSS = 1380,0): két üzemmódot összevon (321 minta), a harmadikat kettévágja (69 + 90).
+
+\Ertelmezes
+A legtávolabbi pontok jellemzően kívülállók vagy a klaszterek szélei, ezért rossz kezdőpontok; a Lloyd-algoritmus innen nem talál ki a
+lokális minimumból. A gyakorlatban több (véletlen vagy $k$-means++) kezdést futtatunk, és a legkisebb WCSS-ű eredményt tartjuk meg.
+\end{megoldas}
+
+\begin{feladat}{Üzemállapotok a desztillációs toronyban}{kl-f5}
+Klaszterezze a desztillációs torony 26 bemenetét $k$-középpel $k=2$, 3, 4 klaszterre! Melyik $k$-t javasolja a sziluett, és mit árul el
+a klaszterenkénti átlagos gőznyomás?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kl-f5}]
+\Modell
+Standardizált bemenetek (a gőznyomás nélkül), determinisztikus kezdés; átlagos sziluett; a klaszterenkénti gőznyomás-átlag (a
+klaszterezésben nem szerepel).
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+7.5: torony, k-közép: k = 2: sziluett 0.287, gőznyomás-átlagok 33.2 42.5 ; k = 3: sziluett 0.205, gőznyomás-átlagok 31.8 36.5 44.9 ; k = 4: sziluett 0.238, gőznyomás-átlagok 31.4 32.6 38.1 43.8 ;
+\end{kimenet}
+
+\Eredmeny
+A sziluett $k=2$-nél a legnagyobb (0,287), de mindegyik érték kicsi (0,3 alatt). A két klaszter átlagos gőznyomása 33,2, illetve 42,5.
+
+\Ertelmezes
+A valódi üzemi adatokban nincsenek élesen elkülönülő csoportok (a kis sziluett gyenge szerkezetet jelez): a torony folytonosan változó
+állapotok között mozog. A klaszterezés így is hasznos: a bemenetek alapján talált két üzemállapot a termék gőznyomásában is 9 egység
+különbséget mutat – a felügyelet nélkül talált csoportok a minőséggel összefüggnek, ami pl.\ üzemállapotonként külön (lokális) modellek
+építését indokolhatja.
+\end{megoldas}

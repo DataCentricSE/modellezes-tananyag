@@ -1,0 +1,43 @@
+% =====================================================================
+%  Modellezés (VEMKFOM458M) – II. kötet: Adatvezérelt modellezés és mesterséges intelligencia
+%  Fordítás: latexmk -pdf kotet2.tex   (a repó gyökeréből; Overleafen a fő fájl átállítható)
+% =====================================================================
+\documentclass[11pt,a4paper,twoside,openright]{book}
+\input{konyv/preambulum}
+
+\begin{document}
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{30mm}
+  {\Large Pannon Egyetem\\ Mérnöki Kar\par}
+  \vspace{25mm}
+  {\Huge\bfseries Modellezés\par}
+  \vspace{4mm}
+  {\LARGE II.\ kötet\par}
+  \vspace{6mm}
+  {\Large Adatvezérelt modellezés és mesterséges intelligencia\\ vegyipari példákkal, MATLAB-bal\par}
+  \vspace{20mm}
+  {\large VEMKFOM458M\par}
+  \vfill
+  {\large Munkaváltozat – \today\par}
+\end{titlepage}
+
+\input{konyv/kotet2/00_eloszo}
+\tableofcontents
+
+\mainmatter
+\part{Alapok és adatelőkészítés}
+\input{konyv/kotet2/01_mi_modellezes}
+\input{konyv/kotet2/02_eda}
+\input{konyv/kotet2/03_adatelokeszites}
+\part{Felügyelt és felügyelet nélküli tanulás}
+\input{konyv/kotet2/04_regresszio}
+\input{konyv/kotet2/05_dimenziocsokkentes}
+\input{konyv/kotet2/06_osztalyozas}
+\input{konyv/kotet2/07_klaszterezes}
+\part{Nemlineáris, dinamikus modellek és döntéshozatal}
+\input{konyv/kotet2/08_neuralis_halok}
+\input{konyv/kotet2/09_idosorok}
+\input{konyv/kotet2/10_megerosito_tanulas}
+\end{document}

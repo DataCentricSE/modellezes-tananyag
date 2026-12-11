@@ -29,7 +29,7 @@ jobs:
       - name: Python-notebookok futtatása
         working-directory: python
         run: |
-          for nb in *_*.ipynb; do
+          for nb in *_*.ipynb k2/*_*.ipynb; do
             jupyter nbconvert --to notebook --execute --inplace "$nb"
           done
 
@@ -43,15 +43,25 @@ jobs:
               octave --no-gui --quiet --eval "graphics_toolkit('gnuplot'); cd('$d'); run('$(basename "$s")')"
             done
           done
+          # II. kötet (a 2. fejezet a readtable miatt csak MATLAB-ban fut)
+          for d in matlab/k2/ch0[13-9]/ matlab/k2/ch10/; do
+            for s in "$d"fejezet*_peldak.m; do
+              octave --no-gui --quiet --eval "addpath('$PWD/matlab/k2/octave_shim'); graphics_toolkit('gnuplot'); cd('$d'); run('$(basename "$s")')"
+            done
+          done
 
-      - name: Könyv fordítása
+      - name: Könyv fordítása (I. és II. kötet)
         run: |
-          latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
-          if grep -E "Reference .* undefined|multiply defined" main.log; then
-            echo "Hiányzó vagy duplikált hivatkozás!"; exit 1
-          fi
+          for f in main kotet2; do
+            latexmk -pdf -interaction=nonstopmode -halt-on-error $f.tex
+            if grep -E "Reference .* undefined|multiply defined" $f.log; then
+              echo "Hiányzó vagy duplikált hivatkozás ($f)!"; exit 1
+            fi
+          done
 
       - uses: actions/upload-artifact@v4
         with:
           name: modellezes-konyv
-          path: main.pdf
+          path: |
+            main.pdf
+            kotet2.pdf

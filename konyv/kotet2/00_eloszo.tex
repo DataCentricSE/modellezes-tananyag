@@ -1,0 +1,33 @@
+\chapter*{Előszó a II.\ kötethez}
+\addcontentsline{toc}{chapter}{Előszó}
+
+A \emph{Modellezés} jegyzet első kötete a kémiai technológiai rendszerek mechanisztikus (a priori) modellezését
+tárgyalta: mérlegegyenletekből, állapotegyenletekből és sebességi egyenletekből épített modelleket. Ez a kötet
+a másik utat mutatja be: a modellt az adatokból építjük fel (a posteriori, adatvezérelt modellezés), a gépi tanulás és a
+mesterséges intelligencia módszereivel. A két út nem versenytársa egymásnak: az első kötet A függeléke éppen azt mutatta meg,
+hogy a mechanisztikus modell ott erős, ahol az adatok hiányoznak, az adatvezérelt modell ott, ahol a mechanizmus ismeretlen vagy
+túl bonyolult. A kötet fejezetei ezért, ahol lehet, az első kötet modelljeire is támaszkodnak (surrogate modellek, szimulált
+hibák, szimulációs környezet a megerősítéses tanuláshoz).
+
+Minden fejezet vegyipari, folyamatmérnöki adatokon dolgozik. A tárgyban már használt, nyilvános adatsorok:
+\begin{itemize}[nosep]
+  \item \textbf{debutanizer kolonna} (finomítói desztilláció; a fenéktermék butántartalmának becslése, soft sensor) –
+        Fortuna és mtsai: \emph{Soft Sensors for Monitoring and Control of Industrial Processes}, Springer, 2007;
+  \item \textbf{desztillációs torony} üzemi adatai (27 hőmérséklet-, nyomás- és áramlásmérés, a gőznyomás mint célváltozó);
+  \item \textbf{kombinált ciklusú erőmű (CCPP)}: a villamos teljesítmény a környezeti jellemzők függvényében –
+        Tüfekci, P.: \emph{International Journal of Electrical Power \& Energy Systems} 60 (2014) 126--140; UCI Machine
+        Learning Repository, CC BY 4.0;
+  \item az első kötet szimulációs modelljeiből előállított adatok (reaktorok, bioreaktor, szabályozott CSTR).
+\end{itemize}
+Az adatfájlok a repó \texttt{adatok} mappájában vannak.
+
+A könyvben a MATLAB-kódok és -eredmények szerepelnek (Statistics and Machine Learning Toolbox, Deep Learning Toolbox,
+Econometrics Toolbox, Reinforcement Learning Toolbox; ahol lehet, alapfüggvényekkel); a kódok a \texttt{matlab/k2/chNN}
+mappákban vannak. Ugyanezek a példák Python nyelven (NumPy, pandas, scikit-learn, statsmodels) a \texttt{python/k2}
+mappában érhetők el: \url{\repourl}. A determinisztikus számítások (legkisebb négyzetek, PCA, PLS, determinisztikus
+kezdőpontú algoritmusok) a két nyelven azonos eredményt adnak; a véletlenszámot vagy belső optimalizálást használó
+módszereknél (véletlen adatfelosztás, neurális hálók, Gauss-folyamatok) az eredmények csak statisztikusan egyeznek, ezt az
+adott helyen jelezzük.
+
+A feladatok megoldásai, az első kötethez hasonlóan, egységes szerkezetűek: \textbf{Modell} $\to$ \textbf{Számítás} $\to$
+\textbf{Eredmény} $\to$ \textbf{Értelmezés}.

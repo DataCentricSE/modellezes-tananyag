@@ -9,10 +9,13 @@ elmélet, kidolgozott példák, megoldott feladatok. A könyvben a **MATLAB**-k�
 
 | Mappa | Tartalom |
 |---|---|
-| `main.tex` | a könyv fő fájlja (Overleafen is ez a fő dokumentum) |
+| `main.tex` | az I. kötet (mechanisztikus modellezés) fő fájlja (Overleafen az alapértelmezett fő dokumentum) |
+| `kotet2.tex` | a II. kötet (adatvezérelt modellezés és mesterséges intelligencia) fő fájlja – Overleafen a *Menu → Main document* beállítással fordítható |
+| `adatok/` | a II. kötet adatsorai (debutanizer, desztillációs torony, kombinált ciklusú erőmű) |
 | `konyv/` | LaTeX forrás (`preambulum.tex`, `fejezetek/`, `abrak/` – az ábrákat a MATLAB-szkriptek készítik, MATLAB-ban futtatva; a CI Octave-val csak ellenőriz, az ábrákat nem írja felül) |
 | `python/` | fejezetenként `NN_nev.ipynb` (példák, ábrák) és `NN_nev_exercises.ipynb` (feladatok); a `.py` fájlok a notebookok jupytext-párjai |
 | `matlab/chNN/` | fejezetenként `fejezetNN_peldak.m`, `fejezetNN_feladatok.m` és a függvényfájlok |
+| `matlab/k2/chNN/`, `python/k2/` | a II. kötet kódjai: fejezetenként `fejezetNN_peldak.m` (a feladatok ellenőrző számításai a végén) és a notebookok |
 | `docs/` | tervezési dokumentumok (fejezetszerkezet, leltár) |
 
 A fájlnevek a nyomtatott fejezetszámmal kezdődnek (pl. `03_…` ↔ 3. fejezet).
@@ -37,7 +40,9 @@ lefordítja a könyvet, és a PDF-et artefaktként elérhetővé teszi.
 
 - [x] Leltár a Moodle-anyagokról, fejezetszerkezet-javaslat (`docs/szerkezet.md`)
 - [x] Mintafejezet: 3. Részletes és redukált modellek
-- [ ] A többi fejezet a jóváhagyott szerkezet szerint
+- [x] I. kötet: 21 fejezet és két függelék
+- [x] II. kötet: 10 fejezet (MI a modellezésben, EDA, adatelőkészítés, regresszió, PCA/PCR/PLS, osztályozás,
+      klaszterezés, neurális hálók, idősorok, megerősítéses tanulás)
 
 ## Források
 

@@ -1,0 +1,382 @@
+% =====================================================================
+%  II. kötet, 3. fejezet – Hiányzó adatok és adatelőkészítés
+%  Forrás: DataImp_MI_v0 (Kummer A.), EDA_v1
+% =====================================================================
+\chapter[Hiányzó adatok és adatelőkészítés]{Hiányzó adatok és adatelőkészítés}\label{ch:adatelokeszites}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Az ipari adatbázisokban szinte mindig vannak hiányzó értékek: műszerhiba, karbantartás,
+kommunikációs kiesés, ritka laboratóriumi mérés, a méréshatáron kívül eső érték. A legtöbb modellezési módszer teljes
+adatmátrixot igényel, ezért a hiányzó értékeket kezelni kell – és a kezelés módja torzíthatja az eredményt. A fejezet végére
+az olvasó
+\begin{itemize}[nosep]
+  \item meg tudja különböztetni a hiányzás három mechanizmusát (MCAR, MAR, MNAR), és tudja, melyik mikor okoz torzítást;
+  \item ismeri a törlésen alapuló megoldásokat és azok alkalmazhatósági határait;
+  \item tud átlaggal, mediánnal, az utolsó érték továbbvitelével, interpolációval és regresszióval pótolni, és ismeri ezek hatását
+        a szórásra;
+  \item tud z-pontszámmal és min--max skálázással normalizálni, és késleltetett jellemzőket előállítani.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A hiányzás mechanizmusai}\label{sec:ae-mechanizmus}
+% ---------------------------------------------------------------------
+
+Az, hogy egy hiányzó értéket hogyan kezelhetünk, attól függ, \emph{miért} hiányzik. Rubin klasszikus osztályozása szerint:
+
+\paragraph{Teljesen véletlenszerű hiányzás (MCAR, Missing Completely at Random).} Az, hogy egy érték hiányzik, semmilyen
+kapcsolatban nincs sem a (nem ismert) értékével, sem más változók értékeivel. Folyamatbeli példa: a gázkromatográf
+ütemezett kalibrációja vagy egy véletlenszerű kommunikációs kiesés. Az MCAR feltevés viszonylag könnyen ellenőrizhető: ha a
+hiányzásnak bármilyen okát fel tudjuk tárni – józan ésszel, a hiányzó és a meglévő esetek összehasonlításával, regresszióval –
+akár a többi változó, akár a hiányzó változó alapján, akkor az adatok \emph{nem} MCAR típusúak. MCAR esetén a megmaradt adatok
+a teljes adatsor véletlen mintája: a statisztikák torzítatlanok, csak a minta kisebb.
+
+\paragraph{Véletlenszerű hiányzás (MAR, Missing at Random).} A hiányzás valószínűsége nem a hiányzó értéktől, hanem a
+\emph{megfigyelt} változók egy részétől függ. Példa: az analizátor mintavevő vezetéke nagy refluxáramnál eltömődik, ezért
+ilyenkor nincs minőségmérés – a hiányzás a (mért) refluxáramtól függ, nem a butántartalomtól. (Az előadás példájában az
+IQ-pontszám a fiatalabbaknál hiányzik: a hiányzás a megfigyelt életkortól függ, nem attól, hogy alacsony-e az IQ.) A
+megmaradt adatok átlaga ilyenkor torzított lehet, de a torzítás a megfigyelt változók segítségével – pl.\ regressziós
+pótlással – korrigálható.
+
+\paragraph{Nem véletlenszerű hiányzás (MNAR, Missing not at Random).} Az érték a saját (nem ismert) nagysága miatt hiányzik:
+a mérés a műszer méréshatárán kívül esik (a magas koncentrációt az analizátor már nem méri), a laboratórium nem rögzíti a
+specifikáción kívüli eredményt, vagy – a társadalomtudományi példában – a magas jövedelműek nem adják meg a jövedelmüket. Ez a
+legveszélyesebb eset: a megfigyelt adatokból a torzítás nem állapítható meg és nem korrigálható, csak a folyamat ismeretével
+(a méréshatár ismeretében pl.\ cenzúrázott adatként kezelhető).
+
+\begin{pelda}{A hiányzási mechanizmus hatása a butántartalom átlagára}{ae-mechanizmus}
+A debutanizer butántartalmának ($y$) 20\,\%-át háromféleképpen tegyük hiányzóvá: MCAR (egyenletes, determinisztikus
+,,véletlen'' sorozat alapján), MAR (ha a refluxáram, $u_3$ a 80.\ percentilise fölött van) és MNAR (ha maga $y$ a 80.\
+percentilise fölött van). Mennyire torzul a megmaradt adatok átlaga és szórása?
+
+\Modell
+A hiányzási minták: $r_i<0{,}2$ (MCAR, ahol $r_i$ a 7-es alapú van der Corput-sorozat $i$-edik eleme – egyenletesen kitölti a
+$[0,1)$ intervallumot, és a MATLAB- és a Python-változat ugyanazt a mintát kapja); $u_{3,i}>q_{0,8}(u_3)$ (MAR);
+$y_i>q_{0,8}(y)$ (MNAR). A megmaradt adatok átlagát és szórását a teljes adatsoréval vetjük össze.
+
+\Szamitas
+\matlabkod{k2/ch03/vdc.m}
+\matlabresz{k2/ch03/fejezet03_peldak.m}{pelda1}
+\begin{kimenet}
+valódi átlag: 0.2678, szórás: 0.1589
+MCAR   480 hiányzó (20.1 %); a megmaradtak átlaga 0.2671 (-0.3 %), szórása 0.1579
+MAR    479 hiányzó (20.0 %); a megmaradtak átlaga 0.2848 (+6.4 %), szórása 0.1653
+MNAR   479 hiányzó (20.0 %); a megmaradtak átlaga 0.2074 (-22.5 %), szórása 0.0800
+\end{kimenet}
+
+\Eredmeny
+MCAR esetén az átlag és a szórás gyakorlatilag változatlan ($-0{,}3\,\%$). MAR esetén az átlag $+6{,}4\,\%$-kal torzul,
+MNAR esetén $-22{,}5\,\%$-kal, és a szórás a felére csökken.
+
+\Ertelmezes
+MNAR-nál a legnagyobb értékek tűntek el, így a megmaradt adatok egy ,,levágott'' eloszlásból származnak: a butántartalom
+átlagát és változékonyságát egyaránt alulbecsüljük – egy erre épülő soft sensor a kritikus, nagy butántartalmú állapotokat sosem
+látná. MAR-nál a torzítás iránya a refluxáram és a butántartalom kapcsolatától függ ($r=-0{,}248$, \cref{ch:eda}): nagy
+refluxnál kisebb a butántartalom, ezért ezeknek a mintáknak a hiánya felfelé torzít. Mivel $u_3$ ismert, ez a torzítás
+regresszióval korrigálható; az MNAR-é nem.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{A hiányzó adatok kezelése}\label{sec:ae-kezeles}
+% ---------------------------------------------------------------------
+
+\subsection{Törlés}
+
+\begin{itemize}
+  \item \emph{Megfigyelésenkénti törlés} (listwise deletion): ha egy minta bizonyos számú (1, 2, \dots) változója hiányzik, a
+        teljes mintát elhagyjuk. Teljesen elfogadott, ha a minták kis hányada (kb.\ 1\,\% alatt) hiányos, és a hiányzás MCAR.
+        Sok változónál azonban a független hiányzások összeadódnak: ha 8 változó mindegyike 5\,\% valószínűséggel hiányzik,
+        a mintáknak csak $0{,}95^8=66\,\%$-a teljes (\ref{fel:ae-f2}.\ feladat).
+  \item \emph{Elemzésenkénti törlés} (pairwise deletion): minden vizsgálatban az ahhoz rendelkezésre álló összes adatot
+        felhasználjuk (pl.\ a korrelációs mátrix minden elemét a két változó közös mintáiból számítjuk). Így az egyes
+        eredmények különböző mintaszámon alapulnak, ami nehezíti az értelmezést (a korrelációs mátrix akár nem is lesz pozitív
+        szemidefinit).
+  \item \emph{Változó elhagyása}: nem szeretjük, de elfogadott, ha a változó a minták nagy részében (60\,\% fölött) hiányzik –
+        ilyenkor a pótlás több zajt vinne be, mint amennyi információt.
+\end{itemize}
+
+\subsection{Pótlás (imputáció) idősor-jelleg nélkül}
+
+Az \emph{átlaggal, mediánnal vagy módusszal} (kategorikus változónál) való pótlás nagyon bevett, gyors és kézenfekvő, de
+\emph{csökkenti az adatsor varianciáját}, mert a pótolt értékek mind a középpontba kerülnek, és gyengíti a változók közötti
+korrelációkat. Ha $n$ mintából $n_o$ megfigyelt, és a hiányzókat a megfigyeltek átlagával pótoljuk, az eltérés-négyzetösszeg nem
+változik, a nevező viszont nő:
+\begin{equation}
+  s_\text{pótolt}^2=\frac{n_o-1}{n-1}\,s_o^2,
+  \label{eq:ae-atlag-variancia}
+\end{equation}
+MCAR-hiányzásnál tehát a szórás kb.\ $\sqrt{n_o/n}$-szeresére csökken (\ref{fel:ae-f3}.\ feladat).
+
+\subsection{Pótlás idősor-jelleggel}
+
+Folyamatadatoknál a szomszédos minták erősen korrelálnak (\cref{ch:eda}, autokorreláció), ezt a pótlásban kihasználjuk:
+\begin{itemize}
+  \item \emph{Az utolsó megfigyelés továbbvitele} (Last Observation Carried Forward, LOCF) és \emph{a következő megfigyelés
+        visszavitele} (Next Observation Carried Backward, NOCB): egy meglévő érték másolása. Az ipari rendszerekben nagyon gyakori,
+        mert a folyamatirányító rendszerek adattárolói (historian) \emph{adattömörítést} használnak: csak akkor tárolnak új
+        értéket, ha az eltér az előzőtől (holtsáv, ,,swinging door''), a kiolvasáskor pedig lépcsős vagy lineáris
+        interpolációval állítják vissza a jelet.
+  \item \emph{(Lineáris) interpoláció}: a hiány két oldalán lévő értékek között; trend jelenlétében jobb, mint a másolás.
+  \item \emph{Szezonális korrekció és lineáris interpoláció}: periodikus (napi, heti) jelnél a periodikus komponenst
+        eltávolítjuk, a maradékot interpoláljuk, majd a periodikus részt visszaadjuk (9.\ fejezet).
+  \item \emph{Lineáris regresszió}: a teljes változókat független változóként ($\mat X$) kezelve a hiányos változót
+        regressziós modellel becsüljük. Kézenfekvő, de a becsült értékek a regressziós egyenesre esnek, ezért a pótolt adatsor
+        a későbbi modellekben ,,túl jó'' illeszkedést mutathat (a pótolt pontokban nincs zaj); ez sztochasztikus regressziós
+        pótlással (véletlen maradék hozzáadásával) enyhíthető.
+  \item \emph{Többszörös pótlás} (multiple imputation): több, különböző (sztochasztikus) pótlással több teljes adatsort
+        állítunk elő, mindegyiken elvégezzük az elemzést, és az eredményeket kombináljuk; az eredmények szórása a pótlás
+        bizonytalanságát is tartalmazza (Sinharay, Stern és Russell, \emph{Psychological Methods} 6 (2001) 317--329).
+\end{itemize}
+
+\begin{pelda}{Pótlási módszerek összehasonlítása}{ae-potlas}
+Pótoljuk az előző példa MCAR-hiányzásait (480 érték) ötféle módszerrel, és hasonlítsuk össze a pótolt értékek hibáját (RMSE a
+valódi értékekhez képest) és a pótolt adatsor szórását!
+
+\Modell
+Átlag, medián (a megfigyelt értékekből); LOCF (az adatsor eleji hiányt a következő értékkel, NOCB); lineáris interpoláció;
+lineáris regresszió a 7 bemenetből ($\vect b=\mat X_o^+\vect y_o$ a teljes esetekből). Mérőszámok:
+$\mathrm{RMSE}=\sqrt{\frac1{n_h}\sum_{i\in h}(\hat y_i-y_i)^2}$ a hiányzó $h$ halmazon, valamint a pótolt adatsor szórásának és az
+eredeti szórásnak az aránya.
+
+\Szamitas
+\matlabresz{k2/ch03/fejezet03_peldak.m}{pelda2}
+\begin{kimenet}
+módszer          RMSE    szórás  sd-arány
+atlag         0.16319   0.14114     0.888
+median        0.16478   0.14136     0.889
+LOCF          0.01871   0.15887     1.000
+linearis      0.00321   0.15876     0.999
+regresszio    0.14520   0.14459     0.910
+\end{kimenet}
+
+\Eredmeny
+A lineáris interpoláció hibája ($0{,}0032$) a legkisebb, a LOCF-é hatszor nagyobb ($0{,}019$); mindkettő megőrzi a szórást.
+Az átlag, a medián és a regresszió hibája ötvenszer nagyobb ($0{,}145$--$0{,}165$), és a szórást 9--11\,\%-kal csökkentik
+(\cref{fig:ae-potlas}).
+
+\Ertelmezes
+A butántartalom lassan változó, erősen autokorrelált jel (0,996 egy minta késleltetésnél), ezért az elszórt, egy-két mintás
+hiányok a szomszédokból szinte tökéletesen pótolhatók. Az átlag a dinamikát teljesen figyelmen kívül hagyja; a regresszió
+csak kicsit jobb, mert a pillanatnyi bemenetek gyengén korrelálnak a kimenettel (a hatás késleltetve jelentkezik). Az átlaggal
+pótolt adatsor szóráscsökkenése (0,888) pontosan az \eqref{eq:ae-atlag-variancia} szerinti érték. A tanulság: idősornál mindig
+az idősor-jellegű pótlással kezdjünk – de csak rövid hiányokra (\ref{fel:ae-f4}.\ feladat).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch03_potlas.pdf}
+\caption{A butántartalom egy 150 mintás szakasza és a hiányzó értékek pótlása átlaggal, lineáris interpolációval és
+regresszióval (MATLAB). Az interpolált pontok a valódi görbén vannak, az átlag vízszintes vonalat, a regresszió zajos
+becslést ad.}
+\label{fig:ae-potlas}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Skálázás és jellemzők előállítása}\label{sec:ae-skalazas}
+% ---------------------------------------------------------------------
+
+\paragraph{Skálázás.} A változók mértékegysége és nagyságrendje különböző (hőmérséklet \SI{100}{\celsius} körül, nyomás
+\SI{240}{kPa} körül, koncentráció 0,01 körül). A távolságon alapuló módszerek (klaszterezés, $k$ legközelebbi szomszéd, RBF),
+a varianciára épülő módszerek (PCA) és a gradiensalapú tanítás (neurális hálók) a nagy számértékű változókat ,,túlsúlyozzák'',
+ezért skálázunk:
+\begin{equation}
+  z_{ij}=\frac{x_{ij}-\bar x_j}{s_j},\qquad
+  x'_{ij}=\frac{x_{ij}-\min_ix_{ij}}{\max_ix_{ij}-\min_ix_{ij}},
+  \label{eq:ae-skalazas}
+\end{equation}
+ahol $z_{ij}$ a z-pontszám (standardizálás), $x'_{ij}$ a min--max skálázott érték.
+A standardizált változók átlaga 0, szórása 1; a min--max skálázottak a $[0,1]$ intervallumba esnek. A min--max skálázás érzékeny a
+kívülállókra (egyetlen nagy érték az összes többit 0 közelébe nyomja); ilyenkor a robusztus skálázás (medián és IQR) a jobb.
+\textbf{Fontos:} a skálázás paramétereit ($\bar x_j$, $s_j$, min, max) csak a \emph{tanító} adatokból számítjuk, és ugyanezekkel
+skálázzuk a teszt- és az új adatokat – különben a tesztadat információja ,,beszivárog'' a modellbe (data leakage, 4.\ fejezet).
+
+\paragraph{Jellemzők előállítása (feature engineering).} A nyers mérések mellé származtatott változókat képezünk: fizikai
+megfontolásból (inverz hőmérséklet az Arrhenius-összefüggés miatt, nyomáskülönbség, arányok, mérlegből számított áramok),
+statisztikai úton (mozgóátlag, mozgó szórás, deriváltak), és dinamikus rendszereknél \emph{késleltetett} változókat
+($x_j(t-k)$), amelyekkel egy statikus modell is leírja a dinamikát (FIR- és ARX-modellek, 8.\ és 9.\ fejezet). A késleltetést a
+keresztkorreláció maximuma alapján választhatjuk.
+
+\begin{pelda}{Skálázás és késleltetett jellemző a debutanizerben}{ae-skalazas}
+Standardizáljuk és min--max skálázzuk a debutanizer adatmátrixát, majd keressük meg, mekkora késleltetéssel korrelál
+legerősebben a butántartalom a 6.\ tányér hőmérsékletével ($u_5$)!
+
+\Modell
+\eqref{eq:ae-skalazas} oszloponként; a keresztkorreláció $r_k=\mathrm{corr}\bigl(u_5(t-k),\,y(t)\bigr)$, $k=0,2,\dots,20$.
+
+\Szamitas
+\matlabresz{k2/ch03/fejezet03_peldak.m}{pelda3}
+\begin{kimenet}
+z-pontszám: átlagok max |.| = 2.2e-15, szórások: 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00
+min-max: tartomány [0.00, 1.00]
+y(t) és u5(t - k) korrelációja:
+  k =      0      2      4      6      8     10     12     14     16     18     20
+  r = -0.210 -0.287 -0.376 -0.473 -0.566 -0.643 -0.693 -0.715 -0.711 -0.686 -0.642
+\end{kimenet}
+
+\Eredmeny
+A standardizált oszlopok átlaga 0 (a kerekítési hibán belül), szórása 1. A keresztkorreláció abszolút értéke a pillanatnyi
+$0{,}210$-ről $k=14$ mintánál $0{,}715$-re nő, majd lassan csökken.
+
+\Ertelmezes
+A 6.\ tányér hőmérséklete kb.\ 14 mintaidővel előzi meg a fenéktermék butántartalmának változását (a folyadék lefelé áramlik a
+kolonnában, és a gázkromatográfnak is van mérési késleltetése). A negatív előjel fizikailag értelmes: melegebb tányér több
+butánt párologtat el, kevesebb marad a fenéktermékben. A soft sensor bemenetei közé tehát a késleltetett $u_5(t-14)$ (és
+szomszédai) kerülnek – a késleltetett jellemző egyetlen változóval megháromszorozza a pillanatnyi korrelációt.
+\end{pelda}
+
+\paragraph{Az adatelőkészítés sorrendje.} A gyakorlatban: (1) a fizikailag lehetetlen és hibás értékek hiányzóvá tétele,
+(2) a leállási időszakok kizárása, (3) a hiányzás mechanizmusának vizsgálata, (4) pótlás vagy törlés, (5) jellemzők
+előállítása, (6) az adatok felosztása tanító-, validációs és tesztkészletre, (7) a skálázás a tanító adatokból. Az
+előkészítési lépéseket kódban rögzítjük (és nem kézzel, táblázatkezelőben), hogy az új adatokra is ugyanígy alkalmazhatók
+legyenek.
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:ae-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item MCAR: a hiányzás független mindentől – csak a mintaszám csökken. MAR: a megfigyelt változóktól függ – a torzítás
+        korrigálható. MNAR: a hiányzó értéktől függ – a torzítás a megfigyelt adatokból nem korrigálható.
+  \item Törlés: megfigyelésenként (kevés hiány), elemzésenként (eltérő mintaszámok), változónként (60\,\% feletti hiány).
+  \item Az átlaggal pótlás csökkenti a szórást ($\sqrt{(n_o-1)/(n-1)}$ szorzó); idősornál a LOCF/NOCB és az interpoláció
+        rövid hiányokra kiváló, hosszú hiányokra nem; a regressziós pótlás ,,túl jó'' adatokat ad.
+  \item Skálázás (z-pontszám, min--max) a tanító adatok paramétereivel; késleltetett jellemzők a dinamikus hatásokra.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch03} mappában találhatók: \texttt{fejezet03\_peldak.m}, \texttt{vdc.m}. A
+pótláshoz a MATLAB \texttt{fillmissing} függvényét (\texttt{'previous'}, \texttt{'next'}, \texttt{'linear'} módszer) használjuk;
+a \texttt{rmmissing} a hiányos sorokat törli, a \texttt{normalize} skáláz.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/03\_adatelokeszites.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:ae-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{A hiányzási mechanizmus felismerése}{ae-f1}
+Hogyan lehet az adatokból felismerni, hogy a \ref{pel:ae-mechanizmus}.\ példa MAR-hiányzása nem MCAR? Hasonlítsa össze a
+refluxáram ($u_3$) átlagát azokban a mintákban, ahol $y$ hiányzik, és ahol megvan – a MAR és az MCAR mintára is!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ae-f1}]
+\Modell
+Ha a hiányzás MCAR, a többi változó eloszlása a hiányzó és a meglévő esetekben azonos; eltérés esetén a hiányzás a megfigyelt
+változótól függ.
+
+\Szamitas
+\begin{kimenet}
+3.1: u3 átlaga ahol y hiányzik / megvan: MAR 0.8417 / 0.5376, MCAR 0.6005 / 0.5980
+\end{kimenet}
+
+\Eredmeny
+MAR-nál $u_3$ átlaga a hiányzó esetekben $0{,}84$, a meglévőkben $0{,}54$; MCAR-nál $0{,}601$ és $0{,}598$ – gyakorlatilag azonos.
+
+\Ertelmezes
+A nagy különbség egyértelműen mutatja, hogy a hiányzás $u_3$-tól függ, tehát nem MCAR (formálisan kétmintás $t$-próbával vagy
+logisztikus regresszióval – a hiányzás indikátora mint célváltozó – tesztelhető; több változóra Little MCAR-tesztje). Azt
+viszont, hogy a hiányzás MAR vagy MNAR, a megfigyelt adatokból nem lehet eldönteni – ehhez a folyamat (a mérés) ismerete
+kell.
+\end{megoldas}
+
+\begin{feladat}{Megfigyelésenkénti törlés sok változónál}{ae-f2}
+Egy adatsor 8 változójának mindegyikében egymástól függetlenül 5\,\% az MCAR-hiányzás valószínűsége. A minták hányad része
+marad meg megfigyelésenkénti törlés után?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ae-f2}]
+\Modell
+Egy minta akkor teljes, ha mind a 8 változója megvan: $P=(1-0{,}05)^8$.
+
+\Szamitas
+\begin{kimenet}
+3.2: 8 változó, 5 % független hiány: teljes sorok aránya 0.6634
+\end{kimenet}
+
+\Eredmeny
+A mintáknak csak 66\,\%-a marad meg; az adatok egyharmadát eldobnánk.
+
+\Ertelmezes
+A változónkénti kis hiányzási arány sok változónál nagy adatvesztéssé adódik össze (27 változónál már csak 25\,\% maradna).
+A megfigyelésenkénti törlés ezért csak kevés hiányzó értéknél elfogadható; egyébként pótlás kell. Ipari adatoknál a hiányzás
+ráadásul gyakran egyidejű (közös kommunikációs kiesés), ami a helyzetet javítja, de a független hiányzás modellje jó felső becslés.
+\end{megoldas}
+
+\begin{feladat}{Az átlaggal pótlás szóráscsökkentése}{ae-f3}
+Vezesse le, és a \ref{pel:ae-potlas}.\ példa adataival ellenőrizze, mennyire csökkenti a szórást az átlaggal való pótlás!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ae-f3}]
+\Modell
+A megfigyelt $n_o$ értéket kiegészítjük $n-n_o$ darab $\bar y_o$ értékkel. A pótolt értékek eltérése az (új, változatlan)
+átlagtól nulla, így $\sum(y_i-\bar y)^2=(n_o-1)s_o^2$, és $s^2_\text{pótolt}=(n_o-1)s_o^2/(n-1)$, \eqref{eq:ae-atlag-variancia}.
+
+\Szamitas
+$n=2394$, $n_o=1914$, $s_o=0{,}1579$; a szórásarány $\sqrt{1913/2393}\cdot0{,}1579/0{,}1589$:
+\begin{kimenet}
+3.3: átlaggal pótolt szórás / eredeti (elmélet): 0.8880
+\end{kimenet}
+
+\Eredmeny
+Az elméleti arány 0,888, egyezésben a szimuláció eredményével (\ref{pel:ae-potlas}.\ példa: 0,888).
+
+\Ertelmezes
+20\,\% hiánynál a szórás kb.\ 11\,\%-kal csökken. Ez a regressziós és a szórásra épülő módszereket (pl.\ a szabályozási
+kártyák határait) torzítja: az átlaggal pótolt adatokon a folyamat stabilabbnak látszik, mint amilyen.
+\end{megoldas}
+
+\begin{feladat}{Hosszú kiesés pótlása}{ae-f4}
+Az analizátor 50 mintán keresztül (1201--1250.\ minta) nem mér. Hasonlítsa össze a lineáris interpoláció, a LOCF és a
+regresszió hibáját ezen a blokkon!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ae-f4}]
+\Modell
+Hiányzó blokk: $h=\{1201,\dots,1250\}$; a három módszer, mint a \ref{pel:ae-potlas}.\ példában; RMSE a blokkon.
+
+\Szamitas
+\begin{kimenet}
+3.4: 50 mintás blokk: RMSE lineáris 0.0482, LOCF 0.0945, regresszió 0.1331
+\end{kimenet}
+
+\Eredmeny
+Az interpoláció hibája ($0{,}048$) tizenötszöröse az elszórt hiányokénak ($0{,}0032$), a LOCF-é ötszöröse; a regresszió hibája
+($0{,}133$) alig változott.
+
+\Ertelmezes
+Hosszú kiesésnél az idősor-jellegű pótlás elveszíti előnyét: 50 minta alatt a butántartalom autokorrelációja már csak kb.\ 0,1
+(\cref{ch:eda}), a két végpont alig mond valamit a közbülső értékekről. A regresszió hibája nem függ a hiány hosszától, de a
+pillanatnyi bemenetek gyengék. Hosszú kiesés pótlására (és egyáltalán: a minőség folyamatos becslésére) a késleltetett
+bemenetekre épülő dinamikus soft sensor a megoldás (8.\ fejezet).
+\end{megoldas}
+
+\begin{feladat}{Skálázott adatok}{ae-f5}
+Vizsgálja meg a debutanizer változóinak eredeti tartományát! Mit változtat rajtuk a min--max skálázás, és mit jelent ez a
+modellezésre?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ae-f5}]
+\Modell
+Oszloponkénti minimum és maximum.
+
+\Szamitas
+\begin{kimenet}
+3.5: eredeti tartományok:
+     min 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+     max 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00
+\end{kimenet}
+
+\Eredmeny
+Minden változó már a $[0,1]$ intervallumban van, minimuma 0, maximuma 1: az adatsort min--max skálázva publikálták, a
+skálázás tehát nem változtat rajta.
+
+\Ertelmezes
+Az ipari adatsorokat gyakran skálázva (anonimizálva) teszik közzé, hogy a fizikai értékek ne legyenek visszafejthetők. A
+modellezéshez ez elég, de a fizikai értelmezéshez (pl.\ mértékegységek, specifikációs határ, mérlegek ellenőrzése) nem: a
+modell együtthatói és hibái csak skálázott egységekben értelmezhetők. Új adatnál ugyanezt a (nem ismert) skálázást kellene
+alkalmazni – saját üzemi adatnál ezért a skálázás paramétereit mindig a modellel együtt tároljuk.
+\end{megoldas}
