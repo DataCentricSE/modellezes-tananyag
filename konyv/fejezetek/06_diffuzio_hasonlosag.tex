@@ -1,0 +1,562 @@
+% =====================================================================
+%  6. fejezet – Instacionárius diffúzió és reakció; hasonlóság és analógia
+%  Forrás: VEMKFOM458M_5.pdf (Németh S.)
+% =====================================================================
+\chapter[Diffúzió és reakció: közelítések, hasonlóság, analógia]{Instacionárius diffúzió és reakció: közelítő megoldások, hasonlóság, analógia}\label{ch:diffuzio}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Egy elosztott paraméterű modellt – diffúziót és
+másodrendű reakciót egy félvégtelen, álló közegben – négyféleképpen
+oldunk meg: (1) a határesetek analitikus megoldásával, (2) numerikusan,
+véges differenciákkal, (3) közelítő analitikus módszerrel (integrálmódszer
+feltételezett profillal), és (4) a dimenziótlanítással, amely megmutatja,
+mely rendszerek \emph{hasonlóak}, illetve mely jelenségek \emph{analógok}.
+A fejezet végére az olvasó képes lesz
+\begin{itemize}[nosep]
+  \item egy parciális differenciálegyenletes modellt elemi térfogatra felírt mérlegből levezetni;
+  \item explicit és szemiimplicit véges differenciás sémát megvalósítani, a stabilitási feltételt alkalmazni;
+  \item integrálmódszerrel közelítő megoldást származtatni és értékelni;
+  \item hasonlósági feltételeket és dimenziótlan változókat meghatározni, és analógiát felismerni.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A modell felírása}\label{sec:df-modell}
+% ---------------------------------------------------------------------
+
+Egy gázfázisból az A komponens oldódik egy álló folyadékba (vagy diffundál egy
+pórusos szilárd anyagba), és ott a $2\mathrm{A}\to\mathrm{B}$ reakcióban
+elreagál (\cref{fig:df-rendszer}). Ez a \emph{kemiszorpció} egyszerű modellje
+(részletesen a kemiszorpcióról szóló fejezetben). Feltételezzük, hogy
+\begin{itemize}[nosep]
+  \item a fázis \emph{álló} (nincs konvektív áram);
+  \item a rendszer \emph{izoterm};
+  \item az oldat A-ra és B-re \emph{híg} (a diffúzió Fick-törvénnyel írható le, $D$ állandó);
+  \item a közeg a felülethez képest végtelen mély (félvégtelen), és kezdetben nem tartalmaz A-t;
+  \item a felületen az A koncentrációja állandó, $c_\mathrm{A}^0$ (a gázoldali ellenállás elhanyagolható).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \fill[pekek!8] (0,0) rectangle (7,2.2);
+  \draw[thick] (0,0) -- (0,2.2);
+  \node[align=center] at (-1.3,1.1) {gáz\\(A)};
+  \node at (6.2,1.9) {folyadék};
+  \fill[pebordo!15] (2.6,0) rectangle (3.7,2.2);
+  \draw[dashed] (2.6,0) -- (2.6,2.2) (3.7,0) -- (3.7,2.2);
+  \node[below] at (2.6,0) {$x$};  \node[below] at (3.75,0) {$x+\Delta x$};
+  \draw[-{Stealth},thick] (1.1,1.1) -- (2.6,1.1) node[midway,above]{$j(x)$};
+  \draw[-{Stealth},thick] (3.7,1.1) -- (5.6,1.1) node[midway,above]{$j(x+\Delta x)$};
+  \node at (3.15,0.45) {$\Delta V$};
+  \node at (3.15,1.75) {\footnotesize $-kc_\mathrm{A}^2$};
+  \draw[-{Stealth}] (0,-0.6) -- (7.2,-0.6) node[right]{$x$};
+  \node[left] at (0,0.3) {$c_\mathrm{A}^0$};
+\end{tikzpicture}
+\caption{Diffúzió és reakció félvégtelen, álló közegben; az elemi térfogat mérlege.}
+\label{fig:df-rendszer}
+\end{figure}
+
+\paragraph{Mérleg az elemi térfogatra.} Az $A\Delta x$ térfogatú elemre
+$\Delta t$ idő alatt (konvektív áram nincs, átadás nincs, mert a fázis homogén):
+\[
+  \underbrace{A\Delta x\bigl[c_\mathrm{A}(x,t+\Delta t)-c_\mathrm{A}(x,t)\bigr]}_{\text{felhalmozódás}}
+  = \underbrace{A\,j(x,t)\Delta t}_{\text{be}} - \underbrace{A\,j(x+\Delta x,t)\Delta t}_{\text{ki}}
+  - \underbrace{A\Delta x\,k\,c_\mathrm{A}^2\,\Delta t}_{\text{reakció}} .
+\]
+$A\Delta x\Delta t$-vel osztva, $\Delta x,\Delta t\to0$ határátmenettel és a Fick-törvénnyel
+($j=-D\,\partial c_\mathrm{A}/\partial x$):
+\begin{equation}\label{eq:df-modell}
+\boxed{\;
+  \frac{\partial c_\mathrm{A}}{\partial t}=D\frac{\partial^2c_\mathrm{A}}{\partial x^2}-k\,c_\mathrm{A}^2,
+  \qquad
+  \begin{aligned}
+  &c_\mathrm{A}(x,0)=0,\\
+  &c_\mathrm{A}(0,t)=c_\mathrm{A}^0,\quad \frac{\partial c_\mathrm{A}}{\partial x}\Big|_{x\to\infty}=0 .
+  \end{aligned}\;}
+\end{equation}
+A legfontosabb kimenet a felületen át belépő \emph{áramsűrűség} (az abszorpció sebessége):
+\begin{equation}\label{eq:df-fluxus}
+  j(t)=-D\frac{\partial c_\mathrm{A}}{\partial x}\Big|_{x=0}\quad[\si{kmol/(m^2.s)}].
+\end{equation}
+A nemlineáris reakciótag miatt \eqref{eq:df-modell}-nek nincs zárt alakú megoldása.
+Számpéldáinkban (saját választás) $D=\SI{1.5e-9}{m^2/s}$, $k=\SI{100}{m^3/(kmol.s)}$,
+$c_\mathrm{A}^0=\SI{0.1}{kmol/m^3}$.
+
+% ---------------------------------------------------------------------
+\section{Egyszerűbb határesetek analitikus megoldása}\label{sec:df-hatar}
+% ---------------------------------------------------------------------
+
+\paragraph{Stacionárius állapot.} Hosszú idő után a profil nem változik:
+$D\,c''=k\,c^2$. Szorozzuk meg $c'$-vel és integráljuk ($c,c'\to0$, ha $x\to\infty$):
+$\tfrac{D}{2}(c')^2=\tfrac{k}{3}c^3$, azaz $c'=-\sqrt{2k/(3D)}\,c^{3/2}$. Ezt még
+egyszer integrálva
+\begin{equation}\label{eq:df-stac}
+  c_\mathrm{A}(x)=\frac{c_\mathrm{A}^0}{\bigl(1+x/\ell\bigr)^2},\qquad
+  \ell=\sqrt{\frac{6D}{kc_\mathrm{A}^0}},\qquad
+  j_\mathrm{st}=\sqrt{\tfrac23\,D\,k\,\bigl(c_\mathrm{A}^0\bigr)^3}.
+\end{equation}
+
+\paragraph{Reakció nélküli (fizikai) abszorpció.} $k=0$ esetén a feladat
+a jól ismert hővezetési feladattal azonos, megoldása a komplementer
+hibafüggvénnyel írható fel:
+\begin{equation}\label{eq:df-erfc}
+  c_\mathrm{A}(x,t)=c_\mathrm{A}^0\operatorname{erfc}\frac{x}{2\sqrt{Dt}},\qquad
+  j(t)=c_\mathrm{A}^0\sqrt{\frac{D}{\pi t}} .
+\end{equation}
+A behatolási mélység $\sim\!\sqrt{Dt}$-vel, a fluxus $1/\sqrt t$-vel változik. A
+reakció a kezdeti szakaszon még nem számít (a koncentráció a felület közelében
+kicsi a reakcióhoz képest), hosszú időn a fluxus a stacionárius értékhez tart:
+a valódi megoldás a két határeset között vált át.
+
+\begin{pelda}{A határesetek}{df-hatar}
+Számítsuk ki a stacionárius profil hosszléptékét és fluxusát, valamint a fizikai
+abszorpció fluxusát $t=0{,}1$ és \SI{1}{s}-nál! Mikor egyenlő a két fluxus?
+
+\Modell
+\eqref{eq:df-stac} és \eqref{eq:df-erfc}; a két fluxus akkor egyenlő, ha
+$c_\mathrm{A}^0\sqrt{D/(\pi t)}=j_\mathrm{st}$, azaz $t^*=D(c_\mathrm{A}^0)^2/(\pi j_\mathrm{st}^2)$.
+
+\Szamitas
+\matlabresz{ch06/fejezet06_peldak.m}{pelda1}
+\begin{kimenet}
+l = 3.000e-05 m;  j_st = 1.0000e-05 kmol/(m2 s);  c(l)/c0 = 0.250
+reakció nélkül: j(0,1 s) = 6.9099e-06, j(1 s) = 2.1851e-06 kmol/(m2 s)
+a két fluxus t = 0.0477 s-nál egyenlő
+\end{kimenet}
+
+\Eredmeny
+$\ell=\SI{30}{\micro m}$, $j_\mathrm{st}=\SI{1.0e-5}{kmol/(m^2.s)}$; a fizikai abszorpció
+fluxusa \SI{0.1}{s}-nál $\SI{6.9e-6}{}$, \SI{1}{s}-nál már csak \SI{2.2e-6}{kmol/(m^2.s)};
+a két görbe $t^*\approx\SI{0.048}{s}$-nál metszi egymást.
+
+\Ertelmezes
+A reakció „elfogyasztja” a bediffundált A-t, ezért a profil nem hatol mélyre, és a
+fluxus nem csökken nullára: \SI{1}{s}-nál a kémiai reakció 4,6-szorosára gyorsítja
+az abszorpciót (ez az \emph{erősítési tényező}). $t^*$ jó becslése annak az
+időskálának, amelyen a reakció hatása érvényesülni kezd.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Numerikus megoldás véges differenciákkal}\label{sec:df-numerikus}
+% ---------------------------------------------------------------------
+
+Osszuk fel a $[0,L]$ tartományt $N$ egyenlő, $\Delta x=L/N$ hosszú szakaszra
+($x_i=i\Delta x$), és jelölje $c_i^j$ a koncentrációt az $x_i$ helyen a $t_j=j\Delta t$
+időpontban. A második deriváltat centrális differenciával közelítve a
+\emph{vonalak módszeréhez} (közönséges differenciálegyenlet-rendszer) jutunk:
+\[
+  \ddt{c_i}=D\,\frac{c_{i+1}-2c_i+c_{i-1}}{\Delta x^2}-k\,c_i^2,\qquad i=1,\dots,N,
+\]
+$c_0=c_\mathrm{A}^0$ (peremfeltétel); a távoli határon a $\partial c/\partial x=0$ feltételt
+tükrözéssel ($c_{N+1}=c_{N-1}$) írjuk elő. Az $L$ legyen jóval nagyobb a behatolási
+mélységnél (itt $L=10\ell=\SI{300}{\micro m}$).
+
+\paragraph{Explicit séma.} Az időderiváltat előrelépő differenciával közelítve
+($r=D\Delta t/\Delta x^2$):
+\begin{equation}\label{eq:df-explicit}
+  c_i^{j+1}=c_i^j+r\bigl(c_{i+1}^j-2c_i^j+c_{i-1}^j\bigr)-\Delta t\,k\,\bigl(c_i^j\bigr)^2 .
+\end{equation}
+A séma csak akkor stabil, ha a legnagyobb frekvenciájú hibakomponens erősítési
+tényezője, $1-4r-2kc\Delta t$, nem kisebb $-1$-nél:
+\begin{equation}\label{eq:df-dtkrit}
+  \Delta t\le\Delta t_\mathrm{krit}=\frac{\Delta x^2}{2D+kc_\mathrm{A}^0\Delta x^2}\approx\frac{\Delta x^2}{2D}.
+\end{equation}
+A rács finomításával tehát a lépésköz négyzetesen csökken – ez a merevség jele
+(\cref{sec:red-numerika}).
+
+\paragraph{Szemiimplicit séma.} Ha balról jobbra haladva a már kiszámított $c_{i-1}^{j+1}$
+értéket és a középső pont új értékét használjuk:
+\begin{equation}\label{eq:df-szemiimplicit}
+  c_i^{j+1}=\frac{c_i^j+r\bigl(c_{i+1}^j+c_{i-1}^{j+1}\bigr)-\Delta t\,k\,\bigl(c_i^j\bigr)^2}{1+2r},
+\end{equation}
+a diffúziós rész minden $\Delta t$ mellett stabil, és egyenletrendszert sem kell
+megoldani (Saul'jev-típusú séma). Nagy $\Delta t$ esetén azonban a pontossága romlik.
+A fluxust a felületen másodrendű egyoldali differenciával számítjuk:
+$j\approx-D\,(-3c_0+4c_1-c_2)/(2\Delta x)$.
+
+\begin{pelda}{Explicit és szemiimplicit megoldás}{df-numerikus}
+Oldjuk meg \eqref{eq:df-modell}-t \SI{1}{s}-ig $L=\SI{300}{\micro m}$, $\Delta x=\SI{1}{\micro m}$
+rácson explicit sémával ($\Delta t=0{,}4\,\Delta t_\mathrm{krit}$) és szemiimplicit sémával
+($\Delta t$ 1-, 10- és 50-szeresével)! Mi történik, ha az explicit séma lépésköze
+$\Delta t_\mathrm{krit}$ fölött van? Ellenőrizzük a rácsfüggést $\Delta x=\SI{0.5}{\micro m}$-rel!
+
+\Modell
+\eqref{eq:df-explicit}--\eqref{eq:df-szemiimplicit}, a fenti peremfeltételekkel;
+$\Delta t_\mathrm{krit}$ a \eqref{eq:df-dtkrit} képletből.
+
+\Szamitas
+\matlabkod{ch06/diffreak_explicit.m}
+\matlabkod{ch06/diffreak_szemiimplicit.m}
+\matlabresz{ch06/fejezet06_peldak.m}{pelda2}
+\begin{kimenet}
+dx = 1.0e-06 m, dt_krit = 3.3223e-04 s;  explicit (dt = 0,4 dt_krit): j(1 s) = 9.9652e-06
+szemiimplicit, dt =  1 x 0,4 dt_krit: j(1 s) = 9.9721e-06  (eltérés  0.07 %)
+szemiimplicit, dt = 10 x 0,4 dt_krit: j(1 s) = 1.0108e-05  (eltérés  1.44 %)
+szemiimplicit, dt = 50 x 0,4 dt_krit: j(1 s) = 1.1394e-05  (eltérés 14.34 %)
+explicit, dt = 1,05 dt_krit: max |j| a 0,2 s alatt = Inf  -> instabil
+explicit, dx = 5.0e-07 m: j(1 s) = 9.9993e-06 kmol/(m2 s)
+\end{kimenet}
+
+\Eredmeny
+Az explicit séma \SI{0.33}{ms}-os kritikus lépésköz alatt stabil, fölötte
+a megoldás néhány száz lépés alatt túlcsordul. A szemiimplicit séma tízszeres
+lépésközzel \SI{1.4}{\percent}, ötvenszeressel \SI{14}{\percent} hibát ad. A rács
+felezése a \SI{1}{s}-os fluxust $\SI{9.965e-6}{}$-ról $\SI{9.999e-6}{kmol/(m^2.s)}$-ra
+változtatja, ami a stacionárius $\SI{1.0e-5}{}$ értékkel egyezik (\cref{fig:df-numerikus}).
+
+\Ertelmezes
+\SI{1}{s} után a megoldás gyakorlatilag stacionárius. A $\Delta x=\SI{1}{\micro m}$-es
+rács \SI{0.35}{\percent}-os hibája a felület közelében erősen görbült profilból adódik:
+a hossz\-lépték ($\ell=\SI{30}{\micro m}$) mindössze 30 rácsköz. A szemiimplicit séma
+\emph{stabil}, de nem feltétlenül \emph{pontos}: a stabilitás csak azt garantálja,
+hogy a hiba nem nő korlátlanul. A továbbiakban a $\Delta x=\SI{0.5}{\micro m}$-es explicit
+megoldást tekintjük referenciának.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch06_numerikus.pdf}
+\caption{A numerikus megoldás ($\Delta x=\SI{0.5}{\micro m}$): koncentrációprofilok
+(balra) és a felületi fluxus a két határesettel (jobbra).}
+\label{fig:df-numerikus}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Közelítő megoldás integrálmódszerrel}\label{sec:df-integral}
+% ---------------------------------------------------------------------
+
+Az integrálmódszer (profilmódszer) lényege: a koncentrációprofil alakját
+egy egyszerű, ismeretlen $a(t)$ paramétert tartalmazó függvénnyel írjuk elő, amely
+kielégíti a peremfeltételeket, és a differenciálegyenletet nem pontonként, hanem
+csak \emph{integrálisan} (a teljes tartományra összegezve) követeljük meg.
+\eqref{eq:df-modell}-t $0$-tól $\infty$-ig integrálva:
+\begin{equation}\label{eq:df-integral}
+  \ddt{}\int_0^\infty c_\mathrm{A}\,\dd x=-D\frac{\partial c_\mathrm{A}}{\partial x}\Big|_{x=0}
+  -k\int_0^\infty c_\mathrm{A}^2\,\dd x ,
+\end{equation}
+vagyis a közegben lévő A mennyiségének változása a belépő fluxus és az összes
+fogyás különbsége. A profilt behelyettesítve $a(t)$-re közönséges differenciálegyenletet kapunk.
+
+\paragraph{I. Parabolikus profil.} $c_\mathrm{A}=c_\mathrm{A}^0\bigl(1-x/a\bigr)^2$, ha $0\le x\le a(t)$, és $0$, ha $x>a(t)$;
+$a$ a behatolási mélység, $a(0)=0$. Az integrálok:
+$\int c=c_\mathrm{A}^0a/3$, $\partial c/\partial x|_0=-2c_\mathrm{A}^0/a$,
+$\int c^2=(c_\mathrm{A}^0)^2a/5$. Ezekkel \eqref{eq:df-integral}-ből
+\[
+  \frac{c_\mathrm{A}^0}{3}\ddt{a}=\frac{2Dc_\mathrm{A}^0}{a}-\frac{k(c_\mathrm{A}^0)^2a}{5}
+  \quad\Longrightarrow\quad
+  \ddt{a^2}=12D-\frac65kc_\mathrm{A}^0\,a^2,
+\]
+ami $a^2$-re lineáris, megoldása
+\begin{equation}\label{eq:df-parabola}
+  a(t)=\sqrt{\frac{10D}{kc_\mathrm{A}^0}\Bigl(1-e^{-\frac65kc_\mathrm{A}^0t}\Bigr)},\qquad
+  j(t)=\frac{2Dc_\mathrm{A}^0}{a(t)} .
+\end{equation}
+
+\paragraph{II. Exponenciális profil.} $c_\mathrm{A}=c_\mathrm{A}^0e^{-b(t)x}$, $b(0)=\infty$. Most
+$\int c=c_\mathrm{A}^0/b$, $\partial c/\partial x|_0=-c_\mathrm{A}^0b$, $\int c^2=(c_\mathrm{A}^0)^2/(2b)$,
+és a $w=1/b^2$ változóra $\dot w=2D-kc_\mathrm{A}^0w$ adódik:
+\begin{equation}\label{eq:df-exp}
+  b(t)=\sqrt{\frac{kc_\mathrm{A}^0}{2D}}\Bigl(1-e^{-kc_\mathrm{A}^0t}\Bigr)^{-1/2},\qquad
+  j(t)=Dc_\mathrm{A}^0\,b(t) .
+\end{equation}
+
+\begin{pelda}{Az integrálmódszer pontossága}{df-integral}
+Hasonlítsuk össze a két közelítő megoldás fluxusát a numerikus referenciával
+$t=0{,}02$; $0{,}1$ és \SI{1}{s}-nál!
+
+\Modell
+\eqref{eq:df-parabola} és \eqref{eq:df-exp}; referencia: a \ref{pel:df-numerikus}.\ példa
+$\Delta x=\SI{0.5}{\micro m}$-es explicit megoldása.
+
+\Szamitas
+\matlabresz{ch06/fejezet06_peldak.m}{pelda3}
+\begin{kimenet}
+t = 0.02 s: num. 1.762e-05;  parab. 1.677e-05 ( -4.8 %);  exp. 2.034e-05 (+15.5 %)
+t = 0.10 s: num. 1.126e-05;  parab. 9.266e-06 (-17.7 %);  exp. 1.089e-05 ( -3.3 %)
+t = 1.00 s: num. 9.999e-06;  parab. 7.746e-06 (-22.5 %);  exp. 8.660e-06 (-13.4 %)
+\end{kimenet}
+
+\Eredmeny
+Rövid időn a parabolikus profil pontosabb (\SI{-5}{\percent}), hosszú időn az
+exponenciális (\SI{-13}{\percent}, szemben a parabolikus \SI{-22}{\percent}-ával), lásd
+\cref{fig:df-integral}.
+
+\Ertelmezes
+A közelítés jósága azon múlik, mennyire hasonlít a feltételezett profil a valódira.
+Rövid időn a valódi profil az erfc-függvény, amelyet a véges hosszú parabola jól
+közelít (rövid idejű határesetben $j_\mathrm{par}=c_\mathrm{A}^0\sqrt{D/(3t)}$, ami
+$\sqrt{\pi/3}$-szorosa, azaz csak \SI{2}{\percent}-kal nagyobb a pontosnál), míg az
+exponenciális profil fluxusa $\sqrt{\pi/2}$-szeres, \SI{25}{\percent}-kal nagyobb.
+Hosszú időn a valódi profil, $(1+x/\ell)^{-2}$, lassan lecsengő: ezt az exponenciális
+jobban utánozza, mint a véges hosszon nullára csökkenő parabola. Az integrálmódszer
+előnye, hogy zárt alakú, paraméteres képletet ad – a pontos értékekhez azonban a
+numerikus megoldás szükséges.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch06_integral.pdf}
+\caption{Az integrálmódszer két profilfüggvénnyel: a fluxus (balra) és a profilok
+$t=0{,}01$; $0{,}1$ és \SI{1}{s}-nál (jobbra) a numerikus megoldással összevetve.}
+\label{fig:df-integral}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Hasonló jelenségek}\label{sec:df-hasonlosag}
+% ---------------------------------------------------------------------
+
+Két rendszer \emph{hasonló}, ha ugyanaz a modell írja le őket, és megoldásaik
+egymásba skálázhatók. Legyen egy második rendszer változóit és paramétereit
+állandó szorzókkal kifejezve
+\[
+  \tilde c=K_c\,c,\quad \tilde t=K_t\,t,\quad \tilde x=K_x\,x,\quad \tilde D=K_DD,\quad \tilde k=K_kk .
+\]
+A második rendszer egyenletébe ($\partial\tilde c/\partial\tilde t=\tilde D\,\partial^2\tilde c/\partial\tilde x^2-\tilde k\tilde c^2$) helyettesítve és
+$K_kK_c^2$-tel osztva
+\[
+  \frac{1}{K_tK_kK_c}\,\frac{\partial c}{\partial t}
+  =\frac{K_D}{K_x^2K_kK_c}\,D\frac{\partial^2c}{\partial x^2}-k\,c^2 ,
+\]
+ami akkor azonos az első rendszer egyenletével, ha
+\begin{equation}\label{eq:df-hasonlo}
+  K_tK_kK_c=1\quad\text{és}\quad\frac{K_D}{K_x^2K_kK_c}=1,
+  \qquad\text{azaz}\qquad
+  kc\,t=\tilde k\tilde c\,\tilde t,\qquad
+  \frac{x}{\sqrt{D/(kc)}}=\frac{\tilde x}{\sqrt{\tilde D/(\tilde k\tilde c)}} .
+\end{equation}
+Ezek a mennyiségek tehát a hasonlóság kritériumai; belőlük a \emph{dimenziótlan változók}:
+\begin{equation}\label{eq:df-dimtlan}
+  \tau=kc_\mathrm{A}^0\,t,\qquad z=\frac{x}{L_\mathrm{c}},\quad L_\mathrm{c}=\sqrt{\frac{D}{kc_\mathrm{A}^0}},\qquad
+  \theta=\frac{c_\mathrm{A}}{c_\mathrm{A}^0}:\qquad
+  \frac{\partial\theta}{\partial\tau}=\frac{\partial^2\theta}{\partial z^2}-\theta^2,
+\end{equation}
+$\theta(z,0)=0$, $\theta(0,\tau)=1$, $\partial\theta/\partial z\to0$, ha $z\to\infty$. A dimenziótlan
+feladatban \emph{nincs paraméter}: egyetlen megoldása minden ($D$, $k$, $c_\mathrm{A}^0$)
+esetet leír. A fluxus természetes egysége $j_\mathrm{c}=Dc_\mathrm{A}^0/L_\mathrm{c}=\sqrt{Dk(c_\mathrm{A}^0)^3}$,
+így például $j_\mathrm{st}/j_\mathrm{c}=\sqrt{2/3}=0{,}8165$.
+
+\begin{pelda}{Két hasonló rendszer}{df-hasonlo}
+Mutassuk meg, hogy az eddigi rendszer és egy második rendszer ($D=\SI{6e-9}{m^2/s}$,
+$k=\SI{50}{m^3/(kmol.s)}$, $c_\mathrm{A}^0=\SI{0.4}{kmol/m^3}$) dimenziótlan megoldása azonos!
+
+\Modell
+Mindkét rendszert a saját $L_\mathrm{c}$, $t_\mathrm{c}=1/(kc_\mathrm{A}^0)$ és $j_\mathrm{c}$ egységében
+oldjuk meg ($L=30L_\mathrm{c}$, 300 rácsköz), és összevetjük $j(t_\mathrm{c})/j_\mathrm{c}$,
+$j(3t_\mathrm{c})/j_\mathrm{c}$ és $\theta(z=1,\tau=3)$ értékét.
+
+\Szamitas
+\matlabresz{ch06/fejezet06_peldak.m}{pelda4}
+\begin{kimenet}
+L_c = 1.225e-05 m, t_c = 0.100 s:
+   j(t_c)/j_c = 0.9144, j(3 t_c)/j_c = 0.8267, theta(z = 1, tau = 3) = 0.4867
+L_c = 1.732e-05 m, t_c = 0.050 s:
+   j(t_c)/j_c = 0.9144, j(3 t_c)/j_c = 0.8267, theta(z = 1, tau = 3) = 0.4867
+\end{kimenet}
+
+\Eredmeny
+A két rendszer időléptéke kétszeres, hosszléptéke $\sqrt2$-szeres arányban különbözik, a
+dimenziótlan eredmények mégis minden jegyükben egyeznek (\cref{fig:df-hasonlosag}).
+
+\Ertelmezes
+Az egyezés itt a numerikus megoldásban is pontos, mert a két dimenziótlan diszkrét feladat
+is azonos. A hasonlóság gyakorlati haszna: elég \emph{egyszer} megoldani a feladatot,
+az eredmény táblázatba vagy diagramba foglalható, és bármely anyagrendszerre átszámítható.
+Kísérleti oldalról pedig a kis modellen végzett mérés akkor vihető át a nagy
+berendezésre, ha a hasonlósági kritériumok megegyeznek.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch06_hasonlosag.pdf}
+\caption{A két hasonló rendszer dimenziótlan profiljai $\tau=0{,}3$ és $\tau=3$ esetén.}
+\label{fig:df-hasonlosag}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Analóg jelenségek}\label{sec:df-analogia}
+% ---------------------------------------------------------------------
+
+Két jelenség \emph{analóg}, ha fizikai tartalmuk eltér, de modelljük matematikailag
+azonos alakú. A reakció nélküli diffúzió és a hővezetés egy félvégtelen testben:
+\[
+  \frac{\partial c_\mathrm{A}}{\partial t}=D\frac{\partial^2c_\mathrm{A}}{\partial x^2}
+  \qquad\Longleftrightarrow\qquad
+  \frac{\partial T}{\partial t_T}=a\frac{\partial^2T}{\partial x_T^2},\quad a=\frac{\lambda}{\rho c_p},
+\]
+$c_\mathrm{A}(x,0)=0\leftrightarrow T(x_T,0)=T^*$, $c_\mathrm{A}(0,t)=c_\mathrm{A}^0\leftrightarrow T(0,t_T)=T^0$.
+A $c_\mathrm{A}=K_T(T-T^*)$, $t=K_tt_T$, $x=K_xx_T$ helyettesítéssel a két egyenlet azonos, ha
+$K_DK_t/K_x^2=1$, ahol $K_D=D/a$. Ha például ugyanazt az időt nézzük ($K_t=1$),
+akkor $x_T=x\sqrt{a/D}$: a hőmérsékletmező a koncentrációmező $\sqrt{a/D}$-szeresre
+nyújtott mása. Folyadékokban $a/D$ (a Lewis-szám) $\sim\!10^2$, ezért a hő kb.\ tízszer
+mélyebbre hatol, mint az anyag. A megoldás:
+\begin{equation}\label{eq:df-hovezetes}
+  \frac{T-T^*}{T^0-T^*}=\operatorname{erfc}\frac{x_T}{2\sqrt{a\,t_T}},\qquad
+  q(t_T)=\lambda\,\frac{T^0-T^*}{\sqrt{\pi a\,t_T}} .
+\end{equation}
+Az analógia teszi lehetővé, hogy a hő-, anyag- és impulzustranszport összefüggéseit
+(pl.\ a Chilton–Colburn-analógiát) egymásba átvigyük, és hogy egy nehezen mérhető
+jelenséget (anyagátadás) egy könnyebben mérhetővel (hőátadás) vizsgáljunk.
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:df-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Az elemi térfogatra felírt mérlegből az álló közegbeli diffúzió–reakció
+        parciális differenciálegyenlete adódik; a kimenet a felületi fluxus.
+  \item A határesetek (stacionárius, reakciómentes) analitikusan megoldhatók, és
+        keretet adnak a teljes megoldásnak.
+  \item Az explicit véges differenciás séma csak $\Delta t\lesssim\Delta x^2/(2D)$ mellett
+        stabil; a szemiimplicit séma stabil, de nagy lépésközön pontatlan.
+  \item Az integrálmódszer feltételezett profillal zárt alakú közelítést ad; pontossága a
+        profilfüggvény megválasztásán múlik.
+  \item A dimenziótlanítás megmutatja a hasonlósági kritériumokat ($kc^0t$, $x/\sqrt{D/(kc^0)}$);
+        a dimenziótlan feladat paramétermentes.
+  \item Az azonos alakú modellek (diffúzió–hővezetés) analóg jelenségeket írnak le.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch06} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet06\_peldak.m} -- a 6.1--6.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet06\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{diffreak\_explicit.m}, \texttt{diffreak\_szemiimplicit.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/06\_diffuzio\_hasonlosag.ipynb}
+és \texttt{python/06\_diffuzio\_hasonlosag\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:df-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{A reakciózóna vastagsága}{df-f1}
+Milyen mélységben csökken a stacionárius koncentráció a felületi érték tizedére?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:df-f1}]
+\Modell
+\eqref{eq:df-stac}: $c_\mathrm{A}(x_{10})/c_\mathrm{A}^0=(1+x_{10}/\ell)^{-2}=0{,}1$, $\ell=\SI{30}{\micro m}$.
+
+\Szamitas
+$1+x_{10}/\ell=\sqrt{10}$, $x_{10}=\ell(\sqrt{10}-1)=\SI{3e-5}{}\cdot2{,}1623=\SI{6.487e-5}{m}$.
+
+\Eredmeny
+$x_{10}\approx\SI{65}{\micro m}$.
+
+\Ertelmezes
+A reakció egy kb.\ \SI{65}{\micro m} vastag rétegben zajlik le. Ha a folyadékfilm ennél
+jóval vastagabb, a félvégtelen közeg feltételezése indokolt, és a folyadék tömbje
+A-mentes marad (gyors reakció). Mivel a profil csak
+hatványfüggvény szerint cseng le, a $c^0/100$ szintet csak $9\ell=\SI{270}{\micro m}$-nél éri el –
+ezért kellett a numerikus tartományt $10\ell$ hosszúra választani.
+\end{megoldas}
+
+\begin{feladat}{Mikor stacionárius a rendszer?}{df-f2}
+Becsülje meg az integrálmódszerrel (parabolikus profil), mennyi idő alatt éri el
+$a^2$ a végértékének \SI{95}{\percent}-át, és vesse össze azzal az idővel, amikor a numerikus
+fluxus $j_\mathrm{st}$-től \SI{1}{\percent}-on belülre kerül!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:df-f2}]
+\Modell
+\eqref{eq:df-parabola}: $a^2/a^2_\infty=1-e^{-\frac65kc^0t}=0{,}95$; numerikusan az első olyan
+$t$, amelytől $|j/j_\mathrm{st}-1|<0{,}01$ ($\Delta x=\SI{0.5}{\micro m}$-es referencia).
+
+\Szamitas
+$t_{95}=\dfrac{5}{6kc^0}\ln20=\dfrac{5}{6\cdot10}\cdot2{,}996=\SI{0.2496}{s}$; a szkript szerint a numerikus
+fluxus $t=\SI{0.389}{s}$-nál kerül \SI{1}{\percent}-on belülre.
+
+\Eredmeny
+Integrálmódszer: \SI{0.25}{s}; numerikus megoldás: \SI{0.39}{s}.
+
+\Ertelmezes
+Mindkét érték néhány $t_\mathrm{c}=1/(kc^0)=\SI{0.1}{s}$, ami az átmenet természetes időléptéke.
+A két becslés más kritériumon alapul, és az integrálmódszer a stacionárius fluxust is
+\SI{22}{\percent}-kal alábecsüli, ezért csak nagyságrendi egyezést várhatunk.
+\end{megoldas}
+
+\begin{feladat}{Az explicit séma stabilitási határa}{df-f3}
+Számítsa ki a \eqref{eq:df-dtkrit} kritikus lépésközt $\Delta x=\SI{1}{\micro m}$ esetén
+reakcióval és anélkül, és ellenőrizze numerikusan a $0{,}99\Delta t_\mathrm{krit}$ és
+$1{,}01\Delta t_\mathrm{krit}$ lépésközzel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:df-f3}]
+\Modell
+A \eqref{eq:df-explicit} séma lineáris része egy $e^{i\kappa x}$ hibakomponenst
+$G=1-4r\sin^2(\kappa\Delta x/2)-2kc\Delta t$ tényezővel szoroz; a legrosszabb eset
+$\sin^2=1$, $c=c^0$. Stabilitás: $G\ge-1$.
+
+\Szamitas
+$\Delta t_\mathrm{krit}=\dfrac{10^{-12}}{2\cdot1{,}5\cdot10^{-9}+10\cdot10^{-12}}=\SI{3.3223e-4}{s}$;
+reakció nélkül $\Delta x^2/(2D)=\SI{3.3333e-4}{s}$.
+A szkript kimenete: $0{,}99\Delta t_\mathrm{krit}$-nál $j(\SI{1}{s})=\SI{9.965e-6}{kmol/(m^2.s)}$,
+$1{,}01\Delta t_\mathrm{krit}$-nál a megoldás túlcsordul (\texttt{NaN}).
+
+\Eredmeny
+$\Delta t_\mathrm{krit}=\SI{0.332}{ms}$; a reakció csak \SI{0.3}{\percent}-kal szigorítja.
+
+\Ertelmezes
+Az elméleti határ éles: \SI{1}{\percent}-kal fölötte a legkisebb hullámhosszú hiba
+lépésenként kb.\ $1{,}02$-szeresére nő, és 3000 lépés alatt minden számot elnyel.
+A határ $\Delta x^2$-tel arányos: fele akkora rácsközhöz negyed akkora lépésköz, azaz
+nyolcszor annyi számítás kell. Ezért finom rácson implicit módszert (pl. MATLAB
+\texttt{ode15s} a vonalak módszerével) érdemes használni.
+\end{megoldas}
+
+\begin{feladat}{Hasonlósági átszámítás}{df-f4}
+Hogyan változik az időlépték, a hosszlépték és a stacionárius fluxus, ha a felületi
+koncentrációt megkétszerezzük?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:df-f4}]
+\Modell
+$t_\mathrm{c}=1/(kc^0)$, $L_\mathrm{c}=\sqrt{D/(kc^0)}$, $j_\mathrm{st}=\sqrt{2/3}\,\sqrt{Dk(c^0)^3}$.
+
+\Szamitas
+$t_\mathrm{c}\propto(c^0)^{-1}$: $0{,}5$-szörös; $L_\mathrm{c}\propto(c^0)^{-1/2}$: $0{,}7071$-szeres;
+$j_\mathrm{st}\propto(c^0)^{3/2}$: $2{,}828$-szoros.
+
+\Eredmeny
+Kétszeres felületi koncentrációnál a folyamat kétszer gyorsabban áll be, a reakciózóna
+\SI{29}{\percent}-kal vékonyabb, az abszorpció sebessége 2,83-szoros.
+
+\Ertelmezes
+A másodrendű reakció miatt a fluxus nem lineárisan, hanem $c^{3/2}$-nel nő: a
+gázoldali parciális nyomás növelése (amely $c^0$-t a Henry-törvény szerint emeli)
+túlarányosan gyorsítja a kemiszorpciót. A dimenziótlan megoldást nem kell újraszámolni,
+csak a skálákat.
+\end{megoldas}
+
+\begin{feladat}{Hővezetési analógia}{df-f5}
+Egy nagy, \SI{20}{\celsius}-os víztömeg felületét hirtelen \SI{80}{\celsius}-ra
+melegítjük ($a=\SI{1.4e-7}{m^2/s}$, $\lambda=\SI{0.6}{W/(m.K)}$; a konvekciót elhanyagoljuk).
+Mekkora a hőmérséklet \SI{1}{mm} mélyen \SI{10}{s} múlva, és mekkora ekkor a felületi
+hőáram? Hányszor mélyebbre hatol a hő, mint az A komponens azonos idő alatt?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:df-f5}]
+\Modell
+\eqref{eq:df-hovezetes} $T^*=\SI{20}{\celsius}$, $T^0=\SI{80}{\celsius}$, $x_T=\SI{1e-3}{m}$, $t=\SI{10}{s}$;
+a behatolási mélységek aránya $\sqrt{a/D}$.
+
+\Szamitas
+$x_T/(2\sqrt{at})=10^{-3}/(2\sqrt{1{,}4\cdot10^{-6}})=0{,}4226$, $\operatorname{erfc}(0{,}4226)=0{,}5501$;
+$T=20+60\cdot0{,}5501=\SI{53.01}{\celsius}$. $q=0{,}6\cdot60/\sqrt{\pi\cdot1{,}4\cdot10^{-6}}=\SI{17166}{W/m^2}$.
+$\sqrt{a/D}=\sqrt{1{,}4\cdot10^{-7}/1{,}5\cdot10^{-9}}=9{,}66$.
+
+\Eredmeny
+$T(\SI{1}{mm},\SI{10}{s})\approx\SI{53}{\celsius}$; $q\approx\SI{17.2}{kW/m^2}$; a hő kb.\ tízszer mélyebbre hatol.
+
+\Ertelmezes
+Ugyanaz az erfc-megoldás írja le mindkét jelenséget, csak a skálák mások. A
+hőmérsékletmező a koncentrációmezőnél sokkal gyorsabban terjed ($a/D\approx93$), ezért
+abszorpció közben a reakcióhő a vékony reakciózónából gyorsan elvezetődik – ez
+indokolja az izoterm feltételezést.
+\end{megoldas}
