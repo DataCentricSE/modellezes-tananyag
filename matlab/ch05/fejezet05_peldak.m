@@ -45,7 +45,7 @@ subplot(2,1,1); plot(repmat(alfa, Nrajz, 1), nb, 'k.', 'MarkerSize', 1); grid on
 ylabel('n_k'); xlim([2.5 4])
 subplot(2,1,2); plot(alfa, lyap, 'b', [2.5 4], [0 0], 'k--'); grid on
 xlabel('\alpha'); ylabel('\Lambda'); xlim([2.5 4]); ylim([-1.5 1])
-abra_mentes(f2, 'ch05_bifurkacio', [16 11]);
+abra_mentes(f2, 'ch05_bifurkacio', [16 11], 'image');
 
 %% 5.3. példa – a Lorenz-modell stacionárius állapotai és stabilitásuk
 % <<pelda3>>
@@ -95,7 +95,7 @@ subplot(1,2,1); plot3(X{5}(:,1), X{5}(:,2), X{5}(:,3), 'LineWidth', 0.6); grid o
 xlabel('x_1'); ylabel('x_2'); zlabel('x_3'); view(35, 20)
 subplot(1,2,2); semilogy(t1, d, 'LineWidth', 1); grid on
 xlabel('t'); ylabel('|x_a - x_b|'); ylim([1e-10 1e2])
-abra_mentes(f4, 'ch05_lorenz28', [16 7]);
+abra_mentes(f4, 'ch05_lorenz28', [16 7], 'image');
 
 %% A feladatok ellenőrző számításai
 fprintf('\n--- Feladatok ---\n');
