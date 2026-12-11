@@ -1,6 +1,10 @@
 # Leltár és fejezetszerkezet-javaslat
 
-*Állapot: javaslat, jóváhagyásra vár (2026-12-11).*
+*Állapot: jóváhagyva (2026-12-11).* Döntések:
+- két kötet;
+- a könyvben a MATLAB-kódok és -eredmények az elsődlegesek, a Python-változat csak a GitHub-repóban érhető el (a könyv hivatkozik rá);
+- az Aspen Plus gyakorlatok a fő fejezetekbe kerülnek (nem függelékbe); amíg nincs futtatott Aspen-modell, az eredmények helyén jelölt helyőrző áll;
+- a II. kötet példái vegyipari, folyamatmérnöki adatsorokra épülnek.
 
 ## 1. Leltár – meglévő anyagok (Moodle, 2025/26/2)
 
@@ -31,7 +35,7 @@
 
 **Hiányok / megjegyzések**
 - A diák nagy része képletet képként vagy hiányosan tartalmaz; a könyvben a levezetéseket teljes egészében ki kell írni.
-- Az Aspen-gyakorlatokhoz nincs nyílt forráskódú megfelelő: Pythonban és MATLAB-ban saját, egyszerűsített modellt írunk (PMMA momentummodell, metanol-szintézis LHHW-kinetikával csőreaktorban). Ezt a könyvben jelöljük.
+- Az Aspen-gyakorlatok (PMMA-polimerizáció, metanol-szintézis LHHW-kinetikával) a 20. és 21. fejezetben, a fő szövegben szerepelnek: a modell felépítésének lépései, beállítások, a kérdések. Az Aspen-eredmények helyén addig jelölt helyőrző áll, amíg a `.bkp` fájlokat le nem futtatjuk. Mellettük ugyanarra a rendszerre egyszerűsített MATLAB-modell is készül, amely az elvi viselkedést mutatja.
 - Az `Adatok.zip` hallgatói névre szóló mérési fájlokat tartalmaz; a könyvben szintetikus, ugyanilyen szerkezetű adatsort használunk.
 
 ## 2. Javasolt szerkezet – két kötet
@@ -69,25 +73,37 @@ Ezért két kötetet javaslok.
 17. Szilárd–folyadék rendszerek: oldás és reakció (Előadás 13)
 18. Gáz–szilárd reaktorok (Előadás 14)
 19. Háromfázisú reaktorok (Előadás 16)
-20. Polimerizációs reaktor, momentumok módszere (Előadás 15 + polimerizációs gyakorlat)
-21. Katalitikus csőreaktor, LHHW-kinetika, érzékenységvizsgálat (katalitikus gyakorlat)
+20. Polimerizációs reaktor, momentumok módszere (Előadás 15 + polimerizációs gyakorlat; *Aspen Polymers: PMMA-reaktor felépítése és vizsgálata*)
+21. Katalitikus csőreaktor, LHHW-kinetika, érzékenységvizsgálat (katalitikus gyakorlat; *Aspen Plus: metanol-szintézis RPlug-reaktorral*)
 
-**Függelékek:** A) a priori → a posteriori modell projekt; B) Aspen Plus útmutató-összefoglaló; C) numerikus módszerek összefoglalója.
+**Függelékek:** A) a priori → a posteriori modell projekt; B) numerikus módszerek összefoglalója (MATLAB-megoldók).
 
 ### II. kötet – Adatvezérelt modellezés és mesterséges intelligencia
 
-1. MI a modellezésben, surrogate modellek, kísérlettervezés
-2. Feltáró adatelemzés (EDA)
-3. Hiányzó adatok, adatelőkészítés
-4. Regresszió: lineáris, ridge/lasso, kNN, CART; gradiens módszer
-5. Dimenziócsökkentés: PCA, PCR, PLS
-6. Osztályozás: logisztikus regresszió, SVM, kNN, döntési fa
-7. Klaszterezés: k-means, hierarchikus, DBSCAN
-8. Neurális hálók
-9. Idősorok: ETS, ARIMA
-10. Megerősítéses tanulás
+Minden fejezet vegyipari, folyamatmérnöki adatsorra épül. Javasolt adatsorok (nyilvánosak, a forrást a könyvben hivatkozzuk):
 
-Projekt: CCPP regressziós beadandó.
+| Adatsor | Folyamat | Méret, jelleg | Forrás |
+|---|---|---|---|
+| Debutanizer-kolonna | finomítói desztilláció, butántartalom becslése (soft sensor) | 2394 minta, 7 bemenet | Fortuna et al.: *Soft Sensors for Monitoring and Control of Industrial Processes* (Springer, 2007); a tárgyban már használt `debutanizer_data.txt` |
+| Kénvisszanyerő egység (SRU) | savas gáz kezelése, H₂S és SO₂ becslése | 5 bemenet, 2 kimenet | Fortuna et al. (2007) |
+| Desztillációs torony | a tárgyban már használt `distillation-tower.csv` | – | MI-blokk anyaga |
+| Tennessee Eastman Process (TEP) | vegyipari üzem (reaktor, kondenzátor, sztripper), 20 hibatípus | 52 változó, szimulált, 500 futás hibatípusonként | Rieth et al. (2017), Harvard Dataverse, doi:10.7910/DVN/6C3JR1 (public domain) |
+| IndPenSim | 100 m³-es penicillin-fermentáció, 100 sarzs, Raman-spektrumok | idősor, sarzsok | Goldrick et al. (2019), Mendeley Data, doi:10.17632/pdnjz7zz5x.2 |
+| 3W | tengeri olajkutak nemkívánatos eseményei | többváltozós idősor, címkézett | Vargas et al. (2019), Petrobras, UCI #540 |
+| Saját szimuláció | az I. kötet MATLAB-modelljei (CSTR, bioreaktor, csőreaktor) | tetszőleges | – |
+
+1. MI a modellezésben, surrogate modellek, kísérlettervezés – *az I. kötet reaktormodelljeiből generált adatok, surrogate modell*
+2. Feltáró adatelemzés (EDA) – *desztillációs torony, debutanizer*
+3. Hiányzó adatok, adatelőkészítés – *IndPenSim (ritka offline mérések), TEP mesterségesen hiányossá tett változókkal*
+4. Regresszió: lineáris, ridge/lasso, kNN, CART; gradiens módszer – *debutanizer és SRU soft sensor*
+5. Dimenziócsökkentés: PCA, PCR, PLS – *TEP folyamatfelügyelet (T², SPE), debutanizer PLS*
+6. Osztályozás: logisztikus regresszió, SVM, kNN, döntési fa – *TEP hibadiagnosztika, 3W*
+7. Klaszterezés: k-means, hierarchikus, DBSCAN – *üzemállapotok azonosítása (TEP), sarzsok csoportosítása (IndPenSim)*
+8. Neurális hálók – *dinamikus soft sensor (debutanizer), Raman-alapú koncentrációbecslés (IndPenSim)*
+9. Idősorok: ETS, ARIMA – *IndPenSim, 3W*
+10. Megerősítéses tanulás – *CSTR hőmérséklet-szabályozása szimulált környezetben (I. kötet modellje)*
+
+Projekt: a CCPP (erőművi) regressziós beadandó helyett SRU soft sensor fejlesztése.
 
 ## 3. Heti beosztás (14 hét, javaslat)
 
