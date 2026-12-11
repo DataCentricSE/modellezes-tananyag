@@ -1,0 +1,134 @@
+% =====================================================================
+%  B függelék – Numerikus módszerek összefoglalója
+% =====================================================================
+\chapter{Numerikus módszerek összefoglalója}\label{app:numerikus}
+
+\begin{megjegyzes}
+\textbf{A függelék célja.} A könyv modelljei néhány numerikus feladattípusra vezetnek vissza: közönséges
+differenciálegyenlet-rendszerek kezdetiérték-feladatára, nemlineáris egyenletek gyökkeresésére, szélsőérték-keresésre,
+numerikus integrálásra és parciális differenciálegyenletek térbeli diszkretizálására. A függelék összefoglalja a
+használt MATLAB-függvényeket, Python-megfelelőiket, a megoldóválasztás szempontjait, és azokat a gyakorlati
+tapasztalatokat, amelyek a könyv kódjainak MATLAB-, Octave- és Python-változata közötti eltérésekből adódtak.
+\end{megjegyzes}
+
+\section{Feladattípusok és megoldók}\label{sec:fB-megoldok}
+
+\begin{table}[htbp]
+\centering
+\caption{A könyvben használt numerikus eszközök.}
+\label{tab:fB-megoldok}
+\small
+\begin{tabular}{p{0.27\textwidth}p{0.21\textwidth}p{0.22\textwidth}p{0.18\textwidth}}
+\toprule
+Feladat & MATLAB & Python (SciPy/NumPy) & Fejezet (példa)\\
+\midrule
+ODE, nem merev & \texttt{ode45}, \texttt{ode23} & \texttt{solve\_ivp(RK45)} & 2, 4, 5, 12\\
+ODE, merev & \texttt{ode15s}, \texttt{ode23s} & \texttt{solve\_ivp(BDF, Radau, LSODA)} & 1, 3, 20, 21\\
+eseménykezelés (pl.\ teljes oldódás) & \texttt{Events} opció & \texttt{events=} & 10\\
+nemlineáris egyenlet (skalár) & \texttt{fzero} & \texttt{brentq} & 4, 16, 18\\
+nemlineáris egyenletrendszer & \texttt{fsolve} (Optimization Toolbox) & \texttt{fsolve}, \texttt{root} & --\\
+szélsőérték (1 változó) & \texttt{fminbnd} & \texttt{minimize\_scalar} & 4\\
+szélsőérték, paraméterbecslés & \texttt{fminsearch} & \texttt{minimize} & 7, A\\
+lineáris regresszió, polinom & \texttt{polyfit}, \texttt{\textbackslash} & \texttt{polyfit}, \texttt{lstsq} & A\\
+numerikus integrálás & \texttt{integral}, \texttt{trapz} & \texttt{quad}, \texttt{trapezoid} & 7, 8, 17, 18\\
+interpoláció & \texttt{interp1} & \texttt{interp} & 10, 20\\
+sajátérték, stabilitás & \texttt{eig} & \texttt{linalg.eig} & 1, 3, 4, 5\\
+ritka lineáris rendszer & \texttt{sparse}, \texttt{\textbackslash} & \texttt{sparse.linalg.splu} & 10, 15\\
+PDE (vonalak módszere) & véges differencia + ODE-megoldó & ua. & 6, 11, 14, 15\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Közönséges differenciálegyenletek.} Az \texttt{ode45} explicit, változó lépésközű Runge--Kutta (Dormand--Prince)
+módszer: a lépésközt a pontosság szabja meg, ha a feladat \emph{nem merev}. Merev feladatban (a Jacobi-mátrix sajátértékeinek
+nagyságrendje nagyon különböző) az explicit módszer lépésközét a stabilitás korlátozza a leggyorsabb, már lecsengett módusnak
+megfelelően, ezért nagyon sok lépés kell. Az implicit módszerek (\texttt{ode15s}: változó rendű BDF/NDF; \texttt{ode23s}:
+Rosenbrock) A-stabilak, lépésközüket a pontosság határozza meg. Tipikus merev modellek: gyors és lassú reakciók együtt (gyökök a
+polimerizációban, 20.\ fejezet), egyensúlyhoz közeli megfordítható reakciók (21.\ fejezet), finom térbeli rács diffúzióval (6.\ fejezet).
+
+\paragraph{Tűrések és skálázás.} A \texttt{RelTol} a relatív, az \texttt{AbsTol} az abszolút hibát korlátozza; az utóbbit a
+változók nagyságrendjéhez kell igazítani (pl.\ \SI{1e-7}{kmol/m^3} nagyságú gyökkoncentrációnál $\texttt{AbsTol}\le10^{-14}$). A
+változók és a független változó skálázása (pl.\ a 21.\ fejezetben $\xi=w/W$ és \si{kmol/h}) javítja a kondicionáltságot.
+
+\paragraph{Parciális differenciálegyenletek.} A vonalak módszerével a térbeli deriváltakat véges differenciákkal közelítjük, és a
+kapott ODE-rendszert időben integráljuk. Az explicit időléptetés stabilitási feltétele diffúzióra $D\Delta t/\Delta x^2\le1/2$,
+konvekcióra $u\Delta t/\Delta x\le1$ (CFL); az implicit séma minden lépésköznél stabil, de minden lépésben (ritka, tridiagonális)
+lineáris egyenletrendszert kell megoldani. Az upwind séma numerikus diffúziót okoz (11.\ fejezet); a karakterisztikák menti
+megoldás ettől mentes (17.\ fejezet).
+
+\begin{pelda}{Merev feladat: a Robertson-kinetika}{fB-robertson}
+Oldjuk meg a Robertson-féle reakciókinetikai tesztfeladatot
+\begin{gather*}
+  \dot y_1=-0{,}04y_1+10^4y_2y_3,\qquad \dot y_2=0{,}04y_1-10^4y_2y_3-3\cdot10^7y_2^2,\\
+  \dot y_3=3\cdot10^7y_2^2,\qquad y(0)=(1,0,0)
+\end{gather*}
+explicit és implicit megoldóval $t=1$ és $t=40$ végidőig, és vizsgáljuk meg a merevséget!
+
+\Modell
+Azonos tűrés (\texttt{RelTol} $10^{-6}$, \texttt{AbsTol} $10^{-10}$); a lépésszámot a kimeneti pontok számából kapjuk
+(\texttt{Refine}~$=1$). A merevség mértéke a Jacobi-mátrix nemnulla sajátértékeinek aránya.
+
+\Szamitas
+\matlabkod{chB/robertson.m}
+\matlabresz{chB/fejezetB_peldak.m}{pelda1}
+\begin{kimenet}
+t =  1: ode45    673 lépés, y = [0.9665 3.075e-05 0.0335]
+        ode15s   110 lépés, y = [0.9665 3.075e-05 0.0335]
+t = 40: ode45  34443 lépés, y = [0.7158 9.186e-06 0.2842]
+        ode15s   215 lépés, y = [0.7158 9.186e-06 0.2842]
+a Jacobi-mátrix sajátértékei t = 40-nél: -3.393e+03, -2.142e-02 és 0 (anyagmegmaradás)
+merevségi arány: 1.58e+05
+\end{kimenet}
+
+\Eredmeny
+A két megoldó ugyanazt az eredményt adja, de az \texttt{ode45} 40-es végidőig 34\,443 lépést tesz, az \texttt{ode15s} 215-öt; a
+merevségi arány $1{,}6\cdot10^5$ (\cref{fig:fB-robertson}).
+
+\Ertelmezes
+Az explicit módszer lépésköze a $-3393$ sajátértékhez tartozó stabilitási határon ($\Delta t\approx3/3393\approx\SI{9e-4}{}$) marad,
+holott a megoldás ezen a skálán már régen nem változik; a lépésszám ezért a végidővel arányosan nő. Az implicit módszer lépésköze a
+megoldás tényleges változásához igazodik. Ha egy szimuláció ,,lassan fut'', első kérdésként a merevséget érdemes megvizsgálni.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{chB_robertson.pdf}
+\caption{A Robertson-kinetika megoldása logaritmikus időskálán.}
+\label{fig:fB-robertson}
+\end{figure}
+
+\section{MATLAB, Octave és Python: gyakorlati tapasztalatok}\label{sec:fB-kompatibilitas}
+
+A könyv minden kódja MATLAB-ban (R2026b) futott, a GitHub-ellenőrzés GNU Octave-val is lefuttatja, a Python-notebookok pedig
+ugyanazokat az eredményeket adják. A fejlesztés során tapasztalt eltérések – hasznos ellenőrzőlista saját kódokhoz:
+\begin{itemize}
+  \item \textbf{Szkriptbeli lokális függvények:} MATLAB-ban megengedettek, Octave-ban nem; ezért minden segédfüggvény külön fájlban van.
+  \item \textbf{Eseményfüggvény:} több kimenetű névtelen függvény (\texttt{@(t,y) deal(\dots)}) nem használható; külön függvényfájl kell.
+  \item \textbf{Literális indexelés:} az \texttt{[1 2 3](i)} alak csak Octave-ban érvényes.
+  \item \textbf{Hiányzó vagy eltérő függvények Octave-ban:} \texttt{compose}, \texttt{yyaxis}, \texttt{deval}, \texttt{round(x, n)};
+        az \texttt{ode15s} a SUNDIALS-könyvtártól függ – ezért a merev feladatoknál \texttt{try}/\texttt{catch} szerkezettel
+        \texttt{ode23s}-re váltunk.
+  \item \textbf{Szövegszélesség:} az \texttt{fprintf} \texttt{\%-22s} formátuma MATLAB-ban karaktert, Octave-ban bájtot számol, így ékezetes
+        szövegnél a táblázat igazítása eltérhet.
+  \item \textbf{Mátrixosztás:} a \texttt{t/tau} vektorokkal mátrixosztás (legkisebb négyzetes megoldás!), elemenként \texttt{t./tau} kell –
+        ez néma hiba, csak az eredmény ellenőrzése fedi fel (18.\ fejezet).
+  \item \textbf{Véletlenszámok:} a \texttt{rng(1)} MATLAB-ban és Octave-ban, illetve a NumPy generátora eltérő sorozatot ad; a Monte-Carlo
+        eredmények ezért csak statisztikusan egyeznek. Reprodukálható példához rögzített ,,mérési hibát'' használunk (A függelék).
+  \item \textbf{Ábramentés:} MATLAB-ban \texttt{exportgraphics} (vektoros, sok pontnál \texttt{'image'} tartalommal), Octave-ban
+        \texttt{print -dpdfcairo}.
+\end{itemize}
+
+\section{Ellenőrzési szokások}\label{sec:fB-ellenorzes}
+
+\begin{enumerate}[nosep]
+  \item \textbf{Mérlegek:} az anyag- és energiamérleg záródása a szimuláció végén (pl.\ 17.\ fejezet: szilárd + oldott + termék).
+  \item \textbf{Ismert határesetek:} analitikus megoldás egyszerűsített esetben (pl.\ $\mathrm{Sh}=2$, $k\to0$, TKE stacionárius állapota).
+  \item \textbf{Rácsfüggetlenség:} a rács finomításával az eredmény nem változhat lényegesen (15.\ fejezet).
+  \item \textbf{Független implementáció:} ugyanaz a modell két nyelven (MATLAB és Python) vagy két módszerrel (ODE és kvadratúra, 17.\ fejezet).
+  \item \textbf{Tűrés-érzékenység:} az eredmény nem függhet a \texttt{RelTol}/\texttt{AbsTol} szigorításától.
+\end{enumerate}
+
+\begin{kodbox}
+A függelék MATLAB-fájljai a \texttt{matlab/chB} mappában találhatók: \texttt{fejezetB\_peldak.m}, \texttt{robertson.m}.
+Python-változat: \texttt{python/B\_numerikus.ipynb} (\url{\repourl}).
+\end{kodbox}

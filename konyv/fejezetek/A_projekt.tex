@@ -1,0 +1,124 @@
+% =====================================================================
+%  A függelék – A priori és a posteriori modell: projektfeladat
+% =====================================================================
+\chapter{A priori és a posteriori modell: kemosztát-projekt}\label{app:projekt}
+
+\begin{megjegyzes}
+\textbf{A függelék célja.} A bevezető fejezet szerint a modelleket a modellezési filozófia alapján \emph{a priori}
+(fehér doboz: mérlegegyenletek és állapotegyenletek) és \emph{a posteriori} (fekete doboz: bemenet--kimenet modellek,
+regresszió, neurális háló) csoportba soroljuk. A függelék egy teljes, a félév során önállóan is elvégezhető projekten mutatja
+be a két megközelítés összehasonlítását: ugyanazokból a mérésekből mindkét modellt felépítjük, és megvizsgáljuk, mennyire
+megbízható az előrejelzésük a mérési tartományon belül és azon kívül. A projekt a \cref{ch:stabilitas} kemosztátjára
+épül, és átvezet a II.\ kötet adatvezérelt módszereihez.
+\end{megjegyzes}
+
+\section{A feladat}\label{sec:fA-feladat}
+
+Egy folyamatos, tökéletesen kevert bioreaktorban (kemosztát) a hígítási sebességet ($D=B/V$) 0,05 és \SI{0.40}{h^{-1}} között
+nyolc értékre állították be, és stacionárius állapotban megmérték a biomassza- ($X$) és a szubsztrátkoncentrációt ($S$). A
+betáplált szubsztrát $S_\text{be}=\SI{10}{g/l}$. A kérdések:
+\begin{enumerate}[nosep]
+  \item Mekkora hígítási sebességnél maximális a biomassza-termelékenység ($DX$)?
+  \item Mekkora az a hígítási sebesség, amelynél a sejtek kimosódnak?
+  \item Mennyire megbízható a két modell előrejelzése a mérési tartományon kívül?
+\end{enumerate}
+Az ,,üzemi méréseket'' a projektben egy ismert paraméterű Monod-modellből állítjuk elő ($\mu_\text{max}=\SI{0.5}{h^{-1}}$,
+$K_S=\SI{0.2}{g/l}$, $Y=0{,}5$), rögzített mérési hibával. Így ismerjük a valódi választ, és a két modell eredményét
+összevethetjük vele -- ez a \emph{szimulációs kísérlet}, amely a valós projektek módszertani ellenőrzésének eszköze.
+
+\section{A projekt lépései}\label{sec:fA-lepesek}
+
+\begin{enumerate}
+  \item \textbf{A rendszer és a cél rögzítése:} bemenet $D$, kimenetek $X$, $S$; a cél a termelékenység optimuma és a működési határ.
+  \item \textbf{Adatgyűjtés:} a mérési terv (itt nyolc egyenletesen elosztott $D$), a mérési hibák becslése.
+  \item \textbf{A posteriori modell:} a mérések közvetlen illesztése alkalmas függvénycsaláddal (itt polinommal); a modell
+        szerkezetét az adatok, nem a fizika határozza meg.
+  \item \textbf{A priori modell:} a mérlegegyenletek (a \eqref{eq:st-modell} egyenletek stacionárius alakja)
+        \begin{equation}\label{eq:fA-stac}
+          D=\mu(S)=\frac{\mu_\text{max}S}{K_S+S}\ \Longrightarrow\ S=\frac{K_SD}{\mu_\text{max}-D},\qquad X=Y(S_\text{be}-S),
+        \end{equation}
+        és a paraméterek ($\mu_\text{max}$, $K_S$, $Y$) becslése; kimosódás, ha $D\ge D_c=\mu_\text{max}S_\text{be}/(K_S+S_\text{be})$.
+  \item \textbf{Paraméterbecslés:} kezdőbecslés a Lineweaver--Burk-féle linearizálással,
+        $1/D=1/\mu_\text{max}+(K_S/\mu_\text{max})(1/S)$, majd nemlineáris legkisebb négyzetes illesztés; a paramétereket logaritmusukkal változtatjuk, hogy pozitívak maradjanak.
+  \item \textbf{Validálás és előrejelzés:} a modellek összevetése a mérési tartományon belül és kívül, a kérdések megválaszolása.
+  \item \textbf{Értékelés:} melyik modell mire használható; milyen további mérések kellenének.
+\end{enumerate}
+
+\begin{pelda}{A kemosztát-projekt}{fA-projekt}
+Végezzük el a projekt lépéseit MATLAB-ban!
+
+\Modell
+Mérések: $X_m=X(D)+e_X$, $S_m=S(D)(1+e_S)$ rögzített hibákkal. A posteriori: $X(D)$ másodfokú, $DX(D)$ harmadfokú polinom
+(\texttt{polyfit}). A priori: \eqref{eq:fA-stac}, célfüggvény $J=\sum(X-X_m)^2+\sum(\ln S-\ln S_m)^2$ (a szubsztrát relatív hibával),
+\texttt{fminsearch}. Optimum: $\dd(DX)/\dd D=0$-ból $D_\text{opt}=\mu_\text{max}\bigl(1-\sqrt{K_S/(K_S+S_\text{be})}\bigr)$.
+
+\Szamitas
+\matlabkod{chA/monod_stac.m}
+\matlabkod{chA/monod_hiba.m}
+\matlabresz{chA/fejezetA_peldak.m}{adatok}
+\matlabresz{chA/fejezetA_peldak.m}{aposteriori}
+\matlabresz{chA/fejezetA_peldak.m}{apriori}
+\matlabresz{chA/fejezetA_peldak.m}{elorejelzes}
+\begin{kimenet}
+  D [1/h]   X [g/l]   S [g/l]
+    0.05     5.029    0.0233
+    0.10     4.915    0.0480
+    0.15     4.987    0.0909
+    0.20     4.983    0.1293
+    0.25     4.860    0.2080
+    0.30     4.870    0.2850
+    0.35     4.737    0.4993
+    0.40     4.660    0.7520
+X(D) = -3.129 D^2 +0.468 D +4.974;  maradék szórás 0.041 g/l
+linearizált becslés: mu_max = 0.5290 1/h, Ks = 0.2206 g/l, Y = 0.5008
+becsült paraméterek: mu_max = 0.5083 1/h, Ks = 0.2082 g/l, Y = 0.5007
+(valódi értékek:     0.5, 0.2, 0.5)
+   D    valódi X   a priori   polinom
+ 0.30     4.850      4.857     4.833
+ 0.45     4.100      4.203     4.551
+ 0.48     2.600      3.241     4.478
+ 0.50     0.000      0.000     4.426
+a priori: kimosódás D_c = 0.498 1/h, optimum D = 0.436 1/h, D*X = 1.909 g/(l h)
+valódi:   kimosódás D_c = 0.490 1/h, optimum D = 0.430 1/h, D*X = 1.886 g/(l h)
+polinom:  optimum D = 0.600 1/h, D*X = 2.435 g/(l h)
+\end{kimenet}
+
+\Eredmeny
+A mérési tartományon belül mindkét modell jól illeszkedik (a polinom maradék szórása \SI{0.041}{g/l}, a mérési hiba
+nagyságrendje). Az a priori modell paraméterei 2--4\,\%-on belül egyeznek a valódiakkal; a termelékenység optimumát
+($D=\SI{0.436}{h^{-1}}$) és a kimosódást ($D_c=\SI{0.498}{h^{-1}}$) jól előre jelzi. A polinom optimuma a keresési tartomány
+határára esik ($D=\SI{0.6}{h^{-1}}$), ahol a valóságban már nincs biomassza (\cref{fig:fA-projekt}).
+
+\Ertelmezes
+Az a posteriori modell interpolációra jó, extrapolációra nem: a kimosódás – egy bifurkáció (\cref{ch:stabilitas}) – a mért
+tartományon kívül van, és az adatokban nem látszik. Az a priori modell szerkezete hordozza ezt a tudást, ezért kevés adatból is
+extrapolálható – feltéve, hogy a szerkezet helyes. Ha a valódi kinetika inhibíciós volna, a Monod-modell is tévedne; ezt csak a
+kritikus tartományba tervezett további mérés (pl.\ $D=0{,}45$) döntheti el. A gyakorlatban a kettőt kombináljuk: a priori
+modell, amelynek bizonytalan részeit adatvezérelt komponens pótolja (\emph{hibrid} vagy \emph{szürke doboz} modell, II.\ kötet).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{chA_projekt.pdf}
+\caption{A kemosztát-projekt: a mérések, a valódi rendszer, az illesztett a priori modell és a polinom. A pontozott függőleges
+vonalak a mérési tartományt jelölik.}
+\label{fig:fA-projekt}
+\end{figure}
+
+\section{A beadandó jelentés tartalma}\label{sec:fA-jelentes}
+
+A projekt saját rendszerrel (pl.\ a 4., 7., 15.\ vagy 20.\ fejezet egy modelljével) is elvégezhető. A jelentés javasolt felépítése:
+\begin{enumerate}[nosep]
+  \item a rendszer és a modellezési cél leírása, a hierarchiaszint és a dekompozíció megadása;
+  \item az a priori modell: feltevések, mérlegegyenletek, paraméterek, a megoldás módszere;
+  \item a szimulációs kísérlet: mérési terv, a ,,mérési'' hiba megválasztása;
+  \item az a posteriori modell: a modellstruktúra megválasztása, illesztés, validálás (független adatokon);
+  \item paraméterbecslés az a priori modellben, a paraméterek bizonytalansága (pl.\ ismételt illesztés más hibákkal);
+  \item a két modell összevetése a mérési tartományon belül és kívül; következtetések;
+  \item a kódok (MATLAB vagy Python), reprodukálható formában.
+\end{enumerate}
+
+\begin{kodbox}
+A függelék MATLAB-fájljai a \texttt{matlab/chA} mappában találhatók: \texttt{fejezetA\_peldak.m}, \texttt{monod\_stac.m},
+\texttt{monod\_hiba.m}. Python-változat: \texttt{python/A\_apriori\_aposteriori.ipynb} (\url{\repourl}).
+\end{kodbox}
