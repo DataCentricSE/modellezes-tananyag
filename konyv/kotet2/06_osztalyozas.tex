@@ -1,0 +1,457 @@
+% =====================================================================
+%  II. kötet, 6. fejezet – Osztályozás
+%  Forrás: classification_MI_v0 (Kummer A.)
+% =====================================================================
+\chapter{Osztályozás}\label{ch:osztalyozas}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Az osztályozás a felügyelt tanulás másik nagy feladata: a célváltozó itt nem folytonos, hanem
+kategória – megfelel-e a termék a specifikációnak, melyik hiba lépett fel, melyik üzemállapotban van a berendezés. A fejezet
+végére az olvasó
+\begin{itemize}[nosep]
+  \item meg tudja különböztetni a felügyelt osztályozást és a felügyelet nélküli csoportosítást, a lineáris és a nemlineáris
+        osztályozót;
+  \item tud logisztikus regressziót illeszteni, értelmezi a döntési határt, és több osztályra is alkalmazza;
+  \item ki tudja értékelni az osztályozót (keveredési mátrix, pontosság, precizitás, felidézés, F1, specificitás, ROC, AUC);
+  \item ismeri a tartóvektor-gépet, a kNN-t, a döntési fát (entrópia, Gini-index, információnyereség), a véletlen erdőt, az
+        AdaBoostot és a (naiv) Bayes-osztályozót;
+  \item folyamatmérnöki hibadiagnosztikai feladatra több osztályozót össze tud hasonlítani, és látja a jellemzők megválasztásának
+        szerepét.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Osztályozás és csoportosítás}\label{sec:os-alapok}
+% ---------------------------------------------------------------------
+
+\emph{Felügyelt} tanulásnál (osztályozás, classification) az osztályok adottak: a tanítóadatok minden mintájához ismert a címke,
+és egy új mintát a megfelelő osztályba kell sorolni (pl.\ a baktériumot a megfelelő antibiotikumhoz, a könyvet a megfelelő polcra,
+a mérési mintát a megfelelő üzemállapothoz). \emph{Felügyelet nélküli} tanulásnál (csoportosítás, clustering, 7.\ fejezet) a
+csoportokat az adatokból kell megtalálni (vásárlói szegmensek, üzemmódok). A tanítóadat az $(\vect x_i,C_i)$, $i=1,\dots,N$
+párok sokasága, ahol $\vect x_i$ a $j=1,\dots,m$ változó értéke, $C_i$ az osztály. A jó változó az, amely mentén az osztályok
+elkülönülnek: a testtömeg és a magasság a felnőtteket és a gyerekeket csak részben, a hormonszintek jól elválasztják.
+
+A \emph{lineáris osztályozó} egyenessel (hipersíkkal) választja el az osztályokat (pl.\ hitelkérelemnél: ha $a\cdot\text{kereset}+
+b\cdot\text{adósság}<t$, nincs kölcsön), a \emph{nemlineáris} görbült határral. Algoritmusok: logisztikus regresszió, $k$
+legközelebbi szomszéd, döntési fa (logikai szabályok), véletlen erdő, lineáris (Fisher-féle) diszkriminanciaanalízis, Bayes-osztályozó,
+tartóvektor-gép (SVM), neurális hálók (8.\ fejezet).
+
+% ---------------------------------------------------------------------
+\section{Logisztikus regresszió}\label{sec:os-logreg}
+% ---------------------------------------------------------------------
+
+Két osztálynál a célváltozó $y\in\{0,1\}$ (0: negatív, 1: pozitív osztály; pl.\ rossz, illetve jó termék). Lineáris regresszióval
+is becsülhetnénk ($\hat y=\beta_0+\beta_1x\ge0{,}5$ esetén $y=1$), de a becslés nem marad a $[0,1]$ intervallumban, és egy-egy
+távoli pont elfordítja az egyenest. Olyan függvény kell, amelyre $0\le f(\vect x)\le1$: a \emph{szigmoid} (logisztikus) függvény,
+\begin{equation}
+  f(\vect x)=g(\boldsymbol\beta^\mathsf T\vect x)=\frac{1}{1+e^{-\boldsymbol\beta^\mathsf T\vect x}},\qquad
+  g(z)=\frac1{1+e^{-z}} .
+  \label{eq:os-logreg}
+\end{equation}
+$f(\vect x)=p(y=1\mid\vect x,\boldsymbol\beta)$ annak valószínűsége, hogy $y=1$, ha adott $\vect x$ és $\boldsymbol\beta$; a két
+valószínűség összege 1 (ha $p(y=1)=0{,}7$, akkor $p(y=0)=0{,}3$). A döntés: $y=1$, ha $f(\vect x)\ge0{,}5$, azaz ha
+$\boldsymbol\beta^\mathsf T\vect x\ge0$.
+
+\paragraph{Döntési határ.} A határ a $g$ függvény argumentumától függ, amely egy közönséges regressziós kifejezés. Például
+$\beta_0=-3$, $\beta_1=\beta_2=1$ esetén $y=1$, ha $-3+x_1+x_2\ge0$: a határ az $x_2=3-x_1$ egyenes. Nemlineáris bázisfüggvényekkel
+(\cref{ch:regresszio}) görbült határ is előáll: $f=g(-1+x_1^2+x_2^2)$ határa az $x_1^2+x_2^2=1$ kör.
+
+\paragraph{Illesztés.} A paramétereket a \emph{maximum likelihood} elv adja: a megfigyelt címkék valószínűségét maximalizáljuk, ami a
+keresztentrópia (log-veszteség) minimalizálásával egyenértékű,
+\begin{equation}
+  J(\boldsymbol\beta)=-\sum_{i=1}^n\bigl[y_i\ln p_i+(1-y_i)\ln(1-p_i)\bigr],\qquad
+  \nabla J=\mat X^\mathsf T(\vect p-\vect y),\qquad \nabla^2J=\mat X^\mathsf T\mat W\mat X,
+  \label{eq:os-likelihood}
+\end{equation}
+ahol $p_i=f(\vect x_i)$ és $\mat W=\mathrm{diag}\bigl(p_i(1-p_i)\bigr)$. $J$ konvex, így a gradiens módszer (\cref{sec:rg-gradiens})
+vagy a gyorsabb Newton-módszer – $\boldsymbol\beta\leftarrow\boldsymbol\beta+(\mat X^\mathsf T\mat W\mat X)^{-1}\mat X^\mathsf T(\vect y-\vect p)$, más néven
+iteratívan újrasúlyozott legkisebb négyzetek (IRLS) – a globális minimumhoz vezet. Ha az osztályok tökéletesen szétválaszthatók, a
+paraméterek a végtelenbe tartanak; ezt kis L2-büntetés (mint a ridge) akadályozza meg.
+
+\paragraph{Több osztály.} A \emph{többosztályos} feladatban (pl.\ egészséges, influenza, COVID; vagy üzemállapotok: A termék, B termék,
+átállás, leállás, indítás) $k$ osztályhoz $k$ bináris osztályozót tanítunk, mindegyik egy osztályt különböztet meg a többitől
+(egy-a-többi ellen, one-vs-rest), és az új mintát ahhoz az osztályhoz soroljuk, amelyiknek a valószínűsége a legnagyobb:
+$\hat c=\arg\max_if_i(\vect x)$. (A \emph{többcímkés} feladatban egy minta egyszerre több címkét is kaphat.) A közvetlen többosztályos
+változat a softmax (multinomiális) logisztikus regresszió.
+
+% ---------------------------------------------------------------------
+\section{Az osztályozók kiértékelése}\label{sec:os-kiertekeles}
+% ---------------------------------------------------------------------
+
+A tanítóadatokon elért túl nagy pontosság túltanulást jelezhet: az új mintákon a pontosság esik (alultanított, túltanított és
+kiegyensúlyozott modell). Ezért itt is független tesztadaton értékelünk (\cref{sec:rg-kiertekeles}).
+
+\paragraph{Keveredési mátrix.} Két osztálynál a becslések négy csoportba esnek: valódi pozitív (TP), hamis pozitív (FP), hamis negatív
+(FN), valódi negatív (TN). Az előadás példájában 13 képből 8 macska (1) és 5 kutya (0): a valódi címkék
+$[1,1,1,1,1,1,1,1,0,0,0,0,0]$, a becslés $[0,0,0,1,1,1,1,1,0,0,0,1,1]$; ebből TP = 5, FP = 2, FN = 3, TN = 3 (\ref{fel:os-f1}.\
+feladat). A leggyakoribb mérőszámok:
+\begin{equation}
+  \begin{gathered}
+  \text{pontosság}=\frac{TP+TN}{TP+FP+TN+FN},\quad
+  \text{precizitás}=\frac{TP}{TP+FP},\quad
+  \text{felidézés}=\frac{TP}{TP+FN},\\
+  F_1=\frac{2\cdot\text{felidézés}\cdot\text{precizitás}}{\text{felidézés}+\text{precizitás}},\quad
+  \text{specificitás}=\frac{TN}{TN+FP}.
+  \end{gathered}
+  \label{eq:os-metrikak}
+\end{equation}
+A felidézés (recall) más néven szenzitivitás vagy valódi pozitív arány (TPR). A pontosság (accuracy) kiegyensúlyozatlan osztályoknál félrevezető: ha a minták 1\,\%-a hibás, a ,,mindig jó'' osztályozó 99\,\%-os.
+A precizitás azt méri, a pozitívnak jelzett esetek mekkora része valóban pozitív (hamis riasztások), a felidézés azt, a pozitív esetek
+mekkora részét találtuk meg (elszalasztott hibák). Hogy melyik fontosabb, a döntés költségétől függ.
+
+\paragraph{ROC-görbe és AUC.} A logisztikus regresszió valószínűséget ad; a 0,5-ös küszöb önkényes. Ha a küszöböt 1-től 0-ig
+változtatjuk, a valódi pozitív arány (TPR) és a hamis pozitív arány ($\mathrm{FPR}=FP/(FP+TN)=1-\text{specificitás}$) együtt nő: a
+pontpárok a \emph{ROC-görbét} (Receiver Operating Characteristic) adják. A véletlenszerű osztályozó görbéje az átló, a tökéletesé a
+bal felső sarokba fut. A görbe alatti terület (AUC) a küszöbtől független összevetést tesz lehetővé: minél nagyobb, annál jobb (1 a
+tökéletes, 0,5 a véletlen osztályozó). Értelmezése: annak valószínűsége, hogy egy véletlen pozitív minta nagyobb pontszámot kap, mint
+egy véletlen negatív.
+
+\begin{pelda}{Megfelel-e a termék a specifikációnak?}{os-logreg}
+A \ref{pel:dr-monitor}.\ példa tartályreaktorában a termék akkor jó, ha a kilépő koncentráció $c_A\le\SI{0.6}{mol/L}$ (a konverzió
+legalább 40\,\%). Becsüljük a minőséget a négy bemenetből ($F$, $c_{Af}$, $T_f$, $T_c$) logisztikus regresszióval, 500 tanító- és 500
+tesztmintán!
+
+\Modell
+\eqref{eq:os-logreg}, standardizált bemenetek; Newton-módszer (IRLS) 25 lépésben, $\lambda=0{,}01$ L2-büntetéssel; a döntési küszöb
+0,5; mérőszámok \eqref{eq:os-metrikak}, ROC és AUC.
+
+\Szamitas
+\matlabkod{k2/ch06/logreg_irls.m}
+\matlabresz{k2/ch06/fejezet06_peldak.m}{pelda1}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+jó termék aránya: tanító 0.492, teszt 0.470
+b = -0.364 -0.279 -1.297 +2.125 +9.951  (konstans, F, cAf, Tf, Tc; standardizált bemenetek)
+keveredési mátrix (teszt): TP = 223, FP = 8, FN = 12, TN = 257
+pontosság 0.960, precizitás 0.965, felidézés 0.949, F1 0.957, specificitás 0.970
+AUC = 0.9952
+\end{kimenet}
+
+\Eredmeny
+A tesztminták 96\,\%-át sorolja helyesen; 8 rossz terméket jónak (FP), 12 jót rossznak (FN) ítél. Az AUC 0,995
+(\cref{fig:os-logreg}).
+
+\Ertelmezes
+A hűtőközeg hőmérsékletének együtthatója messze a legnagyobb (+9,95): melegebb hűtőközeg mellett a reaktor melegebb, a reakció
+gyorsabb, a konverzió nagyobb – a termék jó. A nagyobb betáplálási koncentráció és térfogatáram rontja (kevesebb idő, több
+reagálatlan anyag), a melegebb betáplálás javítja. A logisztikus regresszió tehát nemcsak osztályoz, hanem értelmezhető
+\emph{döntési szabályt} ad: a döntési határ $-0{,}36-0{,}28z_F-1{,}30z_{c_{Af}}+2{,}13z_{T_f}+9{,}95z_{T_c}=0$. A hibák a határ
+közelében vannak, ahol a mérési zaj és a nemlinearitás összemossa az osztályokat.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch06_logreg.pdf}
+\caption{A logisztikus regresszió: a tesztminták a $z=\boldsymbol\beta^\mathsf T\vect x$ tengelyen (zöld: jó, piros: rossz termék) a
+logisztikus függvénnyel, és a ROC-görbe (MATLAB).}
+\label{fig:os-logreg}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{További osztályozók}\label{sec:os-tovabbi}
+% ---------------------------------------------------------------------
+
+\subsection{Tartóvektor-gép (SVM)}
+
+A lineáris osztályozó $f(\vect x)=\mathrm{sign}(\vect w^\mathsf T\vect x-b)$; ha az osztályok szétválaszthatók, végtelen sok
+elválasztó egyenes van. Melyik a legjobb? Az osztályozó \emph{margója} az a szélesség, amennyivel a határt kiszélesíthetjük, mielőtt
+egy adatpontot elérne. A \emph{maximális margójú} lineáris osztályozó a legegyszerűbb SVM; a margót ,,megtámasztó'' pontok a
+\emph{tartóvektorok} (support vectors). A nagy margó biztonsági sávot ad: a jövőbeli mintákat is nagyobb magabiztossággal osztályozza.
+Nem szétválasztható esetben a margón belüli hibákat büntetjük (soft margin, $C$ paraméter). Ha az osztályok lineárisan nem
+választhatók szét (pl.\ egy dimenzióban a negatívak középen, a pozitívak két oldalt), a bemeneteket magasabb dimenzióba vetítjük
+nemlineáris bázisfüggvényekkel – $z_k=(x_k,x_k^2)$ esetén a feladat már lineárisan szétválasztható; polinomiális, radiális vagy
+szigmoid bázisok egyaránt használhatók. A \emph{kerneltrükk} lehetővé teszi, hogy ezt a vetítést explicit kiszámítás nélkül, csak a
+pontpárok skaláris szorzatán (kernelfüggvényén) keresztül végezzük.
+
+\subsection{\texorpdfstring{$k$}{k} legközelebbi szomszéd}
+
+A ,,lusta tanuló'' (\cref{sec:rg-nemparameteres}) osztályozásra is használható: minden minta a hozzá legközelebbi $k$ tanítóminta
+osztályai közül a leggyakoribbat kapja (regressziónál az átlagot). Lépései: $k$ megválasztása; a $k$ legközelebbi szomszéd
+megkeresése (többnyire euklideszi távolsággal, skálázott bemenetekkel); a szomszédok osztályainak megszámolása; a minta a
+leggyakoribb osztályba kerül. Természetesen többosztályos; a modell csak az új adatpont lekérdezésekor ,,jön létre''.
+
+\subsection{Döntési fa}
+
+Az osztályozó fa felépítése a regressziós fáé (\cref{sec:rg-nemparameteres}): belső csomópontok döntési feltétellel, levelek a
+kimenettel; felülről lefelé, mohó, rekurzív felosztás. A felosztás helyét \emph{információs mértékek} választják ki: ott vágunk, ahol
+a két ág a legtisztább. A $D$ halmaz tisztaságának mértékei, ahol $p(D,I)$ az $I$ osztályba tartozó esetek aránya:
+\begin{equation}
+  \mathrm{Info}_S(D)=-\sum_{I=1}^Np(D,I)\log_2p(D,I),\qquad
+  \mathrm{Info}_\text{Gini}(D)=1-\sum_{I=1}^Np(D,I)^2 ,
+  \label{eq:os-entropia}
+\end{equation}
+az első az entrópia, a második a Gini-index ($=\sum_Ip(D,I)(1-p(D,I))$). Az entrópia a rendezetlenség mértéke: két osztálynál 0, ha a halmaz tiszta, és 1, ha a két osztály egyenlő arányú. Az
+\emph{információnyereség}, ha a $D_p$ halmazt $D_\text{bal}$ és $D_\text{jobb}$ részre osztjuk:
+\begin{equation}
+  \mathrm{Gain}(D_p)=\mathrm{Info}(D_p)-\frac{|D_\text{bal}|}{|D_p|}\mathrm{Info}(D_\text{bal})-\frac{|D_\text{jobb}|}{|D_p|}\mathrm{Info}(D_\text{jobb}).
+  \label{eq:os-gain}
+\end{equation}
+A felosztás leáll, ha egy levél minden mintája egy osztályba tartozik, ha nincs több felosztható változó (a levél a leggyakoribb
+osztályt kapja), vagy ha elfogyott a minta. A fából \emph{HA--AKKOR szabályok} olvashatók ki: a gyökértől egy levélig vezető út
+feltételei együtt adnak egy szabályt (pl.\ HA életkor $\le30$ ÉS diák = nem, AKKOR nem vásárol számítógépet), amelyek emberi
+szemmel is könnyen értelmezhetők. A túltanulás ellen itt is a méret korlátozása vagy a visszametszés (cost-complexity pruning) véd.
+
+\subsection{Együttesek: véletlen erdő és AdaBoost}
+
+A \emph{véletlen erdő} (\cref{sec:rg-nemparameteres}) osztályozásnál a fák többségi szavazatát adja. Az \emph{AdaBoost} soros
+(boosting) együttes, hagyományosan egyetlen vágású fákból (\emph{tuskókból}, stumps), amelyek önmagukban gyenge tanulók (weak
+learners). A véletlen erdővel szemben a tuskók szavazata nem egyenlő, és a sorrendjük számít, mert a korábbiak hibái alakítják a
+későbbieket. Az algoritmus: (1) kezdetben minden minta súlya $1/N$; (2) a súlyozott Gini-index alapján kiválasztjuk a legjobb
+tuskót; (3) a hibás minták súlyának összege a tuskó teljes hibája ($\varepsilon$), szavazati súlya
+\begin{equation}
+  \alpha=\frac12\ln\frac{1-\varepsilon}{\varepsilon};
+  \label{eq:os-adaboost}
+\end{equation}
+(4) a hibásan osztályozott minták súlyát $e^{\alpha}$-val szorozzuk, a helyesekét $e^{-\alpha}$-val, majd normáljuk; (5) a súlyok
+szerint új mintakészletet húzunk (vagy súlyozott tanítást végzünk), és a következő tuskót ezen tanítjuk – a korábban hibás minták
+többször szerepelnek, így nagyobb hangsúlyt kapnak. A becslés: osztályonként összeadjuk a rá szavazó tuskók $\alpha$ súlyát, és a
+nagyobb összeg nyer (\ref{fel:os-f4}.\ feladat).
+
+\subsection{Bayes-osztályozó}
+
+A \emph{Bayes-tétel} $P(A\mid B)=P(B\mid A)P(A)/P(B)$ a priori valószínűségből és a megfigyelés valószínűségéből a posteriori
+valószínűséget ad. Az előadás példájában két gép óránként 30, illetve 20 terméket gyárt ($P(\text{Gép}_1)=0{,}6$,
+$P(\text{Gép}_2)=0{,}4$), a termékek 1\,\%-a hibás, és a hibás termékek fele-fele arányban származnak a két gépről; annak
+valószínűsége, hogy a Gép$_2$ terméke hibás: $P(\text{hibás}\mid\text{Gép}_2)=0{,}5\cdot0{,}01/0{,}4=1{,}25\,\%$ (ellenőrzés: 1000
+termékből 400 a Gép$_2$-é, 10 hibás, ebből 5 a Gép$_2$-é, $5/400=1{,}25\,\%$).
+
+Az osztályozás a posteriori valószínűségek összevetése: $P(C\mid\vect X)=P(\vect X\mid C)P(C)/P(\vect X)$, és a legnagyobb
+valószínűségű osztályt választjuk; $P(\vect X)$-et nem kell kiszámítani, mert minden osztálynál azonos. A \emph{naiv} Bayes feltételezi,
+hogy a leíró változók az osztályon belül függetlenek: $P(\vect X\mid C)=\prod_jP(x_j\mid C)$. Ez a legtöbbször nem igaz (pl.\ az
+életkor és a kereset összefügg), a módszer ettől még sokszor jól működik – de nem mindig (\ref{pel:os-diagnosztika}.\ példa).
+Folytonos változóknál $P(x_j\mid C)$ osztályonként illesztett normális eloszlás (Gauss-féle naiv Bayes). Ha a közös kovarianciamátrixú
+többváltozós normális eloszlást használjuk, a Bayes-döntés éppen az LDA (\cref{sec:dr-egyeb}): az osztályok közötti határ
+lineáris, a $k$-adik osztály diszkriminánsfüggvénye
+\begin{equation}
+  \delta_k(\vect x)=\vect x^\mathsf T\boldsymbol\Sigma^{-1}\boldsymbol\mu_k-\tfrac12\boldsymbol\mu_k^\mathsf T\boldsymbol\Sigma^{-1}\boldsymbol\mu_k+\ln P(C_k).
+  \label{eq:os-lda}
+\end{equation}
+A Bayes-módszerek előnyei: valószínűségi tanulás (a hipotézisek valószínűsége explicit), additív (minden új minta fokozatosan
+módosítja a valószínűséget, az előzetes tudás kombinálható a megfigyelésekkel), valószínűségi előrejelzés, és mércét adnak a többi
+módszer optimális döntéseihez.
+
+% ---------------------------------------------------------------------
+\section{Hibadiagnosztika}\label{sec:os-diagnosztika}
+% ---------------------------------------------------------------------
+
+A folyamatmonitorozás (\cref{sec:dr-monitorozas}) jelzi, \emph{hogy} valami rendellenes; a hibadiagnosztika azt is megmondja,
+\emph{mi}. Ha a korábbi hibákról címkézett adatok vannak, ez osztályozási feladat.
+
+\begin{pelda}{A tartályreaktor hibáinak diagnosztikája}{os-diagnosztika}
+A \ref{pel:dr-monitor}.\ példa öt üzemállapotából (normál, hűtési hiba, szenzorhiba, katalizátor-dezaktiválódás, betáplálási
+koncentráció) osztályonként 200 tanító- és 100 tesztmintát generálunk. Hasonlítsuk össze öt osztályozó tesztpontosságát a hét
+standardizált mérésen!
+
+\Modell
+(1) logisztikus regresszió egy-a-többi ellen \eqref{eq:os-logreg}; (2) LDA közös kovarianciával \eqref{eq:os-lda}, egyenlő a priori
+valószínűségekkel; (3) Gauss-féle naiv Bayes; (4) kNN, $k=5$; (5) osztályozó fa a Gini-index szerint, legfeljebb 5 mélységgel és
+legalább 5 mintával levelenként.
+
+\Szamitas
+\matlabkod{k2/ch06/fa_osztaly_epit.m}
+\matlabresz{k2/ch06/fejezet06_peldak.m}{pelda2}
+\begin{kimenet}
+logisztikus (OvR)  pontosság: 0.952
+LDA                pontosság: 0.976
+naiv Bayes         pontosság: 0.802
+kNN (k = 5)        pontosság: 0.812
+fa (mélység 5)     pontosság: 0.766
+az LDA keveredési mátrixa (sor: valódi, oszlop: becsült):
+  normál         95   0   0   0   5
+  hűtés           0 100   0   0   0
+  szenzor         1   0  99   0   0
+  katalizátor     0   0   0 100   0
+  betáplálás      6   0   0   0  94
+\end{kimenet}
+
+\Eredmeny
+A lineáris módszerek a legjobbak: az LDA 97,6\,\%-os, a logisztikus regresszió 95,2\,\%-os; a naiv Bayes, a kNN és a fa csak 77--81\,\%-os.
+Az LDA hibái a normál üzem és a betáplálási hiba között vannak (11 minta), a többi hibát szinte tökéletesen felismeri
+(\cref{fig:os-keveredes}).
+
+\Ertelmezes
+A hibák a változók közötti \emph{kapcsolatot} változtatják meg (a monitorozásnál az SPE jelezte őket): a normál üzem pontfelhője egy
+négydimenziós ,,lemez'' a hétdimenziós térben, a hibás állapotoké ettől kissé eltolt, párhuzamos lemez. Ezt a kis, ferde irányú
+eltolódást a lineáris módszerek (közös kovarianciával) pontosan megtalálják. A naiv Bayes a változók függetlenségét feltételezi – az
+erősen korrelált méréseknél ez hamis. A kNN és a fa a nagy, normál ingadozás irányában is ugyanúgy méri a távolságot, illetve
+tengelyekkel párhuzamosan vág, ezért a kis ferde eltolódás elvész. A betáplálási hiba a normál ingadozás irányába esik (\cref{sec:dr-monitorozas}),
+ezért a nagy ingadozású normál mintákkal keveredik – ez a feladat természetes határa.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{k2_ch06_keveredes.pdf}
+\caption{Az LDA és az osztályozó fa keveredési mátrixa a CSTR hibadiagnosztikai tesztadatain (MATLAB).}
+\label{fig:os-keveredes}
+\end{figure}
+
+\paragraph{A jellemzők szerepe.} Az előző példa tanulsága, hogy a módszer megválasztásánál gyakran fontosabb a jó jellemző. A
+normál üzem PCA-modelljének maradékai (\cref{sec:dr-monitorozas}) éppen a kapcsolatok sérülését írják le; ha ezeket adjuk a
+nemlineáris osztályozóknak, a feladat számukra is könnyű lesz.
+
+\begin{pelda}{PCA-maradékok mint jellemzők}{os-jellemzok}
+Építsünk PCA-modellt ($K=4$) a normál üzem tanítómintáin, és használjuk a maradékvektort ($\vect e=\vect z-\vect z\mat P\mat P^\mathsf T$),
+illetve a score-okat és a maradékokat együtt a kNN és a fa bemeneteként!
+
+\Modell
+\eqref{eq:dr-SPE} komponensenként: a 7 elemű maradékvektor; a fához a 4 score és a 7 maradék.
+
+\Szamitas
+\matlabresz{k2/ch06/fejezet06_peldak.m}{pelda3}
+\begin{kimenet}
+kNN (k = 5) a maradékokon: 0.866; fa (mélység 5) score-okon és maradékokon: 0.960
+\end{kimenet}
+
+\Eredmeny
+A kNN pontossága 81,2-ről 86,6\,\%-ra, a fáé 76,6-ról 96,0\,\%-ra nő.
+
+\Ertelmezes
+A maradékok a normál ingadozást kiszűrik, és csak a hibára jellemző eltérést hagyják meg: a fa most a maradékok mentén, tengelyekkel
+párhuzamosan is jól vághat. A fizikai (itt: statisztikai) tudásból képzett jellemzők az ,,okos'' algoritmusnál többet érnek – ez a
+jellemzőkinyerés (\cref{ch:dimred}) gyakorlati haszna. A kNN-nél a betáplálási hiba továbbra is nehéz, mert az a score-okban, nem a
+maradékokban jelentkezik.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:os-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Logisztikus regresszió: $p(y=1\mid\vect x)=1/(1+e^{-\boldsymbol\beta^\mathsf T\vect x})$, a döntési határ $\boldsymbol\beta^\mathsf T\vect x=0$;
+        illesztés maximum likelihooddal (Newton/IRLS); több osztály egy-a-többi ellen vagy softmax-szal.
+  \item Kiértékelés: keveredési mátrix, pontosság, precizitás, felidézés, $F_1$, specificitás; a küszöbtől független ROC és AUC.
+  \item SVM: maximális margó, kerneltrükk; kNN: többségi szavazás; döntési fa: entrópia vagy Gini, információnyereség, HA--AKKOR
+        szabályok; véletlen erdő (bagging) és AdaBoost (súlyozott tuskók); naiv Bayes és LDA (Bayes-döntés normális eloszlással).
+  \item Folyamatadatokon a jó jellemző (pl.\ PCA-maradék) gyakran többet ér a bonyolultabb algoritmusnál.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch06} mappában találhatók: \texttt{fejezet06\_peldak.m}, \texttt{logreg\_irls.m},
+\texttt{fa\_osztaly\_epit.m}, \texttt{knn\_osztaly.m}, \texttt{roc\_auc.m}; az 5.\ fejezet CSTR-generátorát és a 4.\ fejezet
+\texttt{knn\_szomszedok}, \texttt{fa\_becsul} függvényét is használja. A Toolbox megfelelők: \texttt{fitglm}/\texttt{mnrfit},
+\texttt{fitcdiscr}, \texttt{fitcnb}, \texttt{fitcknn}, \texttt{fitctree}, \texttt{TreeBagger}, \texttt{fitcensemble}
+(\texttt{'AdaBoostM1'}), \texttt{fitcsvm}, \texttt{perfcurve}, \texttt{confusionchart}; grafikusan a \emph{Classification Learner}.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/06\_osztalyozas.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:os-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Keveredési mátrix kézzel}{os-f1}
+Számítsa ki a macska--kutya példa (\cref{sec:os-kiertekeles}) keveredési mátrixát és mérőszámait (a macska a pozitív osztály)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:os-f1}]
+\Modell
+A 13 páron megszámoljuk a négy esetet; \eqref{eq:os-metrikak}.
+
+\Szamitas
+TP: valódi 1, becsült 1 – az 5 utolsó macska; FN: a 3 első macska; TN: 3 kutya; FP: 2 kutya.
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+6.1: TP 5 FP 2 FN 3 TN 3; pontosság 0.615, precizitás 0.714, felidézés 0.625, F1 0.667, specificitás 0.600
+\end{kimenet}
+
+\Eredmeny
+Pontosság $8/13=0{,}615$, precizitás $5/7=0{,}714$, felidézés $5/8=0{,}625$, $F_1=0{,}667$, specificitás $3/5=0{,}6$.
+
+\Ertelmezes
+Az osztályozó alig jobb a véletlennél: a macskák harmadát kutyának nézi, és a kutyák kétötödét macskának. Az egyetlen szám (pontosság)
+helyett a keveredési mátrix mutatja meg, milyen hibákat követ el.
+\end{megoldas}
+
+\begin{feladat}{Információnyereség}{os-f2}
+Egy 29 pozitív és 35 negatív mintából álló halmazt két változó szerint vághatunk: $A_1$ szerint $[21+,5-]$ és $[8+,30-]$,
+$A_2$ szerint $[18+,33-]$ és $[11+,2-]$ részre. Melyik szerint vágjunk? Számítsa ki az entrópia- és a Gini-alapú nyereséget is!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:os-f2}]
+\Modell
+\eqref{eq:os-entropia} és \eqref{eq:os-gain}; a súlyok $26/64$, $38/64$, illetve $51/64$, $13/64$.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+6.2: H(S) = 0.9937; A1: H = 0.7063, 0.7425, nyereség 0.2659; A2: H = 0.9367, 0.6194, nyereség 0.1214
+     Gini: S 0.4956; A1 csökkenés 0.1720; A2 csökkenés 0.0788
+\end{kimenet}
+
+\Eredmeny
+$H(S)=0{,}99$; az $A_1$ nyeresége 0,27, az $A_2$-é 0,12 – $A_1$ szerint vágunk. A Gini-index ugyanígy dönt (0,172 $>$ 0,079).
+
+\Ertelmezes
+Az $A_2$ egyik ága nagyon tiszta ($[11+,2-]$), de kicsi; a nagy ág ($[18+,33-]$) szinte ugyanolyan kevert, mint a kiinduló halmaz. Az
+$A_1$ mindkét ágát jelentősen megtisztítja. A súlyozás miatt a nyereség a teljes halmaz rendezettségét méri. (Az előadás diáján az
+$A_2$ második ágának entrópiája hibásan $[8+,30-]$ címkével szerepel; a helyes halmaz $[11+,2-]$, entrópiája 0,62.)
+\end{megoldas}
+
+\begin{feladat}{Bayes-tétel}{os-f3}
+Számítsa ki a két gép példájában annak valószínűségét, hogy a Gép$_2$ terméke hibás! Egy naiv Bayes-példában 30 emberből 10 gyalog
+jár; az új ponthoz hasonló 4 ember közül 3 gyalogos. Mekkora a $P(\text{gyalog}\mid\vect X)$?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:os-f3}]
+\Modell
+$P(A\mid B)=P(B\mid A)P(A)/P(B)$; $P(\text{gyalog})=10/30$, $P(\vect X)=4/30$, $P(\vect X\mid\text{gyalog})=3/10$.
+
+\Szamitas
+\begin{kimenet}
+6.3: P(hibás | Gép2) = 0.0125; naiv Bayes: P(gyalog | X) = 0.7500
+\end{kimenet}
+
+\Eredmeny
+1,25\,\%, illetve 75\,\%.
+
+\Ertelmezes
+A Gép$_2$ a termelés 40\,\%-át adja, de a hibák 50\,\%-át: hibaaránya (1,25\,\%) az átlagosnál (1\,\%) nagyobb, a Gép$_1$-é ($0{,}5\cdot0{,}01/0{,}6=0{,}83\,\%$)
+kisebb. A Bayes-tétel a megfigyelés (melyik gép) birtokában frissíti az a priori (1\,\%-os) valószínűséget.
+\end{megoldas}
+
+\begin{feladat}{AdaBoost-súlyok}{os-f4}
+Egy 8 mintás adatsoron az első tuskó egy mintát hibáz (minden minta súlya $1/8$). Mekkora a tuskó szavazati súlya, és hogyan
+változnak a mintasúlyok?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:os-f4}]
+\Modell
+$\varepsilon=1/8$, \eqref{eq:os-adaboost}; a hibás minta súlya $\frac18e^\alpha$, a helyeseké $\frac18e^{-\alpha}$, majd normálás.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+6.4: amount of say = 0.9730; új súlyok: helyes 0.0472, hibás 0.3307; normálva: 0.0714, 0.5000
+\end{kimenet}
+
+\Eredmeny
+$\alpha=0{,}973$; a hibás minta súlya 0,331-re nő, a helyeseké 0,047-re csökken; normálás után a hibás minta súlya pontosan 0,5,
+a többi hét mintáé együtt szintén 0,5 (egyenként 0,071).
+
+\Ertelmezes
+Az AdaBoost frissítése mindig ezt adja: az új súlyokkal az előző tuskó hibája éppen 50\,\% – a következő tuskónak tehát olyan
+szabályt kell találnia, amely a korábban elrontott mintát is jól kezeli. (Az előadás diáján a kerekített 0,05 és 0,33 súlyokból
+0,07 és 0,49 adódik.)
+\end{megoldas}
+
+\begin{feladat}{A döntési küszöb megválasztása}{os-f5}
+A minőségellenőrzésben a jó terméket semmiképp sem szabad elszalasztani: válasszon a \ref{pel:os-logreg}.\ példa modelljéhez olyan
+küszöböt, amellyel a felidézés legalább 99\,\%! Mennyi ekkor a precizitás?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:os-f5}]
+\Modell
+A tesztminták valószínűségeit csökkenő sorrendbe rendezzük, és megkeressük az első küszöböt, ahol $TP/(TP+FN)\ge0{,}99$ – ez a ROC-görbe
+egy pontja.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+6.5: küszöb a 99 %-os felidézéshez: p >= 0.245; ekkor precizitás 0.903, FP = 25
+\end{kimenet}
+
+\Eredmeny
+A küszöb 0,245; a precizitás 0,965-ről 0,903-ra csökken, a hamis pozitívak száma 8-ról 25-re nő.
+
+\Ertelmezes
+A küszöb a két hibafajta közötti kompromisszum, amelyet a döntés költségei határoznak meg, nem a modell. Ha a rossz termék jóként való
+továbbengedése drága (pl.\ specifikáción kívüli szállítás), a küszöböt fordítva, felfelé toljuk.
+\end{megoldas}
