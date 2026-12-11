@@ -1,0 +1,535 @@
+% =====================================================================
+%  4. fejezet – Bioreaktorok: linearizálás és stabilitás
+%  Forrás: VEMKFOM458M_3.pdf (Bioreaktor, stabilitás, Németh S.)
+% =====================================================================
+\chapter{Bioreaktorok: linearizálás és stabilitás}\label{ch:stabilitas}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Egy folyamatos bioreaktor (kemosztát) példáján
+megmutatjuk, hogy egy nemlineáris modellnek több stacionárius állapota is
+lehet, és hogy ezek közül nem mindegyik valósítható meg: csak a
+\emph{stabilak}. Bevezetjük a munkapont körüli \emph{linearizálást}, a
+lineáris állapottér-modellt és a sajátértékeken alapuló
+stabilitásvizsgálatot, végül egy háromváltozós ragadozó–zsákmány
+rendszeren a stabilitás elvesztését és a lengések kialakulását
+(Hopf-bifurkáció). A fejezet végére az olvasó képes lesz
+\begin{itemize}[nosep]
+  \item egy kemosztát mérlegegyenleteit felírni, stacionárius állapotait meghatározni;
+  \item a modellt egy munkapont körül linearizálni ($\mat{A}$, $\mat{B}$ mátrix);
+  \item a sajátértékekből megállapítani a munkapont stabilitását és típusát (csomópont, fókusz, nyeregpont);
+  \item értelmezni a fázisképet, a bistabilitást és a határciklust.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A kemosztát modellje}\label{sec:st-modell}
+% ---------------------------------------------------------------------
+
+Egy $V$ térfogatú, tökéletesen kevert bioreaktorba $B$ térfogatárammal
+szubsztrátot (tápanyagot) tartalmazó oldatot vezetünk ($S_\mathrm{be}$
+koncentrációval), és ugyanekkora árammal vesszük el a reaktor tartalmát
+(\cref{fig:st-kemosztat}). A reaktorban mikroorganizmusok szaporodnak: a
+biomassza ($X$) a szubsztrát ($S$) elfogyasztásával nő. Ez a \emph{kemosztát}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[thick] (0,0) -- (0,2.4) (2.4,0) -- (2.4,2.4);
+  \draw[thick] (0,0) arc[start angle=180,end angle=360,x radius=1.2,y radius=0.3];
+  \fill[pezold!12] (0.02,0) -- (0.02,1.9) -- (2.38,1.9) -- (2.38,0)
+       arc[start angle=360,end angle=180,x radius=1.18,y radius=0.28];
+  \draw[thick] (1.2,2.8) -- (1.2,0.5);  \draw[thick,fill=black!30] (0.8,0.45) rectangle (1.6,0.58);
+  \node at (1.2,1.25) {$V$;\ $S,\,X$};
+  \draw[-{Stealth},thick] (-1.6,2.2) node[left]{$B,\,S_\mathrm{be}$} -- (0,2.2);
+  \draw[-{Stealth},thick] (2.4,0.9) -- (4.0,0.9) node[right]{$B,\,S,\,X$};
+  \node[align=left,anchor=west] at (5.4,1.5) {$\mathrm{S}+\mathrm{X}\to\mathrm{X}+\mathrm{dX}$\\[2pt]
+    $D=B/V$ hígítási sebesség};
+\end{tikzpicture}
+\caption{Folyamatos, tökéletesen kevert bioreaktor (kemosztát).}
+\label{fig:st-kemosztat}
+\end{figure}
+
+\subsection{Kinetika}
+A biomassza képződési sebessége elsőrendű a biomasszára:
+$r_X=\mu(S)\,X$, ahol $\mu$ a \emph{fajlagos növekedési sebesség}
+[\si{h^{-1}}]. A szubsztrátfogyás a \emph{hozamon} ($Y$, g képződött
+biomassza / g elfogyott szubsztrát) keresztül kapcsolódik ehhez:
+$r_S=-r_X/Y$. A $\mu(S)$ függvényre két gyakori modell:
+\begin{equation}\label{eq:st-kinetika}
+  \text{Monod:}\quad \mu(S)=\frac{\mu_{\max}S}{k_m+S},\qquad
+  \text{inhibíciós (Haldane):}\quad \mu(S)=\frac{\mu_{\max}S}{k_m+S+k_IS^2},
+\end{equation}
+a diasor paramétereivel $\mu_{\max}=\SI{0.53}{h^{-1}}$, $k_m=\SI{0.12}{g/l}$,
+$k_I=\SI{0.4545}{l/g}$. A Monod-kinetika telítési jellegű; az inhibíciós
+kinetikában nagy szubsztrátkoncentráció gátolja a növekedést, ezért
+$\mu(S)$-nek maximuma van (\cref{fig:st-monod}, bal oldal).
+
+\subsection{Mérlegegyenletek}
+A \eqref{eq:m-tke} mérlegek (állandó térfogat, biomassza nem lép be,
+$X_\mathrm{be}=0$), a $D=B/V$ \emph{hígítási sebességgel}:
+\begin{equation}\label{eq:st-modell}
+\boxed{\;
+  \ddt{X} = \bigl(\mu(S) - D\bigr)X,\qquad
+  \ddt{S} = D\,(S_\mathrm{be}-S) - \frac{\mu(S)X}{Y},
+  \qquad X(0)=X_0,\ S(0)=S_0 .\;}
+\end{equation}
+A modell nemlineáris (a $\mu(S)X$ szorzat és a $\mu(S)$ függvény miatt),
+két állapotváltozója $X$ és $S$, bemenetei (irányító változói) $D$ és $S_\mathrm{be}$.
+
+\begin{pelda}{A kemosztát dinamikája Monod-kinetikával}{st-monod}
+Szimuláljuk a reaktor indulását $X_0=\SI{0.1}{g/l}$, $S_0=\SI{4}{g/l}$ kezdeti
+állapotból, $S_\mathrm{be}=\SI{4}{g/l}$, $Y=0{,}4$, $D=\SI{0.3}{h^{-1}}$ mellett!
+
+\Modell
+\eqref{eq:st-modell} Monod-kinetikával; a modell függvénye:
+\matlabkod{ch04/kemosztat.m}
+A kinetikát függvényleíróként (\texttt{p.mu}) adjuk át, így ugyanaz a függvény
+mindkét kinetikával használható.
+
+\Szamitas
+\matlabresz{ch04/fejezet04_peldak.m}{pelda1}
+\begin{kimenet}
+t = 40 h:  X = 1.5374 g/l,  S = 0.1565 g/l
+X max. változása az utolsó 5 h-ban: 9.0e-08 g/l
+\end{kimenet}
+
+\Eredmeny
+A biomassza kb.\ 15 óra alatt felnő, és a reaktor a
+$X=\SI{1.537}{g/l}$, $S=\SI{0.157}{g/l}$ stacionárius állapotba kerül (\cref{fig:st-monod}, jobb oldal).
+
+\Ertelmezes
+Kezdetben a biomassza exponenciálisan nő ($\mu(4)-D\approx\SI{0.21}{h^{-1}}$),
+amíg a szubsztrát el nem fogy; ekkor a növekedési sebesség a hígítással
+kiegyenlítődik. A stacionárius szubsztrátkoncentráció nem függ $S_\mathrm{be}$-től:
+a $\mu(S)=D$ feltétel határozza meg (\cref{sec:st-stac}).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{ch04_monod.pdf}
+\caption{Balra: Monod- és inhibíciós kinetika, a vízszintes vonal a hígítási sebesség.
+Jobbra: a kemosztát indulása Monod-kinetikával.}
+\label{fig:st-monod}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Stacionárius állapotok}\label{sec:st-stac}
+% ---------------------------------------------------------------------
+
+Stacionárius állapotban a deriváltak nullák:
+\[
+  0=\bigl(\mu(S)-D\bigr)X,\qquad 0 = D\,(S_\mathrm{be}-S)-\frac{\mu(S)X}{Y}.
+\]
+Az első egyenletnek két megoldáscsoportja van:
+\begin{enumerate}[nosep]
+  \item $X_\mathrm{s}=0$, ekkor $S_\mathrm{s}=S_\mathrm{be}$: a \emph{kimosódott} állapot
+        (a mikroorganizmusok kiürültek a reaktorból);
+  \item $\mu(S_\mathrm{s})=D$, és ebből $X_\mathrm{s}=Y\,(S_\mathrm{be}-S_\mathrm{s})$.
+\end{enumerate}
+Monod-kinetikára a második egyenletnek egy gyöke van,
+$S_\mathrm{s}=k_mD/(\mu_{\max}-D)$, ha $D<\mu(S_\mathrm{be})$; inhibíciós kinetikára
+– mivel $\mu(S)$-nek maximuma van – két gyöke is lehet. A nemlineáris modellnek
+tehát \emph{több stacionárius állapota} lehet, és felmerül a kérdés: melyik
+valósul meg?
+
+% ---------------------------------------------------------------------
+\section{Linearizálás és lineáris állapottér-modell}\label{sec:st-linear}
+% ---------------------------------------------------------------------
+
+Írjuk a modellt $\dot{\vect{x}}=\vect{f}(\vect{x},\vect{u})$ alakba, ahol
+$\vect{x}=(X,S)^\mathsf{T}$, $\vect{u}=(D,S_\mathrm{be})^\mathsf{T}$. Egy
+$(\vect{x}_\mathrm{s},\vect{u}_\mathrm{s})$ stacionárius munkapont körül
+$\vect{f}$-et Taylor-sorba fejtjük, és megtartjuk az elsőrendű tagokat:
+\[
+  \vect{f}(\vect{x},\vect{u}) \approx \underbrace{\vect{f}(\vect{x}_\mathrm{s},\vect{u}_\mathrm{s})}_{=\vect{0}}
+  + \frac{\partial\vect{f}}{\partial\vect{x}}\bigg|_\mathrm{s}(\vect{x}-\vect{x}_\mathrm{s})
+  + \frac{\partial\vect{f}}{\partial\vect{u}}\bigg|_\mathrm{s}(\vect{u}-\vect{u}_\mathrm{s}).
+\]
+Az eltérésváltozókkal ($\Delta\vect{x}=\vect{x}-\vect{x}_\mathrm{s}$,
+$\Delta\vect{u}=\vect{u}-\vect{u}_\mathrm{s}$) ez a \eqref{eq:sz-lti} alakú
+lineáris állapottér-modell:
+\begin{equation}\label{eq:st-lin}
+  \ddt{\Delta\vect{x}} = \mat{A}\,\Delta\vect{x} + \mat{B}\,\Delta\vect{u},\qquad
+  \mat{A}=\frac{\partial\vect{f}}{\partial\vect{x}}\bigg|_\mathrm{s},\quad
+  \mat{B}=\frac{\partial\vect{f}}{\partial\vect{u}}\bigg|_\mathrm{s}.
+\end{equation}
+A kemosztátra a parciális deriváltakat kiszámítva ($\mu'=\dd\mu/\dd S$):
+\begin{equation}\label{eq:st-AB}
+  \mat{A} = \begin{pmatrix} \mu(S_\mathrm{s})-D_\mathrm{s} & X_\mathrm{s}\mu'(S_\mathrm{s})\\[3pt]
+     -\mu(S_\mathrm{s})/Y & -D_\mathrm{s}-X_\mathrm{s}\mu'(S_\mathrm{s})/Y\end{pmatrix},\qquad
+  \mat{B} = \begin{pmatrix} -X_\mathrm{s} & 0\\ S_\mathrm{be,s}-S_\mathrm{s} & D_\mathrm{s}\end{pmatrix}.
+\end{equation}
+A Jacobi-mátrixot bonyolultabb modellekre numerikusan, centrális
+differenciákkal számítjuk (\texttt{jacobi\_numerikus.m}).
+
+\subsection{Stabilitás a sajátértékek alapján}
+
+A lineáris modell megoldása a $\mat{A}$ sajátértékeihez tartozó
+$e^{\lambda_jt}$ tagok kombinációja. A munkapont
+\begin{itemize}[nosep]
+  \item \textbf{aszimptotikusan stabil}, ha minden sajátérték valós része negatív;
+  \item \textbf{instabil}, ha legalább egy sajátérték valós része pozitív.
+\end{itemize}
+Ljapunov linearizálási tétele szerint ez a nemlineáris rendszer munkapontjára
+is érvényes, ha egyik sajátérték valós része sem nulla. Két állapotváltozó
+esetén a munkapont \emph{típusát} a nyom ($\tau=\operatorname{tr}\mat{A}$) és a
+determináns ($\Delta=\det\mat{A}$) is megadja (\cref{fig:st-tipusok}):
+\[
+  \lambda_{1,2}=\frac{\tau\pm\sqrt{\tau^2-4\Delta}}{2}:\qquad
+  \begin{cases}
+    \Delta<0 & \text{nyeregpont (instabil)},\\
+    \Delta>0,\ \tau^2\ge4\Delta & \text{csomópont (stabil, ha } \tau<0),\\
+    \Delta>0,\ \tau^2<4\Delta & \text{fókusz, lengő (stabil, ha } \tau<0).
+  \end{cases}
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.95]
+  \draw[-{Stealth}] (-3.4,0) -- (3.4,0) node[right]{$\tau=\operatorname{tr}\mat{A}$};
+  \draw[-{Stealth}] (0,-1.5) -- (0,3.1) node[above]{$\Delta=\det\mat{A}$};
+  \draw[thick,pebordo,domain=-3.2:3.2,smooth] plot(\x,{\x*\x/4}) node[right,font=\footnotesize]{$\tau^2=4\Delta$};
+  \node[font=\footnotesize] at (0,-0.9) {nyeregpont};
+  \node[font=\footnotesize,align=center] at (-1.1,1.7) {stabil\\fókusz};
+  \node[font=\footnotesize,align=center] at (1.1,1.7) {instabil\\fókusz};
+  \node[font=\footnotesize,align=center] at (-2.7,0.8) {stabil\\csomópont};
+  \node[font=\footnotesize,align=center] at (2.7,0.8) {instabil\\csomópont};
+\end{tikzpicture}
+\caption{A kétváltozós lineáris rendszer munkapontjának típusa a nyom és a determináns szerint.}
+\label{fig:st-tipusok}
+\end{figure}
+
+\begin{pelda}{Stacionárius állapotok és stabilitásuk}{st-stab}
+Határozzuk meg a kemosztát stacionárius állapotait Monod- és inhibíciós
+kinetikával ($D=\SI{0.3}{h^{-1}}$, $S_\mathrm{be}=\SI{4}{g/l}$, $Y=0{,}4$), és
+vizsgáljuk meg a stabilitásukat!
+
+\Modell
+Stacionárius állapotok: a kimosódott állapot és a $\mu(S)=D$ gyökei,
+$X_\mathrm{s}=Y(S_\mathrm{be}-S_\mathrm{s})$. Stabilitás: a \eqref{eq:st-AB}
+Jacobi-mátrix sajátértékei.
+
+\Szamitas
+A $\mu(S)=D$ gyököket előjelváltás-kereséssel és \texttt{fzero}-val találjuk meg:
+\matlabkod{ch04/stac_kemosztat.m}
+\matlabkod{ch04/jacobi_numerikus.m}
+\matlabresz{ch04/fejezet04_peldak.m}{pelda2}
+\begin{kimenet}
+X = 0.0000, S = 4.0000 g/l:  sajátértékek [-0.3 0.2146]  -> instabil
+X = 1.5374, S = 0.1565 g/l:  sajátértékek [-0.3 -3.197]  -> stabil
+
+X = 0.0000, S = 4.0000 g/l:  sajátértékek [-0.3 -0.1139]  -> stabil
+X = 1.5302, S = 0.1746 g/l:  sajátértékek [-0.3 -2.262]  -> stabil
+X = 0.9951, S = 1.5122 g/l:  sajátértékek [0.1698 -0.3]  -> instabil
+\end{kimenet}
+
+\Eredmeny
+\begin{center}\small
+\begin{tabular}{llccl}
+\toprule
+kinetika & állapot & $X_\mathrm{s}$ [\si{g/l}] & $S_\mathrm{s}$ [\si{g/l}] & típus\\
+\midrule
+Monod & kimosódott & 0 & 4 & nyeregpont (instabil)\\
+      & üzemi      & 1,537 & 0,157 & stabil csomópont\\
+\midrule
+inhibíciós & kimosódott & 0 & 4 & stabil csomópont\\
+           & üzemi      & 1,530 & 0,175 & stabil csomópont\\
+           & középső    & 0,995 & 1,512 & nyeregpont (instabil)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Ertelmezes
+Monod-kinetikánál a kimosódott állapot instabil: kevés beoltott biomassza is
+felnő, és a reaktor mindig az üzemi állapotba kerül. Inhibíciós kinetikánál
+viszont \emph{két} stabil állapot van (\emph{bistabilitás}): a nagy
+szubsztrátkoncentráció gátolja a növekedést, ezért ha a reaktorban kevés a
+biomassza és sok a szubsztrát, a kultúra kimosódik. A középső, instabil
+nyeregpontot nem lehet szabályozás nélkül fenntartani; rajta halad át az a
+\emph{szeparatrix}, amely a két stabil állapot vonzási tartományát elválasztja
+(\cref{fig:st-bistabil}).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{ch04_bistabil.pdf}
+\caption{Inhibíciós kinetikájú kemosztát fázisképe ($D=\SI{0.3}{h^{-1}}$). A pályák
+a kezdőpontjuktól (kör) függően az üzemi állapotba (kék) vagy a kimosódott
+állapotba (piros) futnak; a négyzetek a stacionárius állapotok.}
+\label{fig:st-bistabil}
+\end{figure}
+
+\begin{pelda}{A linearizált modell}{st-lin}
+Írjuk fel a Monod-kinetikájú kemosztát linearizált állapottér-modelljét az
+üzemi munkapontban, és becsüljük meg vele az új stacionárius állapotot, ha
+a betáplált szubsztrátkoncentráció \SI{4}{}-ről \SI{4.4}{g/l}-re nő!
+
+\Modell
+\eqref{eq:st-lin} és \eqref{eq:st-AB} a $X_\mathrm{s}=\SI{1.537}{g/l}$,
+$S_\mathrm{s}=\SI{0.157}{g/l}$, $D_\mathrm{s}=\SI{0.3}{h^{-1}}$ munkapontban; bemenet
+$\Delta\vect{u}=(0,\;0{,}4)^\mathsf{T}$. Az új stacionárius eltérés
+$\Delta\vect{x}_\mathrm{s}=-\mat{A}^{-1}\mat{B}\,\Delta\vect{u}$.
+
+\Szamitas
+\matlabresz{ch04/fejezet04_peldak.m}{pelda3}
+\begin{kimenet}
+A = [-2.776e-16 1.279;-0.75 -3.497]
+|A - A_analitikus| = 6.7e-10
+B = [-1.537 0;3.843 0.3]
+Sbe = 4,4 g/l: lineáris modell X = 1.6974, S = 0.1565
+              nemlineáris   X = 1.6974, S = 0.1565
+\end{kimenet}
+
+\Eredmeny
+$\mat{A}=\begin{pmatrix}0 & 1{,}279\\ -0{,}75 & -3{,}497\end{pmatrix}$ \si{h^{-1}}-es egységekben,
+$\mat{B}=\begin{pmatrix}-1{,}537 & 0\\ 3{,}843 & 0{,}3\end{pmatrix}$; a numerikus és az analitikus
+Jacobi-mátrix $10^{-9}$ pontossággal egyezik. Az új állapot $X=\SI{1.697}{g/l}$,
+$S=\SI{0.157}{g/l}$, a nemlineáris modellel azonosan.
+
+\Ertelmezes
+$\mat{A}$ bal felső eleme nulla, mert a munkapontban $\mu=D$. Az
+$S_\mathrm{be}$ változására a lineáris és a nemlineáris modell pontosan ugyanazt
+adja, mert a stacionárius $S$ nem függ $S_\mathrm{be}$-től, és $X$ lineárisan függ
+tőle. A hígítási sebesség változására ez már nem igaz (\ref{fel:st-f2}.\ feladat).
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Ragadozó–zsákmány rendszer és határciklus}\label{sec:st-ragadozo}
+% ---------------------------------------------------------------------
+
+Egészítsük ki a kemosztátot egy második mikroorganizmussal, amely az elsőt
+fogyasztja (\emph{áldozat–ragadozó} rendszer):
+$\mathrm{S}+\mathrm{X}_1\to\mathrm{X}_1+\mathrm{dX}_1$,
+$\mathrm{X}_1+\mathrm{X}_2\to\mathrm{X}_2+\mathrm{dX}_2$. A mérlegek
+\begin{equation}\label{eq:st-ragadozo}
+\begin{aligned}
+  \ddt{S}   &= D(S_\mathrm{be}-S) - Y_{S/X_1}\,\mu_1x_1, & \mu_1&=\mu_{1,\max}\frac{S}{K_S+S},\\
+  \ddt{x_1} &= -Dx_1 + \mu_1x_1 - Y_{X_1/X_2}\,\mu_2x_2, & \mu_2&=\mu_{2,\max}\frac{x_1}{K_{X_1}+x_1},\\
+  \ddt{x_2} &= -Dx_2 + \mu_2x_2 .
+\end{aligned}
+\end{equation}
+Az együttélési stacionárius állapotban $\mu_2(x_1)=D$, amiből
+$x_{1,\mathrm{s}}=K_{X_1}D/(\mu_{2,\max}-D)$; $S_\mathrm{s}$ a szubsztrátmérlegből,
+$x_{2,\mathrm{s}}$ a zsákmány-mérlegből adódik (\texttt{stac\_ragadozo.m}).
+
+Ha egy paraméter változtatásával egy komplex sajátérték-pár valós része
+nullán halad át, a stabil fókusz instabillá válik, és körülötte egy stabil,
+periodikus pálya, \emph{határciklus} alakul ki. Ez a \emph{Hopf-bifurkáció}:
+a rendszer magától, külső gerjesztés nélkül oszcillál.
+
+\begin{pelda}{Ragadozó–zsákmány kemosztát}{st-ragadozo}
+Vizsgáljuk a \eqref{eq:st-ragadozo} rendszert $D=\SI{0.15}{h^{-1}}$,
+$\mu_{1,\max}=\SI{0.8}{h^{-1}}$, $K_S=\SI{5}{g/l}$, $S_\mathrm{be}=\SI{30}{g/l}$,
+$Y_{S/X_1}=2$, $Y_{X_1/X_2}=1{,}5$, $K_{X_1}=\SI{5}{g/l}$ mellett
+(saját választás; a diasor paraméterei nem ismertek), a ragadozó
+$\mu_{2,\max}=0{,}25;\,0{,}35;\,0{,}40\ \si{h^{-1}}$ maximális növekedési sebességével!
+
+\Modell
+\eqref{eq:st-ragadozo}, három állapotváltozó; stacionárius állapot és Jacobi-mátrix
+a fenti módon; szimuláció $S=30$, $x_1=x_2=\SI{1}{g/l}$ kezdőállapotból, \SI{500}{h}-ig.
+
+\Szamitas
+\matlabkod{ch04/ragadozo_zsakmany.m}
+\matlabresz{ch04/fejezet04_peldak.m}{pelda4}
+\begin{kimenet}
+mu2max = 0.25: S = 2.604, x1 = 7.500, x2 = 4.132
+   sajátértékek [-0.8977 -0.15 -0.0656]
+mu2max = 0.35: S = 6.861, x1 = 3.750, x2 = 5.213
+   sajátértékek [-0.15+0i -0.03959+0.2517i -0.03959-0.2517i]
+mu2max = 0.40: S = 9.238, x1 = 3.000, x2 = 4.921
+   sajátértékek [-0.15+0i 0.01+0.2486i 0.01-0.2486i]
+\end{kimenet}
+
+\Eredmeny
+$\mu_{2,\max}=0{,}25$-nél a munkapont \emph{stabil csomópont} (három negatív valós
+sajátérték), $0{,}35$-nél \emph{stabil fókusz} (csillapodó lengés), $0{,}40$-nél
+\emph{instabil fókusz}: a rendszer határciklusra áll be, a zsákmány koncentrációja
+kb.\ \SI{1.8}{} és \SI{4.9}{g/l} között leng (\cref{fig:st-ragadozo}).
+
+\Ertelmezes
+A ragadozó erősödésével a zsákmány stacionárius koncentrációja csökken
+($x_{1,\mathrm{s}}=7{,}5\to3{,}0$), a csatolás pedig egyre erősebb lesz:
+a ragadozó „túleszi” a zsákmányt, majd maga is visszaesik. A lengés egy
+bifurkációs pontnál ($\mu_{2,\max}\approx0{,}386$, \ref{fel:st-f5}.\ feladat)
+születik meg. Ez nem numerikus hiba: a lineáris modell sajátértékei előre jelzik.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{ch04_ragadozo.pdf}
+\caption{A ragadozó–zsákmány kemosztát a ragadozó három maximális
+növekedési sebességére: időfüggvények (fent) és fáziskép (lent). Balról jobbra:
+stabil csomópont, stabil fókusz, határciklus.}
+\label{fig:st-ragadozo}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:st-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A nemlineáris modellnek több stacionárius állapota lehet; a kemosztátban
+        mindig létezik a kimosódott állapot, mellette a $\mu(S)=D$ gyökei adják az üzemi állapotokat.
+  \item A munkapont körüli linearizálással
+        $\dot{\Delta\vect{x}}=\mat{A}\Delta\vect{x}+\mat{B}\Delta\vect{u}$ lineáris
+        állapottér-modellt kapunk; $\mat{A}$ és $\mat{B}$ a Jacobi-mátrixok.
+  \item A munkapont stabil, ha $\mat{A}$ minden sajátértékének valós része negatív;
+        két változónál a nyom és a determináns a típust is megadja (csomópont, fókusz, nyeregpont).
+  \item Inhibíciós kinetikánál bistabilitás léphet fel: a kezdeti állapottól
+        függ, hogy a reaktor üzemi vagy kimosódott állapotba kerül.
+  \item Egy komplex sajátérték-pár valós részének előjelváltása (Hopf-bifurkáció)
+        határciklust, önfenntartó lengést hoz létre.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch04} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet04\_peldak.m} -- a 4.1--4.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet04\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{kemosztat.m}, \texttt{stac\_kemosztat.m}, \texttt{jacobi\_numerikus.m},
+        \texttt{ragadozo\_zsakmany.m}, \texttt{stac\_ragadozo.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/04\_bioreaktor\_stabilitas.ipynb}
+és \texttt{python/04\_bioreaktor\_stabilitas\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:st-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Kimosódás és maximális termelékenység}{st-f1}
+Monod-kinetikájú kemosztátban ($\mu_{\max}=\SI{0.53}{h^{-1}}$, $k_m=\SI{0.12}{g/l}$,
+$S_\mathrm{be}=\SI{4}{g/l}$, $Y=0{,}4$) mekkora az a hígítási sebesség, amely fölött a
+kultúra kimosódik? Melyik hígítási sebességnél maximális a biomassza-termelékenység
+($DX_\mathrm{s}$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:st-f1}]
+\Modell
+Az üzemi állapot $S_\mathrm{s}(D)=k_mD/(\mu_{\max}-D)$, $X_\mathrm{s}=Y(S_\mathrm{be}-S_\mathrm{s})$;
+létezésének feltétele $S_\mathrm{s}<S_\mathrm{be}$, azaz $D<D_\mathrm{krit}=\mu(S_\mathrm{be})$.
+A termelékenység $P(D)=DX_\mathrm{s}(D)$ [\si{g/(l.h)}], ennek maximumát keressük.
+
+\Szamitas
+$D_\mathrm{krit}=0{,}53\cdot4/(0{,}12+4)=\SI{0.5146}{h^{-1}}$. A $\dd P/\dd D=0$ feltételből
+$D_\mathrm{opt}=\mu_{\max}\bigl(1-\sqrt{k_m/(k_m+S_\mathrm{be})}\bigr)=0{,}53\,(1-0{,}1707)=\SI{0.4395}{h^{-1}}$;
+a numerikus keresés (\texttt{fminbnd}) ugyanezt adja, $P_{\max}=\SI{0.6008}{g/(l.h)}$,
+ekkor $X_\mathrm{s}=\SI{1.367}{g/l}$.
+
+\Eredmeny
+$D_\mathrm{krit}=\SI{0.515}{h^{-1}}$; $D_\mathrm{opt}=\SI{0.440}{h^{-1}}$, $P_{\max}=\SI{0.601}{g/(l.h)}$.
+
+\Ertelmezes
+A termelékenység maximuma közel van a kimosódási határhoz: a $D=0{,}3$-as
+üzemhez képest kétszer annyi biomassza állítható elő ($0{,}46\to0{,}60$),
+de a kimosódástól már csak \SI{15}{\percent}-os biztonsági tartalékkal. A
+gyakorlatban ezért kissé $D_\mathrm{opt}$ alatt üzemeltetnek.
+\end{megoldas}
+
+\begin{feladat}{Meddig jó a lineáris modell?}{st-f2}
+A Monod-kinetikájú kemosztát linearizált modelljével (munkapont: $D=\SI{0.3}{h^{-1}}$)
+becsülje meg a stacionárius állapotot $D=\SI{0.33}{h^{-1}}$ és $D=\SI{0.45}{h^{-1}}$ esetén,
+és vesse össze a nemlineáris modellel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:st-f2}]
+\Modell
+$\Delta\vect{x}_\mathrm{s}=-\mat{A}^{-1}\mat{B}\Delta\vect{u}$,
+$\Delta\vect{u}=(\Delta D,0)^\mathsf{T}$, $\mat{A}$, $\mat{B}$ a \ref{pel:st-lin}.\ példából;
+a nemlineáris megoldás $S_\mathrm{s}=k_mD/(\mu_{\max}-D)$, $X_\mathrm{s}=Y(S_\mathrm{be}-S_\mathrm{s})$.
+
+\Szamitas
+A szkript kimenete:
+$D=0{,}33$: lineáris $X=1{,}5230$, $S=0{,}1926$; nemlineáris $X=1{,}5208$, $S=0{,}1980$.
+$D=0{,}45$: lineáris $X=1{,}4653$, $S=0{,}3369$; nemlineáris $X=1{,}3300$, $S=0{,}6750$ [\si{g/l}].
+
+\Eredmeny
+\SI{10}{\percent}-os változásnál a hiba $X$-ben \SI{0.15}{\percent}, $S$-ben \SI{3}{\percent};
+\SI{50}{\percent}-os változásnál $X$-ben \SI{10}{\percent}, $S$-ben \SI{50}{\percent}.
+
+\Ertelmezes
+A linearizált modell a munkapont kis környezetében pontos, és kiválóan
+használható szabályozótervezésre. Nagy változásnál – különösen a kimosódási
+határ közelében, ahol $S_\mathrm{s}(D)$ meredeken nő – a nemlineáris modellt kell használni.
+\end{megoldas}
+
+\begin{feladat}{A bistabilitás tartománya}{st-f3}
+Inhibíciós kinetikánál mely hígítási sebességeknél van két üzemi stacionárius
+állapot ($S_\mathrm{be}=\SI{4}{g/l}$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:st-f3}]
+\Modell
+A $\mu(S)=D$ egyenletnek a $(0,S_\mathrm{be})$ intervallumban két gyöke van, ha
+$\mu(S_\mathrm{be})<D<\max_S\mu(S)$. Az inhibíciós $\mu(S)$ maximuma
+$\dd\mu/\dd S=0$-ból $S^*=\sqrt{k_m/k_I}$-nél van.
+
+\Szamitas
+$S^*=\sqrt{0{,}12/0{,}4545}=\SI{0.514}{g/l}$, $\mu(S^*)=\SI{0.3613}{h^{-1}}$;
+$\mu(S_\mathrm{be})=0{,}53\cdot4/(0{,}12+4+0{,}4545\cdot16)=\SI{0.1861}{h^{-1}}$.
+
+\Eredmeny
+$\SI{0.186}{h^{-1}}<D<\SI{0.361}{h^{-1}}$ között három stacionárius állapot van
+(kimosódott, üzemi, középső); $D<0{,}186$-nál csak egy üzemi (és az instabil kimosódott),
+$D>0{,}361$-nél csak a kimosódott állapot létezik.
+
+\Ertelmezes
+A bistabil tartományban az indítás módja dönt: nagy szubsztrátkoncentrációjú
+reaktorba kevés biomasszát oltva a kultúra kimosódik. Ezért inhibíciós
+szubsztrátnál a reaktort kis $D$-vel vagy szakaszos előneveléssel indítják,
+és csak utána emelik a hígítási sebességet.
+\end{megoldas}
+
+\begin{feladat}{Lengésidő és csillapodás}{st-f4}
+Az \ref{pel:st-ragadozo}.\ példában $\mu_{2,\max}=\SI{0.35}{h^{-1}}$ esetén
+mekkora a csillapodó lengés periódusideje és csillapodási időállandója?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:st-f4}]
+\Modell
+A komplex sajátérték-pár $\lambda=\sigma\pm i\omega$ esetén a lineáris
+megoldás $e^{\sigma t}\cos\omega t$ jellegű: a periódus $T=2\pi/\omega$, a
+csillapodási időállandó $-1/\sigma$.
+
+\Szamitas
+$\lambda=-0{,}0396\pm0{,}2517i$ [\si{h^{-1}}]: $T=2\pi/0{,}2517=\SI{24.96}{h}$,
+$-1/\sigma=1/0{,}0396=\SI{25.26}{h}$.
+
+\Eredmeny
+A lengés periódusa kb.\ \SI{25}{h}, az amplitúdó \SI{25}{h} alatt $e$-ad részére csökken.
+
+\Ertelmezes
+Mivel a csillapodási idő egy periódussal egyezik meg, egy periódus alatt
+az amplitúdó csak kb.\ harmadára csökken: a lengés jól látható, több napig
+tart (\cref{fig:st-ragadozo}, középső oszlop). Közel vagyunk a stabilitás határához.
+\end{megoldas}
+
+\begin{feladat}{A Hopf-bifurkáció helye}{st-f5}
+Határozza meg azt a $\mu_{2,\max}$ értéket, amelynél a ragadozó–zsákmány
+rendszer együttélési állapota elveszti stabilitását!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:st-f5}]
+\Modell
+Keressük $\mu_{2,\max}$-nak azt az értékét, ahol a Jacobi-mátrix legnagyobb
+valós részű sajátértékének valós része nulla:
+$g(\mu_{2,\max})=\max_j\operatorname{Re}\lambda_j=0$.
+
+\Szamitas
+$g(0{,}36)<0$ és $g(0{,}40)>0$, ezért a gyök a $[0{,}36;\,0{,}40]$ intervallumban van; az
+\texttt{fzero} megoldó (minden lépésben új stacionárius állapotot és Jacobi-mátrixot számolva)
+$\mu_{2,\max}=\SI{0.3858}{h^{-1}}$-t ad.
+
+\Eredmeny
+A Hopf-pont $\mu_{2,\max}\approx\SI{0.386}{h^{-1}}$; e fölött a rendszer határciklusra áll be.
+
+\Ertelmezes
+A bifurkációs pont a paramétertér két minőségileg különböző tartományát
+választja el. A modellalapú elemzés megmutatja, mely üzemi paraméterek
+(itt pl.\ a hígítási sebesség növelése) tolják el ezt a határt – lengő
+bioreaktor ugyanis termelés szempontjából általában nem kívánatos.
+\end{megoldas}
