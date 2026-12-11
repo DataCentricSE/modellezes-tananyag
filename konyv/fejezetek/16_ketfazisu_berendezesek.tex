@@ -1,0 +1,385 @@
+% =====================================================================
+%  16. fejezet – Kétfázisú berendezések
+%  Forrás: VEMKFOM458M_12_KetF_Berend.pdf (Árva P., Németh S.)
+% =====================================================================
+\chapter[Gáz--folyadék berendezések]{Gáz--folyadék berendezések modellezése és tervezése}\label{ch:ketfazisu}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A \cref{ch:anyagatadas,ch:kemiszorpcio}.\ fejezet az elemi felületen és a fáziselemen
+adódó átadási sebességet írta le. Most ezekből \emph{szintézissel} felépítjük a berendezés modelljét: a fáziselemek
+halmazából fajlagos felületet, az átadási sebességből forrástagot számítunk, majd a fázisok áramlási modelljébe
+illesztjük. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ki tudja számítani a fajlagos határfelületet buborékméret-eloszlásból;
+  \item fel tudja írni a gáz- és a folyadékfázis forrástagját fizikai abszorpció és kemiszorpció esetén;
+  \item meg tudja tervezni egy kevert és egy buborékoszlopos gáz--folyadék reaktor méretét egy ipari példán.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Szintézis: a fáziselemektől a forrástagig}\label{sec:kb-szintezis}
+% ---------------------------------------------------------------------
+
+\paragraph{Fáziselem.} A diszpergált fázis elemei (buborékok, cseppek) jellemző mérete $r_e$, felülete $F_e$,
+térfogata $V_e$; gömbre $F_e=4\pi r_e^2$, $V_e=\frac43\pi r_e^3$. Egy elem komponensmérlege
+\begin{equation}\label{eq:kb-elem}
+  V_e\ddt{c_{\mathrm{AF}}}=F_e\,\beta\bigl(c^*_{\mathrm{AF}}-c_{\mathrm{AF}}\bigr)\quad[\si{kmol/s}],\qquad c^*_{\mathrm{AF}}=Hc_{\mathrm{AG}} .
+\end{equation}
+
+\paragraph{Két fázis egy térfogatelemben.} A $\Delta V=V_\mathrm{G}+V_\mathrm{F}$ térfogatelemben a
+térfogathányadok $\varepsilon_\mathrm{G}=V_\mathrm{G}/\Delta V$, $\varepsilon_\mathrm{F}=1-\varepsilon_\mathrm{G}$. Ha
+egységnyi térfogatban $n$ darab (\si{db/m^3}) elem van, a \emph{fajlagos határfelület}
+\begin{equation}\label{eq:kb-omega}
+  \omega=n\langle F_e\rangle=\frac{6\varepsilon_\mathrm{G}}{d_{32}},\qquad
+  d_{32}=\frac{\langle d_e^3\rangle}{\langle d_e^2\rangle}\quad\text{(Sauter-átmérő)},
+\end{equation}
+ahol $n=\varepsilon_\mathrm{G}/\langle V_e\rangle$. A $\Delta V$ térfogatban $\omega\Delta V$ felületen át megy végbe az
+átadás, ami az egyik fázisban nyelőt, a másikban forrást jelent.
+
+\begin{pelda}{Fajlagos felület buborékméret-eloszlásból}{kb-omega}
+A buborékok átmérője normális eloszlású, $\langle d_e\rangle=\SI{3}{mm}$, szórása \SI{1}{mm}; a gáztérfogat-hányad
+$\varepsilon_\mathrm{G}=0{,}15$. Mekkora a fajlagos határfelület? Mekkora hibát okozna, ha minden buborékot
+átlagos méretűnek tekintenénk?
+
+\Modell
+$\langle d^2\rangle=\mu^2+\sigma^2$, $\langle d^3\rangle=\mu^3+3\mu\sigma^2$; $\langle F_e\rangle=\pi\langle d^2\rangle$,
+$\langle V_e\rangle=\frac\pi6\langle d^3\rangle$, \eqref{eq:kb-omega}. Ellenőrzés \num{e6} elemű Monte-Carlo-mintával.
+
+\Szamitas
+\matlabresz{ch16/fejezet16_peldak.m}{pelda1}
+\begin{kimenet}
+<Fe> = 31.42 mm2, <Ve> = 18.85 mm3, n = 7.958e+06 db/m3
+omega = n<Fe> = 250.0 m2/m3;  d32 = 3.60 mm
+6 epsG/d32 = 250.0 m2/m3;  6 epsG/<d> = 300.0 m2/m3
+Monte-Carlo: omega = 249.9 m2/m3
+\end{kimenet}
+
+\Eredmeny
+$\omega=\SI{250}{m^2/m^3}$; az átlagos átmérővel számolva \SI{300}{m^2/m^3}, azaz \SI{20}{\percent}-kal több adódna.
+
+\Ertelmezes
+A nagy buborékok sok gázt visznek, de térfogatukhoz képest kevés felületet adnak, ezért a fajlagos felületet a
+Sauter-átmérő határozza meg, nem a számtani átlag. A méreteloszlás szélesedése (pl.\ koaleszcencia miatt) a
+gázhányad változatlansága mellett is csökkenti a felületet.
+\end{pelda}
+
+\paragraph{Forrástagok.} A fáziselemen számított áramsűrűséget a fajlagos felülettel szorozva a térfogati
+forrássűrűséget kapjuk (\si{kmol/(m^3.s)}, a diszperzió térfogatára vonatkoztatva):
+\begin{itemize}[nosep]
+  \item gázoldali gátlás: $R_\mathrm{A}=\omega\beta_\mathrm{G}\bigl(c_{\mathrm{AG}}-c^*_{\mathrm{AG}}\bigr)$;
+  \item folyadékoldali gátlás: $R_\mathrm{A}=\omega\beta_\mathrm{F}\bigl(c^*_{\mathrm{AF}}-c_{\mathrm{AF}}\bigr)$;
+  \item általános eset (kétfilm-elmélet, \cref{sec:aa-ketfilm}), kemiszorpcióval kiegészítve:
+\end{itemize}
+\begin{equation}\label{eq:kb-forras}
+  R_\mathrm{A}=\omega\,\frac{1}{\dfrac{\tanh\mathrm{Ha}}{\mathrm{Ha}\,\beta_\mathrm{F}}+\dfrac{H}{\beta_\mathrm{G}}}
+  \Bigl(Hc_{\mathrm{AG}}-\frac{c_{\mathrm{AF}}}{\cosh\mathrm{Ha}}\Bigr).
+\end{equation}
+A folyadékfázis mérlegében a forrás $R_\mathrm{A}/\varepsilon_\mathrm{F}$ (\si{kmol} per \si{m^3} folyadék), és ehhez járul
+a főrészbeli reakció, $-kc_{\mathrm{AF}}$; a gázfázisban a nyelő $-R_\mathrm{A}/\varepsilon_\mathrm{G}$. Lassú reakciónál
+($\mathrm{Ha}\to0$) a zárójeles tényező $Hc_{\mathrm{AG}}-c_{\mathrm{AF}}$, és a reakció csak a főrészben számít.
+
+% ---------------------------------------------------------------------
+\section{A berendezés modellje}\label{sec:kb-berendezes}
+% ---------------------------------------------------------------------
+
+A berendezés modelljéhez a következőket kell megadni: egy- vagy többfázisú-e a rendszer; a fázisok áramlási modelljét
+(TKE, dugattyús, diszperziós, \cref{ch:rtd}); az üzemmódot (szakaszos, folyamatos, rátáplálásos); a termodinamikai
+összefüggéseket (oldhatóság, fizikai jellemzők, sebességi egyenletek); végül a hidrodinamikai és átadási paraméterek
+korrelációit ($\varepsilon_\mathrm{G}$, $d_b$, $\omega$, $\beta$ a keverési, illetve gázsebesség függvényében).
+
+Ha mindkét fázis tökéletesen kevert, a mérlegegyenletek ($V$ a diszperzió térfogata):
+\begin{align}
+  \frac{\dd(V\varepsilon_\mathrm{F})}{\dd t}&=B_\text{be}-B_\text{ki},\\
+  \frac{\dd(V\varepsilon_\mathrm{F}c_{\mathrm{AF}})}{\dd t}&=B_\text{be}c_{\mathrm{A,be}}-B_\text{ki}c_{\mathrm{AF}}+VR_\mathrm{A}-V\varepsilon_\mathrm{F}kc_{\mathrm{AF}},\label{eq:kb-tke-F}\\
+  \frac{\dd(V\varepsilon_\mathrm{G}c_{\mathrm{AG}})}{\dd t}&=G_\text{be}c_{\mathrm{AG,be}}-G_\text{ki}c_{\mathrm{AG}}-VR_\mathrm{A}.\label{eq:kb-tke-G}
+\end{align}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.9]
+  % kevert reaktor
+  \draw[thick] (0,0) rectangle (2.4,3.0);
+  \fill[pekek!12] (0.02,0.02) rectangle (2.38,2.4);
+  \draw[thick] (1.2,3.6) -- (1.2,0.9);
+  \draw[thick] (0.75,0.9) -- (1.65,0.9); \draw[thick] (0.75,0.75) rectangle (1.65,1.05);
+  \draw[->,thick] (-0.8,0.35) -- (0.6,0.35) node[pos=0.1,above]{G};
+  \draw[->,thick] (-0.8,2.0) -- (0,2.0) node[pos=0.1,above]{L};
+  \draw[->,thick] (2.4,1.3) -- (3.2,1.3) node[right]{L};
+  \draw[->,thick] (1.9,3.0) -- (1.9,3.7) node[above]{G};
+  \foreach \x/\y in {0.4/1.5,0.7/1.9,1.6/1.6,2.0/2.0,0.5/0.6,1.9/0.6,0.9/2.2,1.5/2.25,2.1/1.2,0.3/1.0}
+     \draw[pekek] (\x,\y) circle (0.07);
+  \node at (1.2,-0.4) {kevert reaktor (TKE--TKE)};
+  % buborékoszlop
+  \begin{scope}[xshift=6cm]
+  \draw[thick] (0,0) rectangle (1.6,4.0);
+  \fill[pekek!12] (0.02,0.02) rectangle (1.58,3.5);
+  \draw[->,thick] (0.8,-0.7) -- (0.8,0.1) node[pos=0,below]{G};
+  \draw[->,thick] (-0.8,3.0) -- (0,3.0) node[pos=0.1,above]{L};
+  \draw[->,thick] (1.6,0.5) -- (2.4,0.5) node[right]{L};
+  \draw[->,thick] (0.8,4.0) -- (0.8,4.6) node[above]{G};
+  \foreach \y in {0.4,0.8,...,3.3} { \draw[pekek] (0.5,\y) circle (0.06); \draw[pekek] (1.1,\y+0.2) circle (0.06); }
+  \draw[<->] (2.0,0.02) -- node[right]{$Z$} (2.0,3.5);
+  \node at (0.8,-1.5) {buborékoszlop (gáz: dugattyús, folyadék: TKE)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Két gyakori gáz--folyadék reaktortípus és áramlási modelljük.}
+\label{fig:kb-reaktorok}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Tervezési példa: o-xilol oxidációja levegővel}\label{sec:kb-tervezes}
+% ---------------------------------------------------------------------
+
+A feladat egy o-toluilsav-üzem reaktorának méretezése. A reakció
+\[
+  \text{o-xilol}+1{,}5\,\mathrm{O_2}\longrightarrow\text{o-toluilsav}+\mathrm{H_2O},
+\]
+$p=\SI{13.6}{bar}$, $T=\SI{160}{\celsius}$. Évi \SI{30000}{t} termeléshez (\SI{8000}{h}) \SI{27.5}{kmol/h} xilolnak kell
+elreagálnia; a konverzió menetenként \SI{16}{\percent}, így a betáplált (friss + recirkulált) xilol \SI{172}{kmol/h},
+$L=\SI{24.4}{m^3/h}$. Az oxigénigény $27{,}5\cdot1{,}5=\SI{41.25}{kmol/h}$; \SI{25}{\percent} felesleggel
+\SI{51.5}{kmol/h} O$_2$, azaz $G=\SI{245}{kmol/h}$ levegő. A belépő oxigén parciális nyomása $0{,}21\cdot13{,}6=\SI{2.86}{bar}$.
+Az oxigén oldhatósága $p_\mathrm{A}=\mathcal{H}c_\mathrm{A}$, $\mathcal{H}=\SI{126.6}{m^3.bar/kmol}$; a reakció az oldott oxigénre nézve
+pszeudo-elsőrendű, $r_\mathrm{B}=kc_\mathrm{A}$, $k=\SI{2400}{h^{-1}}$; $D_{\mathrm{O_2}}=\SI{5.2e-6}{m^2/h}$, $\rho_\mathrm{L}=\SI{750}{kg/m^3}$,
+$\mu_\mathrm{L}=\SI{0.828}{kg/(m.h)}$.
+
+\begin{pelda}{Anyagmérleg és naiv térfogatbecslés}{kb-naiv}
+Mekkora a kilépő gáz oxigéntartalma, és mekkora folyadéktérfogat kellene, ha a folyadék oxigénre telített lenne?
+Milyen reakciórezsimben vagyunk?
+
+\Modell
+A gáz O$_2$-mérlege (az össz-gázáramot állandónak véve):
+$\frac{G}{p_t}\bigl(p_{\mathrm{A,be}}-p_{\mathrm{A,ki}}\bigr)=1{,}5\cdot27{,}5+Lc_{\mathrm{A,ki}}$; telített folyadékra
+$c_\mathrm{A}=c^*=p_{\mathrm{A,ki}}/\mathcal{H}$ (a gáz TKE). A xilol mérlege: $k c_\mathrm{A}V_\mathrm{F}=27{,}5$. Hatta-szám:
+$\mathrm{Ha}=\sqrt{kD}/\beta_\mathrm{L}$ \eqref{eq:km-hatta}, $\beta_\mathrm{L}=\SI{4.14e-4}{m/s}$ (Calderbank-korreláció, mozgékony felület).
+
+\Szamitas
+\matlabkod{ch16/oxidacio_adatok.m}
+\matlabresz{ch16/fejezet16_peldak.m}{pelda2}
+\begin{kimenet}
+O2-igény 41.25 kmol/h, kilépő pA = 0.560 bar, c* = 4.43 mol/m3
+naiv (telített folyadék) folyadéktérfogat: VF = 2.59 m3
+Hatta-szám: Ha = 0.075
+\end{kimenet}
+
+\Eredmeny
+A kilépő gáz O$_2$ parciális nyomása \SI{0.56}{bar}; telített folyadékkal \SI{2.6}{m^3} folyadék elég volna.
+$\mathrm{Ha}=0{,}075$: lassú reakció.
+
+\Ertelmezes
+Lassú reakciónál a reakció a folyadék főrészében zajlik, az átadást nem gyorsítja. A naiv becslés alsó korlát: a valódi
+oldott oxigén-koncentráció az átadási ellenállás miatt kisebb a telítettnél, ezért nagyobb térfogat kell.
+\end{pelda}
+
+\paragraph{Kevert reaktor.} A diszperzió hidrodinamikai paramétereit a keverő geometriájából és
+fordulatszámából korrelációkkal számítjuk. Az előadásbeli méretezésnél ($d_R=H_R$, $d_\text{kev}=d_R/3$) a
+fordulatszámnak nagyobbnak kell lennie a gáz diszpergálásához ($N_0^*$) és a gáz teljes elkeveréséhez szükséges
+minimumnál ($N_\text{min}$); $N=\SI{4.1}{s^{-1}}$ mellett a buborékméret az Eötvös-számból $d_b=\SI{0.965}{mm}$, a
+gázhányad $\varepsilon_\mathrm{G}=0{,}336$, a fajlagos felület $\omega=6\varepsilon_\mathrm{G}/d_b=\SI{2089}{m^2/m^3}$, a
+folyadékoldali átadási tényező
+$\beta_\mathrm{L}=0{,}42\,(g\mu_\mathrm{L}/\rho_\mathrm{L})^{1/3}\mathrm{Sc}^{-1/2}=\SI{4.14e-4}{m/s}$.
+
+\begin{pelda}{Kevert gáz--folyadék reaktor méretezése}{kb-kevert}
+Határozzuk meg a reaktor térfogatát és átmérőjét, ha a gáz és a folyadék is tökéletesen kevert, és az átadás
+folyadékoldali!
+
+\Modell
+Stacionárius \eqref{eq:kb-tke-F}--\eqref{eq:kb-tke-G}, $\mathrm{Ha}\approx0$: O$_2$ átadás $=$ fogyás + kilépés:
+$\beta_\mathrm{L}\omega V\bigl(p_{\mathrm{A,ki}}/\mathcal{H}-c_\mathrm{A}\bigr)=1{,}5\cdot27{,}5+Lc_\mathrm{A}$; xilol:
+$kc_\mathrm{A}V(1-\varepsilon_\mathrm{G})=27{,}5$; a gázmérleg $p_{\mathrm{A,ki}}(c_\mathrm{A})$-t adja. Egy egyenlet $c_\mathrm{A}$-ra (\texttt{fzero}),
+majd $V$ és $d_R=(4V/\pi)^{1/3}$.
+
+\Szamitas
+\matlabresz{ch16/fejezet16_peldak.m}{pelda3}
+\begin{kimenet}
+cA = 2.51 mol/m3 (c* = 4.45), pA,ki = 0.563 bar
+V = 6.87 m3 (VF = 4.56 m3, VG = 2.31 m3), dR = HR = 2.06 m
+átadás: 41.31 kmol/h, reakció: 41.25 kmol/h O2
+\end{kimenet}
+
+\Eredmeny
+Az oldott oxigén koncentrációja a telítési \SI{56}{\percent}-a; a diszperzió térfogata \SI{6.9}{m^3}, ebből
+\SI{4.6}{m^3} folyadék; a reaktor átmérője \SI{2.06}{m}.
+
+\Ertelmezes
+Az átadási ellenállás miatt a folyadéktérfogat a naiv becslés 1,8-szorosa. Az előadásban a hidrodinamikai paramétereket
+a végleges mérethez újra kiszámítva (iterációval, $N=\SI{2.7}{s^{-1}}$) $V=\SI{7.1}{m^3}$, $d_R=\SI{2.08}{m}$ és
+$c_\mathrm{A}=\SI{2.24}{mol/m^3}$ adódott – közel a fenti értékekhez. A mérleg ellenőrzése: az átadott oxigén a
+reakcióban elfogyó és a folyadékkal távozó oxigén összege.
+\end{pelda}
+
+\paragraph{Buborékoszlop.} A buborékoszlopban a gáz közel dugattyúsan áramlik felfelé, a folyadékot a buborékok
+erősen keverik (TKE). Az oxigén parciális nyomása a magassággal csökken:
+\begin{equation}\label{eq:kb-oszlop}
+  \frac{G}{p_t}\frac{\dd p_\mathrm{A}}{\dd z}=-\beta_\mathrm{L}\omega Q\Bigl(\frac{p_\mathrm{A}}{\mathcal{H}}-c_\mathrm{A}\Bigr)
+  \quad\Longrightarrow\quad
+  Z=\frac{G\mathcal{H}}{\beta_\mathrm{L}\omega Qp_t}\ln\frac{p_{\mathrm{A,be}}-\mathcal{H}c_\mathrm{A}}{p_{\mathrm{A,ki}}-\mathcal{H}c_\mathrm{A}},
+\end{equation}
+ahol $Q$ az oszlop keresztmetszete. A korrelációk $d_R=\SI{2}{m}$-re ($u_{s\mathrm{G}}=\SI{0.057}{m/s}$):
+$d_b=\SI{1.05}{mm}$, $\varepsilon_\mathrm{G}=0{,}137$, $\omega=\SI{782}{m^2/m^3}$. Ilyen kis, merev felületű buborékokra a
+folyadékoldali átadási tényező a Calderbank--Moo-Young-korrelációval
+$\beta_\mathrm{L}=0{,}31\,(g\mu_\mathrm{L}/\rho_\mathrm{L})^{1/3}\mathrm{Sc}^{-2/3}$.
+
+\begin{pelda}{Buborékoszlopos reaktor méretezése}{kb-oszlop}
+Határozzuk meg a \SI{2}{m} átmérőjű buborékoszlop folyadékmagasságát!
+
+\Modell
+Két egyenlet $c_\mathrm{A}$-ra és $Z$-re: a gázoldali \eqref{eq:kb-oszlop} és a xilolmérleg $kc_\mathrm{A}QZ(1-\varepsilon_\mathrm{G})=27{,}5$;
+$p_{\mathrm{A,ki}}$ ismét a gáz O$_2$-mérlegéből.
+
+\Szamitas
+\matlabresz{ch16/fejezet16_peldak.m}{pelda4}
+\begin{kimenet}
+Sc = 212.3, betaL = 1.257e-04 m/s (kis buborékok), Ha = 0.247
+cA = 1.11 mol/m3, pA,ki = 0.565 bar, Z = 3.81 m, V = 11.96 m3 (VF = 10.32 m3)
+\end{kimenet}
+
+\Eredmeny
+$Z=\SI{3.8}{m}$, $V=\SI{12}{m^3}$; az oldott oxigén koncentrációja \SI{1.1}{mol/m^3}. Az O$_2$ parciális nyomása és a
+helyi hajtóerő a magassággal exponenciálisan csökken (\cref{fig:kb-oszlop}).
+
+\Ertelmezes
+A buborékoszlop egyszerűbb (nincs keverő, tömítés), de kisebb $\beta_\mathrm{L}$ és $\omega$ miatt nagyobb térfogat kell. Az
+eredmény igen érzékeny $\beta_\mathrm{L}$-re: a mozgékony felületre érvényes korrelációval $Z=\SI{1.5}{m}$ adódna
+(\ref{fel:kb-f5}.\ feladat); az előadásbeli számítás, köztes $\beta_\mathrm{L}$-lel, $Z=\SI{2.3}{m}$-t és $V=\SI{7.4}{m^3}$-t
+adott. A korrelációk bizonytalansága tehát nagyobb, mint a két reaktortípus közti különbség egy része – a döntés előtt
+kísérleti $\beta_\mathrm{L}\omega$-mérés indokolt.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch16_buborekoszlop.pdf}
+\caption{Az O$_2$ parciális nyomása és a helyi hajtóerő a buborékoszlop magassága mentén.}
+\label{fig:kb-oszlop}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:kb-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A berendezésmodell szintézissel épül fel: fáziselem $\to$ fajlagos felület ($\omega=6\varepsilon_\mathrm{G}/d_{32}$) $\to$
+        forrástag ($R_\mathrm{A}=\omega j$) $\to$ a fázisok áramlási modellje.
+  \item A forrástag a kétfilm-elmélet és a gyorsítási tényező kombinációja; lassú reakciónál a reakció a főrészben zajlik.
+  \item Gáz--folyadék reaktor tervezésekor a mérlegek mellett a hidrodinamikai korrelációk ($\varepsilon_\mathrm{G}$, $d_b$,
+        $\beta_\mathrm{L}$) adják a legnagyobb bizonytalanságot; a méretezés ezért gyakran iteratív.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch16} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet16\_peldak.m} -- a 16.1--16.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet16\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvény: \texttt{oxidacio\_adatok.m} (a tervezési példa adatai).
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/16\_ketfazisu\_berendezesek.ipynb} és
+\texttt{python/16\_ketfazisu\_berendezesek\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:kb-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Fajlagos felület}{kb-f1}
+Mekkora a fajlagos határfelület, ha $\varepsilon_\mathrm{G}=0{,}2$ és $d_{32}=\SI{2}{mm}$? Mennyi a \ref{pel:kb-omega}.\ példa
+$\varepsilon_\mathrm{G}=0{,}15$ gázhányadánál, ha minden buborék pontosan \SI{3}{mm}-es?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kb-f1}]
+\Modell
+$\omega=6\varepsilon_\mathrm{G}/d_{32}$; egyforma buborékokra $d_{32}=d$.
+
+\Szamitas
+$6\cdot0{,}2/0{,}002=\SI{600}{m^2/m^3}$; $6\cdot0{,}15/0{,}003=\SI{300}{m^2/m^3}$.
+
+\Eredmeny
+\SI{600}{m^2/m^3}, illetve \SI{300}{m^2/m^3}.
+
+\Ertelmezes
+Egyforma buborékokkal ugyanaz a gázhányad \SI{20}{\percent}-kal több felületet ad, mint az \SI{1}{mm} szórású eloszlással: a
+szűk méreteloszlás (jó diszpergálás) önmagában is javítja az átadást.
+\end{megoldas}
+
+\begin{feladat}{Légfelesleg}{kb-f2}
+Mekkora a kilépő gáz oxigén-parciális nyomása, ha a tervezési példában \SI{50}{\percent} légfelesleggel dolgozunk? (A
+folyadékkal távozó oxigént hanyagolja el!)
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kb-f2}]
+\Modell
+$G=1{,}5\cdot41{,}25/0{,}21$; $p_{\mathrm{A,ki}}=p_{\mathrm{A,be}}-41{,}25\,p_t/G$.
+
+\Szamitas
+$G=\SI{294.6}{kmol/h}$; $p_{\mathrm{A,ki}}=2{,}856-41{,}25\cdot13{,}6/294{,}6=\SI{0.952}{bar}$.
+
+\Eredmeny
+\SI{0.95}{bar} (\SI{25}{\percent} felesleggel \SI{0.56}{bar}).
+
+\Ertelmezes
+A nagyobb légfelesleg növeli a kilépő oldalon a hajtóerőt (kevert gáznál ez az egész reaktor hajtóereje), így kisebb
+reaktor kell; ára a nagyobb kompresszorteljesítmény és a több, oldószergőzzel telített távozó gáz.
+\end{megoldas}
+
+\begin{feladat}{Gázoldali ellenállás}{kb-f3}
+Igazolja, hogy a tervezési példában a gázoldali ellenállás elhanyagolható, ha $\beta_\mathrm{G}=\SI{0.01}{m/s}$!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kb-f3}]
+\Modell
+$c_\mathrm{G}=p/(RT)$ és $p=\mathcal{H}c_\mathrm{L}$, így $c_\mathrm{G}=mc_\mathrm{L}$, $m=\mathcal{H}/(RT)$; ellenállások: $1/\beta_\mathrm{L}$ és $1/(m\beta_\mathrm{G})$
+\eqref{eq:aa-ketfilm}.
+
+\Szamitas
+$m=126{,}6/(0{,}08314\cdot433)=3{,}52$; $1/\beta_\mathrm{L}=2415$, $1/(m\beta_\mathrm{G})=28{,}4$ \si{s/m}; arány
+$2415/(2415+28{,}4)=\SI{98.8}{\percent}$.
+
+\Eredmeny
+A teljes ellenállás \SI{98.8}{\percent}-a folyadékoldali.
+
+\Ertelmezes
+Az oxigén rosszul oldódó gáz ($m>1$), ezért a folyadékoldali gátlás az uralkodó – ezt használtuk ki a példákban.
+\end{megoldas}
+
+\begin{feladat}{Gyorsabb katalizátor}{kb-f4}
+Hogyan változik a kevert reaktor térfogata, ha a sebességi együttható kétszeresére nő (pl.\ hatékonyabb
+katalizátorral)? Hasonlítsa össze a naiv becsléssel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kb-f4}]
+\Modell
+A \ref{pel:kb-kevert}.\ példa egyenletei $k=\SI{4800}{h^{-1}}$-val, változatlan hidrodinamikával; naiv: $V=27{,}5/(kc^*(1-\varepsilon_\mathrm{G}))$.
+
+\Szamitas
+$c_\mathrm{A}=\SI{1.76}{mol/m^3}$, $V=\SI{4.92}{m^3}$; naiv: \SI{1.95}{m^3}.
+
+\Eredmeny
+A térfogat \SI{6.9}{}-ről \SI{4.9}{m^3}-re csökken (\SI{-28}{\percent}), a naiv becslés szerint a felére.
+
+\Ertelmezes
+Gyorsabb reakciónál az átadás egyre inkább korlátoz: a térfogat már nem fordítottan arányos $k$-val. A határeset
+($k\to\infty$, $c_\mathrm{A}\to0$) a tisztán átadás-szabályozott reaktor, amelynek mérete csak $\beta_\mathrm{L}\omega$-tól függ.
+\end{megoldas}
+
+\begin{feladat}{Érzékenység az átadási tényezőre}{kb-f5}
+Számítsa ki a \ref{pel:kb-oszlop}.\ példa buborékoszlopának magasságát a mozgékony felületre érvényes
+$\beta_\mathrm{L}=\SI{4.14e-4}{m/s}$ értékkel is!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:kb-f5}]
+\Modell
+\eqref{eq:kb-oszlop} és a xilolmérleg, a két $\beta_\mathrm{L}$-értékkel.
+
+\Szamitas
+$\beta_\mathrm{L}=\SI{1.257e-4}{m/s}$: $Z=\SI{3.81}{m}$, $V=\SI{11.96}{m^3}$; $\beta_\mathrm{L}=\SI{4.14e-4}{m/s}$:
+$c_\mathrm{A}=\SI{2.76}{mol/m^3}$, $Z=\SI{1.53}{m}$, $V=\SI{4.82}{m^3}$.
+
+\Eredmeny
+A 3,3-szoros átadási tényező 2,5-szer kisebb reaktort ad.
+
+\Ertelmezes
+A térfogat nem egyenesen arányos $1/\beta_\mathrm{L}$-lel, mert a reakció is számít (a nagy $\beta_\mathrm{L}$-nél a folyadék
+közelebb van a telítéshez). Az eredmény mutatja, hogy a korrelációválasztás tervezési döntés: kétség esetén mérni kell.
+\end{megoldas}

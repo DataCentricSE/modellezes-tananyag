@@ -1,0 +1,361 @@
+% =====================================================================
+%  14. fejezet – Fluid–fluid anyagátadás
+%  Forrás: VEMKFOM458M_10_AtadasiElm.pdf (Árva P., Németh S.)
+% =====================================================================
+\chapter[Fluid--fluid anyagátadás]{Fluid--fluid anyagátadás: film-, penetrációs és felületmegújulási elmélet}\label{ch:anyagatadas}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Abszorpcióban, extrakcióban, kemiszorpcióban és heterofázisú
+reaktorokban az anyag a fázishatáron át jut egyik fázisból a másikba. Az átadás
+sebességét a határfelület közelében lévő vékony réteg viselkedése szabja meg, amelyet
+különböző fizikai képek (elméletek) írnak le. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a kétfázisú rendszerek dekompozícióját (berendezés, fázis, fáziselem, elemi felület);
+  \item fel tudja írni a filmelmélet modelljét, és ellenőrizni tudja a kvázistacionárius közelítés jogosságát;
+  \item ki tudja számítani az anyagátadási tényezőt a film-, a penetrációs és a felületmegújulási elmélettel;
+  \item a kétfilm-elmélettel meg tudja határozni az eredő átadási tényezőt és a meghatározó fázist.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Kétfázisú rendszerek dekompozíciója}\label{sec:aa-dekompozicio}
+% ---------------------------------------------------------------------
+
+Egy kétfázisú berendezés (abszorber, extraktor, kemiszorber, heterofázisú reaktor) modelljét több szinten építjük fel
+(\cref{fig:aa-szintek}):
+\begin{itemize}[nosep]
+  \item \textbf{berendezés} ($V$, $B$, $c_{\mathrm{AF}}(z,t)$, \dots): a fázisok áramlási modellje (\cref{ch:rtd});
+  \item \textbf{,,pont'' (fázisok)}: a két fázis – folytonos és diszpergált – egy térfogatelemben; jellemzői a térfogathányad
+        ($\varepsilon$), a fajlagos felület ($\omega$, \si{m^2/m^3}), a koncentrációk és a forrástagok;
+  \item \textbf{fáziselem} (csepp, buborék, felületelem): térfogata ($V_e$), mérete ($d_e$), életkora ($t^*$), felülete ($F_e$);
+        ez a \emph{makrokinetika} szintje: itt adódik az átadási áramsűrűség, $j(t)$, és a tényező, $\beta_\mathrm{A}$;
+  \item \textbf{elemi felület}: a molekuláris jellemzők – diffúziós tényezők ($D_\mathrm{F}$, $D_\mathrm{G}$), egyensúlyi
+        koncentrációk ($c^*_\mathrm{AF}$, $c^*_\mathrm{AG}$) – a \emph{mikrokinetika} szintje.
+\end{itemize}
+A tervezés felülről lefelé, a modellalkotás alulról felfelé halad: az elemi felületen és a fáziselemen kapott
+átadási sebesség a ,,pont'' modelljében forrástagként jelenik meg, a ,,pont'' modelljei pedig a berendezés áramlási
+modelljébe épülnek be.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  doboz/.style={draw,rounded corners,align=center,minimum width=2.6cm,minimum height=1.0cm,fill=pekek!8}]
+  \node[doboz] (b) at (0,0) {berendezés\\\footnotesize $V$, $B$, $c_{\mathrm{AF}}(z,t)$};
+  \node[doboz] (p) at (3.6,0) {,,pont'' (fázisok)\\\footnotesize $\varepsilon$, $\omega$, forrás};
+  \node[doboz] (e) at (7.2,0) {fáziselem\\\footnotesize $d_e$, $t^*$, $j(t)$, $\beta$};
+  \node[doboz] (f) at (10.8,0) {elemi felület\\\footnotesize $D$, $c^*$};
+  \draw[->,thick] (b) -- (p);  \draw[->,thick] (p) -- (e);  \draw[->,thick] (e) -- (f);
+  \draw[->,thick,pebordo] (f.south) to[bend left=18] node[below,font=\footnotesize]{szintézis: átadás mint forrás} (b.south);
+  \draw[->,thick,pekek] (0,1.35) -- node[above,font=\footnotesize]{dekompozíció} (10.8,1.35);
+  \node[font=\footnotesize,pezold!70!black] at (7.2,0.8) {makrokinetika};
+  \node[font=\footnotesize,pezold!70!black] at (10.8,0.8) {mikrokinetika};
+\end{tikzpicture}
+\caption{Kétfázisú berendezés modelljének szintjei.}
+\label{fig:aa-szintek}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Filmelmélet}\label{sec:aa-film}
+% ---------------------------------------------------------------------
+
+A filmelmélet (Whitman, 1923) feltételezései: (1) a fázis két részből áll: a határfelülettel szomszédos, $\delta$ vastag
+\emph{filmből} és a fázis jól kevert \emph{főrészéből}; (2) a komponens a környezetből érkezik, a határfelületen az
+egyensúlyi $c^*_\mathrm{A}$ koncentráció van; (3) a filmben a transzport molekuláris diffúzió, a főrészben elkeveredés;
+(4) a folyamat kvázistacionárius.
+
+\paragraph{A film modellje.} Stacionárius diffúzió a filmben:
+\begin{equation}\label{eq:aa-film}
+  D\frac{\dd^2c_\mathrm{A}}{\dd x^2}=0,\quad c_\mathrm{A}(0)=c^*_\mathrm{A},\quad c_\mathrm{A}(\delta)=c_{\mathrm{A,F}}
+  \quad\Longrightarrow\quad
+  c_\mathrm{A}=c^*_\mathrm{A}-\bigl(c^*_\mathrm{A}-c_{\mathrm{A,F}}\bigr)\frac x\delta,
+\end{equation}
+az átadási áramsűrűség
+\begin{equation}\label{eq:aa-film-j}
+  j=-D\frac{\dd c_\mathrm{A}}{\dd x}\Big|_{x=0}=\frac D\delta\bigl(c^*_\mathrm{A}-c_{\mathrm{A,F}}\bigr)=\beta\bigl(c^*_\mathrm{A}-c_{\mathrm{A,F}}\bigr),
+  \qquad \beta=\frac D\delta .
+\end{equation}
+A filmelmélet szerint tehát az anyagátadási tényező a diffúziós tényezővel arányos; $\delta$ empirikus paraméter,
+amely a hidrodinamikától (keverés, áramlás) függ.
+
+\paragraph{A fázis modellje.} $V_\mathrm{F}$ térfogatú, $A$ felületű fázisra ($\omega=A/V_\mathrm{F}=1/l$, ahol $l$ a fázis
+,,vastagsága'')
+\begin{equation}\label{eq:aa-fazis}
+  \ddt{c_{\mathrm{AF}}}=\beta\omega\bigl(c^*_\mathrm{A}-c_{\mathrm{AF}}\bigr)+R_\mathrm{A},
+\end{equation}
+reakció nélkül ($R_\mathrm{A}=0$) a megoldás $c_{\mathrm{AF}}=c^*_\mathrm{A}\bigl(1-e^{-\beta\omega t}\bigr)$, időállandója $\tau=l/\beta$.
+
+\paragraph{A kvázistacionaritás vizsgálata.} A kvázistacionárius közelítés akkor jogos, ha a film saját időállandója
+($\delta^2/D$) sokkal kisebb a főrész változásának időállandójánál ($l/\beta=l\delta/D$), azaz ha $\delta\ll l$. Ezt a
+film instacionárius modelljével ellenőrizhetjük: $\partial c/\partial t=D\,\partial^2c/\partial x^2$ a filmben,
+$c(0,t)=c^*$, $c(\delta,t)=c_{\mathrm{AF}}(t)$, a főrészre pedig $l\,\dd c_{\mathrm{AF}}/\dd t=-D\,\partial c/\partial x|_{x=\delta}$.
+Véges differenciákkal ($\Delta x=\delta/n$) és implicit (visszafelé vett) időléptetéssel:
+\begin{equation}\label{eq:aa-implicit}
+  c_i^{k+1}-c_i^k=\frac{D\Delta t}{\Delta x^2}\bigl(c_{i-1}^{k+1}-2c_i^{k+1}+c_{i+1}^{k+1}\bigr),\qquad
+  c_{\mathrm{AF}}^{k+1}-c_{\mathrm{AF}}^k=\frac{D\Delta t}{l\,\Delta x}\bigl(c_{n-1}^{k+1}-c_{\mathrm{AF}}^{k+1}\bigr),
+\end{equation}
+ami minden lépésben egy tridiagonális lineáris egyenletrendszer; a séma minden $\Delta t$-re stabil.
+
+\begin{pelda}{A kvázistacionárius közelítés ellenőrzése}{aa-film}
+Egy $l=\SI{5}{mm}$ vastag, kezdetben A-mentes folyadékréteg felületén $c^*=\SI{1}{mol/l}$ egyensúlyi koncentráció
+alakul ki; $D=\SI{2e-9}{m^2/s}$. Hasonlítsuk össze a dinamikus filmmodellt ($n=20$, $\Delta t=\SI{0.5}{s}$) a
+kvázistacionárius modellel $\delta=0{,}1$ és \SI{0.5}{mm} filmvastagság mellett!
+
+\Modell
+\eqref{eq:aa-implicit}, illetve $c_{\mathrm{AF}}=c^*(1-e^{-\beta t/l})$, $\beta=D/\delta$. A szimulációt $5\tau$-ig futtatjuk.
+
+\Szamitas
+\matlabkod{ch14/film_dinamikus.m}
+\matlabresz{ch14/fejezet14_peldak.m}{pelda1}
+\begin{kimenet}
+delta = 0.1 mm: beta = 2.0e-05 m/s, tau = l/beta = 250 s, delta^2/D = 5.0 s
+   t = tau: cF = 0.6283 (kvázistac. 0.6321), max. eltérés 0.0042
+delta = 0.5 mm: beta = 4.0e-06 m/s, tau = l/beta = 1250 s, delta^2/D = 125.0 s
+   t = tau: cF = 0.6147 (kvázistac. 0.6321), max. eltérés 0.0192
+\end{kimenet}
+
+\Eredmeny
+$\delta=\SI{0.1}{mm}$-nél a két modell legfeljebb $0{,}004$-gyel, $\delta=\SI{0.5}{mm}$-nél $0{,}019$-cel tér el
+(\cref{fig:aa-film}).
+
+\Ertelmezes
+A film időállandója ($\delta^2/D$) az első esetben a főrész időállandójának \SI{2}{\percent}-a, a másodikban \SI{10}{\percent}-a –
+pontosan $\delta/l$. A dinamikus modell az elején késik, mert a filmnek előbb ,,fel kell töltődnie''. A kvázistacionárius
+filmelmélet tehát jól használható, ha a film a fázis méretének néhány százaléka; ez folyadékokban
+($\delta\sim10$--\SI{100}{\micro m}) szinte mindig teljesül.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch14_film.pdf}
+\caption{A főrész koncentrációja: dinamikus filmmodell és kvázistacionárius közelítés két filmvastagságnál.}
+\label{fig:aa-film}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Penetrációs és felületmegújulási elmélet}\label{sec:aa-penetracio}
+% ---------------------------------------------------------------------
+
+\paragraph{Penetrációs elmélet (Higbie, 1935).} A folyadék elemei a turbulencia vagy a buborékok mozgása miatt
+időről időre a felszínre kerülnek, ott $t^*$ ideig érintkeznek a gázzal, majd visszakeverednek a főrészbe. Az érintkezés
+alatt a komponens instacionárius diffúzióval hatol a (félvégtelennek tekinthető) elembe – ez a \cref{ch:diffuzio}.\ fejezet
+reakciómentes esete:
+\begin{equation}\label{eq:aa-higbie}
+  c=c_{\mathrm{AF}}+(c^*-c_{\mathrm{AF}})\operatorname{erfc}\frac{x}{2\sqrt{Dt}},\qquad
+  j(t)=(c^*-c_{\mathrm{AF}})\sqrt{\frac{D}{\pi t}},\qquad
+  \beta=\frac{1}{t^*}\int_0^{t^*}\sqrt{\frac{D}{\pi t}}\,\dd t=2\sqrt{\frac{D}{\pi t^*}} .
+\end{equation}
+\paragraph{Felületmegújulási elmélet (Danckwerts, 1951).} A felületelemek nem egyforma ideig, hanem véletlenszerűen
+cserélődnek: a felület életkor szerinti eloszlása $\psi(t)=s\,e^{-st}$ ($s$ a felületmegújulási sebesség) – pontosan egy TKE
+tartózkodásiidő-eloszlása \eqref{eq:rtd-tke}. Az átlagos áramsűrűség:
+\begin{equation}\label{eq:aa-danckwerts}
+  \beta=\int_0^\infty\sqrt{\frac{D}{\pi t}}\,s\,e^{-st}\,\dd t=\sqrt{Ds} .
+\end{equation}
+Mindkét elmélet szerint $\beta\sim D^{1/2}$, szemben a filmelmélet $\beta\sim D$ összefüggésével; a mérések
+többnyire a kettő közé esnek ($\beta\sim D^{0{,}5\dots0{,}7}$).
+
+\begin{pelda}{Anyagátadási tényező három elmélettel}{aa-elmeletek}
+Számítsuk ki a CO$_2$ ($D=\SI{1.9e-9}{m^2/s}$) folyadékoldali anyagátadási tényezőjét a filmelmélettel ($\delta=\SI{20}{\micro m}$),
+a penetrációs elmélettel ($t^*=\SI{0.1}{s}$) és a Danckwerts-elmélettel ($s=\SI{10}{s^{-1}}$)! Hogyan aránylik az O$_2$
+($D=\SI{2.4e-9}{m^2/s}$) átadási tényezője a CO$_2$-éhez?
+
+\Modell
+\eqref{eq:aa-film-j}, \eqref{eq:aa-higbie}, \eqref{eq:aa-danckwerts}; az arány a filmelméletben $D_2/D_1$, a másik kettőben $\sqrt{D_2/D_1}$.
+
+\Szamitas
+\matlabresz{ch14/fejezet14_peldak.m}{pelda2}
+\begin{kimenet}
+film (delta = 20 µm): k_L = 9.50e-05 m/s
+penetráció (t* = 0.1 s): k_L = 1.56e-04 m/s
+Danckwerts (s = 10 1/s): k_L = 1.38e-04 m/s
+O2/CO2 arány: film 1.263, penetráció és Danckwerts 1.124
+\end{kimenet}
+
+\Eredmeny
+A három elmélet azonos nagyságrendű ($\sim10^{-4}$ \si{m/s}) tényezőt ad; az O$_2$ átadási tényezője a filmelmélet szerint
+\SI{26}{\percent}-kal, a másik két elmélet szerint \SI{12}{\percent}-kal nagyobb (\cref{fig:aa-penetracio}).
+
+\Ertelmezes
+Az elméletek paraméterei ($\delta$, $t^*$, $s$) nem mérhetők közvetlenül, hanem egy mért $\beta$-ból számíthatók – így
+mindhárom ,,illeszthető''. A különbség a diffúziós tényezőtől való függésben van, ezért egy komponensre mért
+átadási tényező másik komponensre a penetrációs elmélettel ($\sqrt D$) vihető át megbízhatóbban. A penetrációs
+elméletben a pillanatnyi áram az érintkezés elején igen nagy: a friss felület ,,éhes''.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch14_penetracio.pdf}
+\caption{A pillanatnyi fajlagos áram a felületelem korának függvényében (penetrációs elmélet), átlaga és a filmelmélet értéke.}
+\label{fig:aa-penetracio}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Kétfilm-elmélet}\label{sec:aa-ketfilm}
+% ---------------------------------------------------------------------
+
+Gáz--folyadék rendszerben mindkét fázisban van ellenállás (Lewis és Whitman, 1924). A határfelületen egyensúly
+van: $c_{\mathrm{G},i}=m\,c_{\mathrm{L},i}$ ($m$ dimenziótlan megoszlási hányados; Henry-törvény). Stacionárius
+állapotban a két filmen azonos áram halad át:
+\begin{equation}\label{eq:aa-ketfilm}
+  j=k_\mathrm{G}\bigl(c_\mathrm{G}-c_{\mathrm{G},i}\bigr)=k_\mathrm{L}\bigl(c_{\mathrm{L},i}-c_\mathrm{L}\bigr)
+   =K_\mathrm{L}\Bigl(\frac{c_\mathrm{G}}{m}-c_\mathrm{L}\Bigr),\qquad
+  \frac1{K_\mathrm{L}}=\frac1{k_\mathrm{L}}+\frac1{mk_\mathrm{G}} ,
+\end{equation}
+az ellenállások sorosan adódnak össze. Rosszul oldódó gázoknál ($m$ nagy) a folyadékoldali, jól oldódóknál ($m$ kicsi)
+a gázoldali ellenállás a meghatározó.
+
+\begin{pelda}{A meghatározó fázis}{aa-ketfilm}
+$k_\mathrm{L}=\SI{1e-4}{m/s}$, $k_\mathrm{G}=\SI{1e-2}{m/s}$. Számítsuk ki az eredő átadási tényezőt és a folyadékoldali
+ellenállás arányát O$_2$ ($m=30$), SO$_2$ ($m=0{,}025$) és NH$_3$ ($m=0{,}001$) abszorpciójára!
+
+\Modell
+\eqref{eq:aa-ketfilm}; $R_\mathrm{L}=1/k_\mathrm{L}$, $R_\mathrm{G}=1/(mk_\mathrm{G})$.
+
+\Szamitas
+\matlabresz{ch14/fejezet14_peldak.m}{pelda3}
+\begin{kimenet}
+O2   m = 30    : K_L = 9.997e-05 m/s, a folyadékoldali ellenállás aránya 100.0 %
+SO2  m = 0.025 : K_L = 7.143e-05 m/s, a folyadékoldali ellenállás aránya 71.4 %
+NH3  m = 0.001 : K_L = 9.091e-06 m/s, a folyadékoldali ellenállás aránya 9.1 %
+\end{kimenet}
+
+\Eredmeny
+Az oxigén abszorpcióját teljes egészében a folyadékfilm szabja meg, az ammóniáét \SI{91}{\percent}-ban a gázfilm; az
+SO$_2$ átmeneti eset (\SI{71}{\percent} folyadékoldali).
+
+\Ertelmezes
+A tervezésnél a meghatározó fázist kell intenzívebbé tenni: oxigénbevitelnél a folyadék keverését (felületmegújulás),
+ammóniaelnyelésnél a gázoldali turbulenciát. A folyadékoldali reakció (kemiszorpció, \cref{ch:kemiszorpcio}) a
+folyadékoldali ellenállást csökkenti, ezért a jól oldódó gázokéhoz hasonló viselkedést okoz.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:aa-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A kétfázisú berendezés modellje a berendezés--,,pont''--fáziselem--elemi felület szinteken épül fel; az átadás a
+        ,,pont'' modelljében forrásként jelenik meg.
+  \item A filmelmélet szerint $\beta=D/\delta$; a kvázistacionárius közelítés akkor jogos, ha a film vékony a fázishoz képest.
+  \item A penetrációs ($\beta=2\sqrt{D/(\pi t^*)}$) és a felületmegújulási ($\beta=\sqrt{Ds}$) elmélet szerint $\beta\sim\sqrt D$.
+  \item A kétfilm-elméletben a gáz- és folyadékoldali ellenállás összeadódik; a megoszlási hányados dönti el, melyik a meghatározó.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch14} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet14\_peldak.m} -- a 14.1--14.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet14\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvény: \texttt{film\_dinamikus.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/14\_anyagatadas.ipynb} és \texttt{python/14\_anyagatadas\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:aa-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Filmvastagság}{aa-f1}
+Mekkora a filmelmélet szerinti filmvastagság, ha a CO$_2$ ($D=\SI{1.9e-9}{m^2/s}$) mért folyadékoldali átadási tényezője
+$10^{-5}$, $10^{-4}$, illetve \SI{4e-4}{m/s} (álló folyadék, keverős tartály, intenzív keverés)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:aa-f1}]
+\Modell
+$\delta=D/\beta$ \eqref{eq:aa-film-j}.
+
+\Szamitas
+$\delta=1{,}9\cdot10^{-9}/10^{-5}=\SI{190}{\micro m}$; $/10^{-4}=\SI{19}{\micro m}$; $/4\cdot10^{-4}=\SI{4.8}{\micro m}$.
+
+\Eredmeny
+A filmvastagság \SI{190}{}, \SI{19}{}, illetve \SI{4.8}{\micro m}.
+
+\Ertelmezes
+A film fiktív, nem mérhető réteg; vastagsága a hidrodinamika ,,mértéke''. Intenzív keverésnél néhány mikrométer, ami
+már összemérhető a reakciózónák vastagságával – ezért kemiszorpciónál a reakció a filmben zajlik (\cref{ch:kemiszorpcio}).
+\end{megoldas}
+
+\begin{feladat}{Érintkezési idő}{aa-f2}
+Mekkora érintkezési időnek felel meg a penetrációs elmélet szerint $\beta=\SI{1e-4}{m/s}$ (CO$_2$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:aa-f2}]
+\Modell
+\eqref{eq:aa-higbie}: $t^*=4D/(\pi\beta^2)$.
+
+\Szamitas
+$t^*=4\cdot1{,}9\cdot10^{-9}/(\pi\cdot10^{-8})=\SI{0.242}{s}$.
+
+\Eredmeny
+$t^*\approx\SI{0.24}{s}$.
+
+\Ertelmezes
+Buborékos oszlopban a buborék egy átmérőnyi úton ($\sim\SI{5}{mm}$, $\sim\SI{0.25}{m/s}$) kb.\ \SI{0.02}{s} alatt halad el egy
+folyadékelem mellett – ez nagyobb $\beta$-t adna. A számított $t^*$ tehát az elmélet ,,illesztett'' paramétere, de nagyságrendje
+fizikailag értelmezhető.
+\end{megoldas}
+
+\begin{feladat}{Telítési idő}{aa-f3}
+Mennyi idő alatt éri el a \ref{pel:aa-film}.\ példa folyadéka a telítési koncentráció \SI{90}{\percent}-át?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:aa-f3}]
+\Modell
+$1-e^{-t/\tau}=0{,}9$, $t_{90}=\tau\ln10$, $\tau=l/\beta$.
+
+\Szamitas
+$\delta=\SI{0.1}{mm}$: $t_{90}=250\cdot2{,}303=\SI{576}{s}$; $\delta=\SI{0.5}{mm}$: \SI{2878}{s}.
+
+\Eredmeny
+\SI{9.6}{min}, illetve \SI{48}{min}.
+
+\Ertelmezes
+A telítés ideje a filmvastagsággal (a keverés hiányával) arányosan nő. Álló folyadéknál (pl.\ tárolótartályban) a
+gázelnyelés órákig tarthat, keverés nélkül nem érhető el gyors telítés.
+\end{megoldas}
+
+\begin{feladat}{Felületmegújulás}{aa-f4}
+Mekkora felületmegújulási sebességnek és átlagos felületi életkornak felel meg $\beta=\SI{1e-4}{m/s}$ (CO$_2$)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:aa-f4}]
+\Modell
+\eqref{eq:aa-danckwerts}: $s=\beta^2/D$; az exponenciális eloszlás átlaga $1/s$.
+
+\Szamitas
+$s=10^{-8}/1{,}9\cdot10^{-9}=\SI{5.26}{s^{-1}}$; $1/s=\SI{0.190}{s}$.
+
+\Eredmeny
+$s=\SI{5.3}{s^{-1}}$, átlagos életkor \SI{0.19}{s}.
+
+\Ertelmezes
+Az átlagos életkor a penetrációs $t^*$-nál ($\SI{0.24}{s}$) kisebb: mivel $j\sim t^{-1/2}$, a sok fiatal felületelem
+többet ad, mint amennyit a kevés idős elveszít, ezért ugyanakkora $\beta$-hoz rövidebb átlagos életkor is elég, ha az
+életkorok szórnak.
+\end{megoldas}
+
+\begin{feladat}{SO$_2$ abszorpciója}{aa-f5}
+A \ref{pel:aa-ketfilm}.\ példa adataival számítsa ki az SO$_2$ áramsűrűségét $c_\mathrm{G}=\SI{0.1}{mol/m^3}$ és
+$c_\mathrm{L}=0$ esetén, valamint a határfelületi koncentrációkat!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:aa-f5}]
+\Modell
+\eqref{eq:aa-ketfilm}; a határfelületi koncentráció a két áram egyenlőségéből:
+$c_{\mathrm{L},i}=(k_\mathrm{G}c_\mathrm{G}+k_\mathrm{L}c_\mathrm{L})/(k_\mathrm{L}+mk_\mathrm{G})$.
+
+\Szamitas
+$j=7{,}143\cdot10^{-5}\cdot(0{,}1/0{,}025)=\SI{2.857e-4}{mol/(m^2.s)}$; $c_{\mathrm{L},i}=10^{-3}/(10^{-4}+2{,}5\cdot10^{-4})=\SI{2.857}{mol/m^3}$,
+$c_{\mathrm{G},i}=0{,}025\cdot2{,}857=\SI{0.0714}{mol/m^3}$.
+
+\Eredmeny
+$j=\SI{2.86e-4}{mol/(m^2.s)}$; a gázoldali koncentráció a határfelületig $0{,}1$-ről $0{,}071$-re csökken.
+
+\Ertelmezes
+A gázfilmben a hajtóerő \SI{29}{\percent}-a vész el, a folyadékfilmben \SI{71}{\percent}-a – megfelel az ellenállások arányának.
+Ha a folyadékban gyors reakció fogyasztaná az SO$_2$-t ($c_\mathrm{L}\approx0$ marad, és $k_\mathrm{L}$ megnő), a gázoldal
+válna meghatározóvá.
+\end{megoldas}

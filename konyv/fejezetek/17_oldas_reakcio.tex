@@ -1,0 +1,340 @@
+% =====================================================================
+%  17. fejezet – Szilárd–folyadék reaktor: oldódás és reakció
+%  Forrás: VEMKFOM458M_13_oldas.pdf (Németh S.)
+% =====================================================================
+\chapter[Szilárd--folyadék reaktor]{Szilárd--folyadék reaktor: oldódás és reakció}\label{ch:oldas}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Kevert tartályban szilárd A komponens oldódik, és a folyadékban B-vel reagál:
+A(sz) $\to$ A(f), A $+$ B $\to$ C. A berendezés modellje három szintet kapcsol össze: a szemcse
+(\cref{ch:szemcse}) oldódási modelljét, a szemcsehalmaz populációs mérlegét (\cref{ch:populacios}) és a folyadékfázis
+komponens- és hőmérlegét. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item fel tudja írni a fogyó szemcse modelljét méretfüggő anyagátadási tényezővel;
+  \item fel tudja írni a szilárd fázis populációs mérlegét és momentumegyenleteit, és meg tudja oldani a karakterisztikák mentén;
+  \item össze tudja kapcsolni a szilárd fázist a folyadékfázis komponens- és hőmérlegével, valamint a köpeny modelljével.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A szemcse modellje}\label{sec:ol-szemcse}
+% ---------------------------------------------------------------------
+
+A szemcse gömb alakú, oldódás közben alakját megtartja, és egy minimális méret ($l_0$) alatt feloldottnak tekintjük.
+Tömegmérlege – a \eqref{eq:szm-oldodas} egyenlettel azonosan –
+\begin{equation}\label{eq:ol-szemcse}
+  \ddt{r}=v_r(r,t)=-\frac{\beta(r)M}{\rho_\mathrm{sz}}\bigl(c^*-c_\mathrm{A}\bigr),\qquad r(0)=r_0 ,
+\end{equation}
+ahol $v_r$ a ,,növekedési'' (itt fogyási) sebesség a méret szerinti tulajdonságtérben. Az anyagátadási tényező a szemcse
+méretétől függ; a lebegő szemcsére a Ranz--Marshall-típusú korreláció
+\begin{equation}\label{eq:ol-sh}
+  \mathrm{Sh}=\frac{2r\beta}{D}=2+C\,\mathrm{Re}^{1/2}\mathrm{Sc}^{1/3},\qquad
+  \mathrm{Re}=\frac{2rv_\text{cs}\rho_\mathrm{F}}{\mu},\quad
+  \mathrm{Sc}=\frac{\mu}{\rho_\mathrm{F}D},\quad
+  v_\text{cs}=\frac{2r^2g(\rho_\mathrm{sz}-\rho_\mathrm{F})}{9\mu},
+\end{equation}
+$0{,}3<C<1$; a relatív sebesség helyére a Stokes-féle ülepedési sebességet írjuk. Kis szemcsére
+$\mathrm{Sh}\to2$, azaz $\beta=D/r$, és \eqref{eq:ol-szemcse} szerint $r^2$ lineárisan csökken: állandó hajtóerőnél
+a teljes oldódás ideje $t=\rho_\mathrm{sz}r_0^2/(2MDc^*)$.
+
+\begin{pelda}{Egy szemcse oldódása méretfüggő átadási tényezővel}{ol-szemcse}
+Benzoesav-szerű anyag ($M=\SI{0.122}{kg/mol}$, $\rho_\mathrm{sz}=\SI{1270}{kg/m^3}$, $c^*=\SI{28}{mol/m^3}$) oldódik vízben
+($\mu=\SI{1e-3}{Pa.s}$, $D=\SI{1e-9}{m^2/s}$). Mennyi idő alatt oldódik fel egy 50, 100, illetve \SI{200}{\micro m} sugarú
+szemcse, ha a folyadékbeli reakció a koncentrációt nullán tartja ($C=0{,}6$)?
+
+\Modell
+\eqref{eq:ol-szemcse}--\eqref{eq:ol-sh}, $c_\mathrm{A}=0$. A változók szétválaszthatók, így az oldódási idő egy
+integrál: $t=\int_{l_0}^{r_0}\rho_\mathrm{sz}/\bigl(\beta(r)Mc^*\bigr)\,\dd r$, $l_0=\SI{1}{\micro m}$ (\texttt{integral}).
+Összehasonlítás a $\mathrm{Sh}=2$ analitikus megoldásával.
+
+\Szamitas
+\matlabkod{ch17/atadasi_tenyezo_szemcse.m}
+\matlabresz{ch17/fejezet17_peldak.m}{pelda1}
+\begin{kimenet}
+r0 =  50 µm: v = 1.47 mm/s, Re = 0.147, Sh = 4.30 -> t =   291 s (Sh = 2:   465 s)
+r0 = 100 µm: v = 5.89 mm/s, Re = 1.177, Sh = 8.51 -> t =   735 s (Sh = 2:  1859 s)
+r0 = 200 µm: v = 23.54 mm/s, Re = 9.418, Sh = 20.41 -> t =  1535 s (Sh = 2:  7436 s)
+\end{kimenet}
+
+\Eredmeny
+Az oldódási idő \SI{291}{}, \SI{735}{}, illetve \SI{1535}{s}; a tiszta diffúzióval ($\mathrm{Sh}=2$) számolt idő ennek
+1,6--4,8-szerese.
+
+\Ertelmezes
+Az ülepedés okozta konvekció nagy szemcsénél sokszorosára növeli az átadást; ezért az oldódási idő közel lineárisan,
+nem négyzetesen nő a mérettel. A \SI{200}{\micro m}-es szemcsénél $\mathrm{Re}\approx9$, ahol a Stokes-törvény már csak
+közelítés – a modell e tartományban becslésnek tekintendő. Keverős tartályban a relatív sebességet a keverés is növeli.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{A szilárd fázis populációs mérlege}\label{sec:ol-populacio}
+% ---------------------------------------------------------------------
+
+Sok szemcse esetén a diszkrét leírás (minden szemcse külön egyenlettel) nagyméretű feladat; helyette a
+\emph{szemcseszám-sűrűségfüggvényt} használjuk: $\psi(r,t)\,\dd r$ az $(r,r+\dd r)$ mérettartományba eső szemcsék száma
+(\cref{ch:populacios}). Szakaszos tartályban a populációs mérleg
+\begin{equation}\label{eq:ol-pbe}
+  \frac{\partial\psi}{\partial t}+\frac{\partial}{\partial r}\bigl(v_r\psi\bigr)=0;\qquad
+  t=0:\ \psi(r,0)=\psi_0(r);\qquad r\to\infty:\ \psi=0 ,
+\end{equation}
+folyamatos TKE-üzemben a jobb oldal $\frac{B_\mathrm{S}}{V}\frac{V}{V_\text{be}}\psi_\text{be}-\frac{B_\text{ki}}{V}\psi$ (be- és kilépő
+szemcsék). A szilárd fázis jellemzői a momentumokból:
+\begin{equation}\label{eq:ol-momentumok}
+  N_t=\int_{l_0}^\infty\psi\,\dd r,\qquad
+  V_\mathrm{S}=\int_{l_0}^\infty\tfrac43\pi r^3\psi\,\dd r,\qquad
+  \langle r\rangle=\frac1{N_t}\int_{l_0}^\infty r\psi\,\dd r .
+\end{equation}
+\eqref{eq:ol-pbe}-et $r^0$-val, illetve $\frac43\pi r^3$-nel szorozva és integrálva kapjuk a momentumegyenleteket:
+\begin{equation}\label{eq:ol-mom-egy}
+  \ddt{N_t}=-R_N,\quad R_N=-v_r(l_0)\psi(l_0,t);\qquad
+  \ddt{V_\mathrm{S}}=-R_{V\mathrm S},\quad R_{V\mathrm S}=-\int_{l_0}^\infty4\pi r^2v_r\psi\,\dd r ,
+\end{equation}
+ahol $R_N$ a teljesen feloldódó szemcsék száma időegységenként, $R_{V\mathrm S}$ a feloldódó térfogat (a szemcsék mérete
+csökken). Mivel $v_r$ a $\beta(r)$ miatt nemlineáris $r$-ben, a momentumegyenletek nem zártak; ezért magát a sűrűségfüggvényt
+számítjuk ki.
+
+\paragraph{Megoldás a karakterisztikák mentén.} \eqref{eq:ol-pbe} elsőrendű parciális differenciálegyenlet, karakterisztikái az
+$\dd r/\dd t=v_r$ görbék. A kezdeti eloszlást $n$ méretosztályra bontjuk ($r_i(0)$, $N_i$ szemcse); minden osztály a saját
+karakterisztikája mentén mozog \eqref{eq:ol-szemcse} szerint, a szemcseszám benne állandó, amíg $r_i>l_0$. A sűrűségfüggvény
+$\psi(r_i,t)\approx N_i/\Delta r_i(t)$, a momentumok összegekkel számíthatók, pl.\ $V_\mathrm{S}=\sum_i N_i\frac43\pi r_i^3$. Ez a
+módszer numerikus diffúziótól mentes (vö.\ \cref{ch:populacios}, upwind séma).
+
+% ---------------------------------------------------------------------
+\section{Folyadékfázis, hőmérleg és köpeny}\label{sec:ol-folyadek}
+% ---------------------------------------------------------------------
+
+\paragraph{Folyadékfázis.} Az oldódás forrás az A komponens mérlegében; a folyadék térfogatát állandónak tekintjük (a
+feloldódó szilárd anyag térfogata kicsi):
+\begin{equation}\label{eq:ol-folyadek}
+\begin{gathered}
+  V_\mathrm{F}\ddt{c_\mathrm{A}}=R_\text{old}-V_\mathrm{F}kc_\mathrm{A}c_\mathrm{B},\qquad
+  \ddt{c_\mathrm{B}}=-kc_\mathrm{A}c_\mathrm{B},\qquad
+  \ddt{c_\mathrm{C}}=kc_\mathrm{A}c_\mathrm{B},\\
+  R_\text{old}=\sum_iN_i\,4\pi r_i^2\beta(r_i)\bigl(c^*-c_\mathrm{A}\bigr),
+\end{gathered}
+\end{equation}
+ahol $R_\text{old}=\rho_\mathrm{sz}R_{V\mathrm S}/M$ [\si{mol/s}].
+
+\paragraph{Hőmérleg.} A reaktor belső terére és a köpenyre
+\begin{align}
+  \bigl(m_\mathrm{F}c_{p\mathrm F}+m_\mathrm{S}c_{p\mathrm S}\bigr)\ddt T&=F_KU\bigl(T_H-T\bigr)+V_\mathrm{F}kc_\mathrm{A}c_\mathrm{B}(-\Delta H_R)-R_\text{old}\Delta H_\text{old},\label{eq:ol-ho}\\
+  V_K\rho c_p\ddt{T_H}&=B_H\rho c_p\bigl(T_{H0}-T_H\bigr)+F_KU\bigl(T-T_H\bigr).\label{eq:ol-kopeny}
+\end{align}
+A hőmérséklet a sebességi együtthatón (Arrhenius) és az oldhatóságon (van 't Hoff,
+$c^*=c^*_\text{ref}\exp\bigl[-\frac{\Delta H_\text{old}}{R}(\frac1T-\frac1{T_\text{ref}})\bigr]$) keresztül hat vissza.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  blk/.style={draw,rounded corners,fill=pekek!8,align=center,minimum width=3.0cm,minimum height=0.9cm}]
+  \node[blk] (sz) at (0,0) {szilárd fázis\\\footnotesize $r_i(t)$, $N_t$, $V_\mathrm{S}$};
+  \node[blk] (f) at (6.5,0) {folyadékfázis\\\footnotesize $c_\mathrm{A}$, $c_\mathrm{B}$, $c_\mathrm{C}$};
+  \node[blk] (h) at (6.5,-2.8) {reaktor hőmérséklete\\\footnotesize $T$};
+  \node[blk] (k) at (0,-2.8) {köpeny\\\footnotesize $T_H$};
+  \draw[->,thick] (sz.10) -- node[above,font=\footnotesize]{$R_\text{old}$} (f.170);
+  \draw[->,thick] (f.190) -- node[below,font=\footnotesize]{$c_\mathrm{A}$} (sz.350);
+  \draw[->,thick] ([xshift=4mm]f.south) -- node[right,font=\footnotesize]{$kc_\mathrm{A}c_\mathrm{B}$} ([xshift=4mm]h.north);
+  \draw[->,thick] ([xshift=-4mm]h.north) -- node[left,font=\footnotesize]{$k(T)$, $c^*(T)$} ([xshift=-4mm]f.south);
+  \draw[<->,thick] (k) -- node[below,font=\footnotesize]{$F_KU(T-T_H)$} (h);
+  \draw[->,thick] (sz.south east) -- node[sloped,above,font=\footnotesize]{$R_\text{old}\Delta H_\text{old}$} (h.north west);
+\end{tikzpicture}
+\caption{A szilárd--folyadék reaktor részmodelljeinek kapcsolata.}
+\label{fig:ol-kapcsolat}
+\end{figure}
+
+\begin{pelda}{Szakaszos oldó--reakciós reaktor}{ol-reaktor}
+\SI{1}{m^3}, \SI{600}{mol/m^3} B-t tartalmazó oldatba \SI{60}{kg} szilárd A-t adunk; a szemcsesugár normális eloszlású
+(átlag \SI{150}{\micro m}, szórás \SI{40}{\micro m}, 40 osztály \SIrange{40}{260}{\micro m} között). $k=\SI{1e-4}{m^3/(mol.s)}$ (25\,°C, $E=\SI{40}{kJ/mol}$),
+$\Delta H_R=\SI{-60}{kJ/mol}$, $\Delta H_\text{old}=\SI{+30}{kJ/mol}$; köpeny: $F_KU=\SI{2000}{W/K}$, $V_K=\SI{0.1}{m^3}$,
+$B_H=\SI{1e-3}{m^3/s}$ hűtővíz \SI{25}{\celsius}-on. Szimuláljuk az első órát!
+
+\Modell
+$n$ karakterisztika \eqref{eq:ol-szemcse}, \eqref{eq:ol-folyadek}, \eqref{eq:ol-ho}--\eqref{eq:ol-kopeny}: 45 közönséges
+differenciálegyenlet, \texttt{ode45}.
+
+\Szamitas
+\matlabkod{ch17/oldas_reaktor.m}
+\matlabresz{ch17/fejezet17_peldak.m}{pelda2}
+\begin{kimenet}
+szemcseszám N_t = 2.775e+09, átlagos sugár 150.0 µm, A összesen 492 mol, B 600 mol
+90 % oldódás: 1130 s, 99 %: 1650 s; max. T = 27.48 °C (t = 1350 s)
+max. cA = 11.21 mol/m3 (t = 220 s)
+t = 3600 s: N_t = 0, cA = 0.00, cB = 108.2, cC = 491.8 mol/m3, T = 26.34 °C
+anyagmérleg: A szilárd + oldott + C = 491.80 mol (kezdetben 491.80)
+\end{kimenet}
+
+\Eredmeny
+A szilárd anyag \SI{90}{\percent}-a \SI{19}{min}, \SI{99}{\percent}-a \SI{27.5}{min} alatt oldódik fel; az oldott A koncentrációja
+\SI{220}{s}-nál éri el maximumát, \SI{11.2}{mol/m^3}-t, ami a telítési érték \SI{40}{\percent}-a (\cref{fig:ol-oldas}). A hőmérséklet \SI{2.5}{K}-nel emelkedik (\cref{fig:ol-ho}).
+Az anyagmérleg pontosan teljesül.
+
+\Ertelmezes
+A reakció ,,elszívja'' az oldott A-t, így az oldódás végig nagy hajtóerővel folyik. A méreteloszlás a nagy szemcsék
+gyorsabb fogyása miatt szűkül (a nagyobb szemcse sebesebben ülepedik, nagyobb a Sherwood-száma), a csúcs a kis méretek
+felé tolódik. A hőmérséklet-emelkedés kisebb az adiabatikusnál (\ref{fel:ol-f2}.\ feladat), mert a köpeny hőt von el, és az
+oldódás endoterm.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch17_oldas.pdf}
+\caption{A szemcseméret-eloszlás változása (balra), a feloldódott hányad és a koncentrációk (jobbra).}
+\label{fig:ol-oldas}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch17_homerseklet.pdf}
+\caption{A reaktor és a köpeny hőmérséklete.}
+\label{fig:ol-ho}
+\end{figure}
+
+\begin{pelda}{Reakció nélkül: az oldhatóság korlátja}{ol-korlat}
+Mennyi szilárd anyag oldódik fel egy óra alatt, ha a folyadékban nincs B (nincs reakció)?
+
+\Modell
+A \ref{pel:ol-reaktor}.\ példa modellje $k=0$-val.
+
+\Szamitas
+\matlabresz{ch17/fejezet17_peldak.m}{pelda3}
+\begin{kimenet}
+reakció nélkül t = 3600 s: cA = 27.93 mol/m3, feloldódott 3.41 kg (5.7 %)
+\end{kimenet}
+
+\Eredmeny
+Csak \SI{3.4}{kg}, a szilárd anyag \SI{5.7}{\percent}-a oldódik fel; a folyadék telítődik.
+
+\Ertelmezes
+A rosszul oldódó szilárd anyag reakciós ,,feloldása'' a kemiszorpció (\cref{ch:kemiszorpcio}) szilárd--folyadék megfelelője:
+a reakció tartja fenn a hajtóerőt. Reakció nélkül a szükséges oldószer-mennyiség $m_0/(Mc^*)=\SI{17.6}{m^3}$ lenne.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:ol-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A szilárd--folyadék reaktor modellje: szemcsemodell + populációs mérleg (szilárd fázis) + komponensmérlegek
+        (folyadék) + hőmérleg (reaktor, köpeny).
+  \item A méretfüggő átadási tényező miatt a momentumegyenletek nem zártak; a populációs mérleg a karakterisztikák mentén,
+        méretosztályokkal pontosan megoldható.
+  \item Folyadékbeli reakció nélkül az oldhatóság korlátozza az oldódást; a reakció fenntartja a hajtóerőt.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch17} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet17\_peldak.m} -- a 17.1--17.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet17\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{oldas\_parameterek.m}, \texttt{atadasi\_tenyezo\_szemcse.m}, \texttt{oldas\_reaktor.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/17\_oldas\_reakcio.ipynb} és \texttt{python/17\_oldas\_reakcio\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:ol-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Átadási tényező}{ol-f1}
+Számítsa ki a \SI{100}{\micro m} sugarú szemcse ülepedési sebességét, Reynolds-, Schmidt- és Sherwood-számát, valamint
+anyagátadási tényezőjét a \ref{pel:ol-szemcse}.\ példa adataival!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ol-f1}]
+\Modell
+\eqref{eq:ol-sh}, $C=0{,}6$.
+
+\Szamitas
+$v_\text{cs}=2\cdot10^{-8}\cdot9{,}81\cdot270/(9\cdot10^{-3})=\SI{5.89}{mm/s}$; $\mathrm{Re}=2\cdot10^{-4}\cdot5{,}89\cdot10^{-3}\cdot1000/10^{-3}=1{,}18$;
+$\mathrm{Sc}=1000$; $\mathrm{Sh}=2+0{,}6\cdot1{,}085\cdot10=8{,}51$; $\beta=8{,}51\cdot10^{-9}/(2\cdot10^{-4})=\SI{4.26e-5}{m/s}$.
+
+\Eredmeny
+$\mathrm{Sh}=8{,}5$, $\beta=\SI{4.3e-5}{m/s}$.
+
+\Ertelmezes
+A konvektív tag háromszorosa a diffúziósnak; nagy Schmidt-szám (folyadékok) esetén már kis Reynolds-számnál is jelentős a
+konvekció hatása.
+\end{megoldas}
+
+\begin{feladat}{Adiabatikus hőmérséklet-emelkedés}{ol-f2}
+Mekkora lenne a \ref{pel:ol-reaktor}.\ példában a hőmérséklet-emelkedés hűtés nélkül (a szilárd anyag hőkapacitását és a
+hőmérsékletfüggést hanyagolja el)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ol-f2}]
+\Modell
+$\Delta T_\text{ad}=n_{\mathrm A0}(-\Delta H_R-\Delta H_\text{old})/(V_\mathrm{F}\rho_\mathrm{F}c_{p\mathrm F})$; minden A feloldódik és elreagál.
+
+\Szamitas
+$491{,}8\cdot(60-30)\cdot10^3/(1000\cdot4180)=\SI{3.53}{K}$.
+
+\Eredmeny
+$\Delta T_\text{ad}=\SI{3.5}{K}$; a hűtött reaktorban a maximum \SI{2.5}{K}.
+
+\Ertelmezes
+Az endoterm oldódás a reakcióhő felét kompenzálja. Tömény rendszerekben vagy erősen exoterm reakciónál a hőmérséklet
+visszahatása (gyorsuló reakció és oldódás) jelentős lehet; ilyenkor a köpeny méretezése biztonsági kérdés.
+\end{megoldas}
+
+\begin{feladat}{Oldhatósági korlát}{ol-f3}
+Mennyi szilárd anyag oldható fel reakció nélkül \SI{1}{m^3} vízben 25\,°C-on?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ol-f3}]
+\Modell
+$m=c^*V_\mathrm{F}M$.
+
+\Szamitas
+$28\cdot1\cdot0{,}122=\SI{3.42}{kg}$.
+
+\Eredmeny
+\SI{3.42}{kg} – a \ref{pel:ol-korlat}.\ példa egy óra után \SI{3.41}{kg}-ot adott, tehát gyakorlatilag elérte a telítést.
+
+\Ertelmezes
+A szimuláció ellenőrzésének egyszerű módja egy ismert határeset (itt az egyensúly) visszaadása.
+\end{megoldas}
+
+\begin{feladat}{A szemcsehalmaz momentumai}{ol-f4}
+Számítsa ki a \ref{pel:ol-reaktor}.\ példa kezdeti szemcseszámát és térfogat-egyenértékű átlagos sugarát
+($\bar r_3=(\sum N_ir_i^3/\sum N_i)^{1/3}$)! Miért nagyobb ez a számtani átlagnál?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ol-f4}]
+\Modell
+$N_i\propto\psi_0(r_i)$, $\sum N_i\rho_\mathrm{sz}\frac43\pi r_i^3=m_0$.
+
+\Szamitas
+$N_t=\num{2.775e9}$; $\bar r_3=\SI{159.6}{\micro m}$ ($\langle r\rangle=\SI{150}{\micro m}$).
+
+\Eredmeny
+$N_t=\num{2.78e9}$ szemcse, $\bar r_3=\SI{160}{\micro m}$.
+
+\Ertelmezes
+A harmadik hatvány a nagy szemcséket súlyozza: a tömeg nagy részét a nagy szemcsék hordozzák, ezért az oldódás végét is ők
+határozzák meg.
+\end{megoldas}
+
+\begin{feladat}{Magasabb hőmérséklet}{ol-f5}
+Számítsa ki az oldhatóságot és a sebességi együtthatót 40\,°C-on! Mit vár, hogyan változik a teljes oldódás ideje?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ol-f5}]
+\Modell
+van 't Hoff és Arrhenius: $c^*=28\exp[-\frac{30000}{8{,}314}(\frac1{313{,}15}-\frac1{298{,}15})]$,
+$k=10^{-4}\exp[-\frac{40000}{8{,}314}(\frac1{313{,}15}-\frac1{298{,}15})]$.
+
+\Szamitas
+$c^*=\SI{50.0}{mol/m^3}$, $k=\SI{2.17e-4}{m^3/(mol.s)}$.
+
+\Eredmeny
+Az oldhatóság 1,8-szorosára, a sebességi együttható 2,2-szeresére nő.
+
+\Ertelmezes
+Mivel a reakció a hajtóerőt a telítési érték közelében is fenntartja, az oldódás sebessége közel $c^*$-gal arányos: az idő
+nagyjából 1,8-ad részére csökken (a víz viszkozitásának csökkenése miatt $\beta$ is nő). A kezdeti
+hőmérséklet és a hűtővíz hőmérsékletének (\texttt{y0}, \texttt{p.TH0}) \SI{313.15}{K}-re állításával ez a szimulációval ellenőrizhető.
+\end{megoldas}
