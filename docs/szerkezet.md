@@ -90,12 +90,13 @@ Minden fejezet vegyipari, folyamatmérnöki adatsorra épül. Javasolt adatsorok
 | Tennessee Eastman Process (TEP) | vegyipari üzem (reaktor, kondenzátor, sztripper), 20 hibatípus | 52 változó, szimulált, 500 futás hibatípusonként | Rieth et al. (2017), Harvard Dataverse, doi:10.7910/DVN/6C3JR1 (public domain) |
 | IndPenSim | 100 m³-es penicillin-fermentáció, 100 sarzs, Raman-spektrumok | idősor, sarzsok | Goldrick et al. (2019), Mendeley Data, doi:10.17632/pdnjz7zz5x.2 |
 | 3W | tengeri olajkutak nemkívánatos eseményei | többváltozós idősor, címkézett | Vargas et al. (2019), Petrobras, UCI #540 |
+| Kombinált ciklusú erőmű (CCPP) | gázturbinás-gőzturbinás erőmű, villamos teljesítmény becslése a környezeti jellemzőkből | 9568 minta, 4 bemenet | Tüfekci (2014), UCI #294; a tárgy jelenlegi regressziós beadandója (`Train.xlsx`, `Test_fuggetlen.xlsx`) |
 | Saját szimuláció | az I. kötet MATLAB-modelljei (CSTR, bioreaktor, csőreaktor) | tetszőleges | – |
 
 1. MI a modellezésben, surrogate modellek, kísérlettervezés – *az I. kötet reaktormodelljeiből generált adatok, surrogate modell*
 2. Feltáró adatelemzés (EDA) – *desztillációs torony, debutanizer*
 3. Hiányzó adatok, adatelőkészítés – *IndPenSim (ritka offline mérések), TEP mesterségesen hiányossá tett változókkal*
-4. Regresszió: lineáris, ridge/lasso, kNN, CART; gradiens módszer – *debutanizer és SRU soft sensor*
+4. Regresszió: lineáris, ridge/lasso, kNN, CART; gradiens módszer – *erőművi (CCPP) teljesítménybecslés, debutanizer és SRU soft sensor*
 5. Dimenziócsökkentés: PCA, PCR, PLS – *TEP folyamatfelügyelet (T², SPE), debutanizer PLS*
 6. Osztályozás: logisztikus regresszió, SVM, kNN, döntési fa – *TEP hibadiagnosztika, 3W*
 7. Klaszterezés: k-means, hierarchikus, DBSCAN – *üzemállapotok azonosítása (TEP), sarzsok csoportosítása (IndPenSim)*
@@ -103,7 +104,7 @@ Minden fejezet vegyipari, folyamatmérnöki adatsorra épül. Javasolt adatsorok
 9. Idősorok: ETS, ARIMA – *IndPenSim, 3W*
 10. Megerősítéses tanulás – *CSTR hőmérséklet-szabályozása szimulált környezetben (I. kötet modellje)*
 
-Projekt: a CCPP (erőművi) regressziós beadandó helyett SRU soft sensor fejlesztése.
+Projektek: a meglévő erőművi (CCPP) regressziós beadandó (kidolgozott példaként is szerepel a 4. fejezetben), valamint SRU soft sensor fejlesztése.
 
 ## 3. Heti beosztás (14 hét, javaslat)
 
