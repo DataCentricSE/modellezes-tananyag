@@ -1,0 +1,55 @@
+name: Könyv és gyakorlatok ellenőrzése
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rendszercsomagok (LaTeX, Octave)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-recommended texlive-latex-extra texlive-pictures \
+            texlive-science texlive-lang-european texlive-fonts-recommended \
+            latexmk octave gnuplot-nox fonts-dejavu-core
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python-csomagok
+        run: pip install -r requirements.txt
+
+      - name: Notebookok futtatása (ábrák előállítása)
+        working-directory: python
+        run: |
+          for nb in [0-9][0-9]_*.ipynb; do
+            jupyter nbconvert --to notebook --execute --inplace "$nb"
+          done
+
+      - name: MATLAB-szkriptek futtatása Octave-val
+        run: |
+          for d in matlab/ch*/; do
+            for s in "$d"fejezet*_peldak.m; do
+              octave --no-gui --quiet --eval "graphics_toolkit('gnuplot'); set(0,'defaultfigurevisible','off'); cd('$d'); run('$(basename "$s")')"
+            done
+          done
+
+      - name: Könyv fordítása
+        working-directory: konyv
+        run: |
+          latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+          if grep -E "Reference .* undefined|multiply defined" main.log; then
+            echo "Hiányzó vagy duplikált hivatkozás!"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modellezes-konyv
+          path: konyv/main.pdf
