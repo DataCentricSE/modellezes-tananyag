@@ -1,0 +1,386 @@
+% =====================================================================
+%  10. fejezet – Szemcsemodellek
+%  Forrás: VEMKFOM458M_6.pdf és VEMKFOM458M_14_G_Sz_reakt.pdf eleje (Németh S.)
+% =====================================================================
+\chapter{Szemcsemodellek}\label{ch:szemcse}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Szilárd szemcsék részvételével zajló folyamatokban
+(oldás, égetés, pörkölés, katalitikus reakció) a berendezés modelljének
+legkisebb egysége a \emph{szemcse modellje}. Ebben a fejezetben három
+alapmodellt tárgyalunk: a változó méretű (fogyó) szemcsét, a kifogyó mag
+modellt és a kvázihomogén (pórusos) szemcsét a hatásossági tényezővel. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item fel tudja írni egy oldódó szemcse és a környező folyadék csatolt mérlegeit;
+  \item a kifogyó mag modellel meg tudja határozni a teljes átalakulás idejét és a meghatározó ellenállást;
+  \item ki tudja számítani egy katalizátorszemcse koncentrációprofilját és hatásossági tényezőjét.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Változó méretű szemcse}\label{sec:szm-valtozo}
+% ---------------------------------------------------------------------
+
+Ha a szemcse oldódik (vagy elég, és a termék elhagyja a felületet), a mérete csökken, alakja
+– gömb esetén – megmarad (\cref{fig:szm-modellek}a). A szemcse tömegmérlege ($F=4\pi r^2$ felület,
+$m=\rho_\mathrm{sz}\frac43\pi r^3$):
+\begin{equation}\label{eq:szm-oldodas}
+  \ddt{m}=-F\,\beta\,(c^*-c)\,M
+  \quad\Longrightarrow\quad
+  \ddt{r}=-\frac{\beta M}{\rho_\mathrm{sz}}\,(c^*-c),\qquad r(0)=r_0,
+\end{equation}
+ahol $\beta$ az anyagátadási tényező [\si{m/s}], $c^*$ a telítési koncentráció, $c$ a folyadék
+koncentrációja [\si{mol/m^3}], $M$ a moláris tömeg. Szakaszos tartályban $c$ a feloldódott
+mennyiségből adódik; $N_\mathrm{sz}$ egyforma szemcse esetén
+$c=\bigl(m_0-N_\mathrm{sz}\rho_\mathrm{sz}\frac43\pi r^3\bigr)/(MV)$. Állandó hajtóerőnél ($c\approx0$)
+a sugár lineárisan csökken, és a teljes oldódás ideje $t_\mathrm{o}=\rho_\mathrm{sz}r_0/(\beta Mc^*)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  % a) fogyó szemcse
+  \foreach \x/\r in {0/0.8,1.6/0.55,2.9/0.3} \shade[ball color=pebordo!40] (\x,0) circle (\r);
+  \draw[->] (-0.6,-1.2) -- (3.4,-1.2) node[right]{idő};
+  \node at (1.4,1.3) {a) fogyó szemcse};
+  % b) kifogyó mag
+  \begin{scope}[xshift=5.6cm]
+    \foreach \x/\r in {0/0.65,1.7/0.4,3.2/0.15} {
+      \fill[black!12] (\x,0) circle (0.8); \draw (\x,0) circle (0.8);
+      \shade[ball color=pekek!50] (\x,0) circle (\r);}
+    \draw[->] (-0.9,-1.2) -- (4.1,-1.2) node[right]{idő};
+    \node at (1.6,1.3) {b) kifogyó mag (hamuréteg)};
+  \end{scope}
+  % c) kvázihomogén
+  \begin{scope}[xshift=11.3cm]
+    \shade[inner color=pezold!15, outer color=pezold!80] (0,0) circle (0.8); \draw (0,0) circle (0.8);
+    \node at (0,1.3) {c) kvázihomogén};
+    \node[font=\footnotesize,align=center] at (0,-1.2) {méret állandó};
+  \end{scope}
+\end{tikzpicture}
+\caption{Szemcsemodellek: (a) fogyó szemcse, (b) kifogyó mag modell, (c) kvázihomogén pórusos szemcse.}
+\label{fig:szm-modellek}
+\end{figure}
+
+\begin{pelda}{Szemcsék oldódása szakaszos tartályban}{szm-oldodas}
+\SI{1}{m^3} vízbe \SI{50}{kg}, $r_0=\SI{0.5}{mm}$ sugarú, gömb alakú szemcsét szórunk
+($\rho_\mathrm{sz}=\SI{2000}{kg/m^3}$, $M=\SI{0.1}{kg/mol}$, $c^*=\SI{1000}{mol/m^3}$, $\beta=\SI{2e-5}{m/s}$).
+Mennyi idő alatt oldódik fel teljesen, és hogyan változik a sugár és a koncentráció?
+
+\Modell
+\eqref{eq:szm-oldodas} a $c(r)$ anyagmérleggel; $N_\mathrm{sz}=m_0/(\rho_\mathrm{sz}\frac43\pi r_0^3)$. A teljes
+oldódást eseményfüggvénnyel ($r=\SI{1}{nm}$) érzékeljük. A végső koncentráció $m_0/(MV)=\SI{500}{mol/m^3}<c^*$,
+tehát minden szilárd anyag feloldódhat.
+
+\Szamitas
+\matlabkod{ch10/oldodas.m}
+\matlabresz{ch10/fejezet10_peldak.m}{pelda1}
+\begin{kimenet}
+szemcseszám = 4.775e+07;  teljes oldódás: t = 835.6 s;  végső c = 500.0 mol/m3
+állandó (c = 0) hajtóerővel: t = rho*r0/(k*M*c*) = 500.0 s
+a sugár felére csökken: t = 350.2 s (c = 437.5 mol/m3)
+\end{kimenet}
+
+\Eredmeny
+A szemcsék \SI{836}{s} alatt oldódnak fel teljesen; a sugár \SI{350}{s} alatt feleződik, ekkor a
+koncentráció már \SI{437.5}{mol/m^3} (\cref{fig:szm-oldodas}).
+
+\Ertelmezes
+A sugár felére csökkenésekor a térfogat (és a tömeg) már csak $1/8$-a az eredetinek, ezért
+a koncentráció ekkor már a végérték \SI{88}{\percent}-a. A folyadék koncentrációjának növekedése a
+hajtóerőt felére csökkenti, ezért a teljes oldódás \SI{67}{\percent}-kal tovább tart, mint állandó
+hajtóerőnél. A modell feltételezi, hogy $\beta$ nem függ a mérettől; a valóságban kis szemcsékre
+(Sh $\to2$) $\beta\sim1/r$, ami a végső szakaszt gyorsítja.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch10_oldodas.pdf}
+\caption{Szemcsék oldódása: a sugár (balra) és a folyadék koncentrációja (jobbra).}
+\label{fig:szm-oldodas}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A kifogyó mag modell}\label{sec:szm-mag}
+% ---------------------------------------------------------------------
+
+Ha a gáz--szilárd reakcióban ($\mathrm{A(g)}+b\,\mathrm{B(s)}\to$ szilárd termék) a termék szilárd
+\emph{hamuréteget} képez, a szemcse mérete nem változik, csak a reagálatlan mag zsugorodik
+(\cref{fig:szm-modellek}b; Yagi és Kunii, 1955). Az elemi folyamatok:
+\begin{enumerate}[nosep]
+  \item a gáz reagens diffúziója a gázfilmen át a szemcse felületére;
+  \item diffúziója a hamurétegen (pórusokon) át a mag felületéig;
+  \item kémiai reakció a mag felületén;
+  \item, 5.\ a gáz halmazállapotú termékek visszadiffúziója (általában nem meghatározó).
+\end{enumerate}
+A folyamatok sorosan kapcsolódnak; mindegyiknél a mag sugarának ($r_\mathrm{c}$) változását a
+szilárd B mérlegéből kapjuk: $-\rho_\mathrm{B}4\pi r_\mathrm{c}^2\,\dd r_\mathrm{c}/\dd t=b\cdot(\text{A fogyasztási sebessége})$,
+ahol $\rho_\mathrm{B}$ a B moláris sűrűsége. A konverzió $X_\mathrm{B}=1-(r_\mathrm{c}/R)^3$.
+
+\paragraph{Gázfilm a meghatározó.} A mag felületén a koncentráció nulla, a fluxus állandó:
+$\frac{\dd N_\mathrm{B}}{\dd t}=b\,4\pi R^2k_\mathrm{g}c_\mathrm{A}$; integrálva
+\begin{equation}\label{eq:szm-film}
+  \frac{t}{\tau_\mathrm{f}}=1-\Bigl(\frac{r_\mathrm{c}}{R}\Bigr)^3=X_\mathrm{B},\qquad
+  \tau_\mathrm{f}=\frac{\rho_\mathrm{B}R}{3bk_\mathrm{g}c_\mathrm{A}} .
+\end{equation}
+\paragraph{Hamuréteg-diffúzió a meghatározó.} Kvázistacionárius diffúzió a gömbhéjban ($D_\mathrm{e}$ effektív diffúziós tényező):
+\begin{equation}\label{eq:szm-hamu}
+  \frac{t}{\tau_\mathrm{h}}=1-3(1-X_\mathrm{B})^{2/3}+2(1-X_\mathrm{B}),\qquad
+  \tau_\mathrm{h}=\frac{\rho_\mathrm{B}R^2}{6bD_\mathrm{e}c_\mathrm{A}} .
+\end{equation}
+\paragraph{Kémiai reakció a meghatározó.} A reakciósebesség a mag felületével arányos ($k''$ felületi sebességi együttható):
+\begin{equation}\label{eq:szm-reakcio}
+  \frac{t}{\tau_\mathrm{r}}=1-(1-X_\mathrm{B})^{1/3},\qquad
+  \tau_\mathrm{r}=\frac{\rho_\mathrm{B}R}{bk''c_\mathrm{A}} .
+\end{equation}
+Soros ellenállásoknál az adott konverzióhoz szükséges idők jó közelítéssel összeadódnak:
+$t=t_\mathrm{f}+t_\mathrm{h}+t_\mathrm{r}$. A meghatározó lépés a $\tau$-k nagyságából, kísérletileg pedig a
+szemcseméret-függésből ismerhető fel: $\tau_\mathrm{f}\sim R$ (pontosabban $R^{1{,}5\dots2}$, mert $k_\mathrm{g}$ is függ $R$-től),
+$\tau_\mathrm{h}\sim R^2$, $\tau_\mathrm{r}\sim R$.
+
+\begin{pelda}{A meghatározó ellenállás}{szm-mag}
+Gömb alakú szemcsék ($R=\SI{5}{mm}$, $\rho_\mathrm{B}=\SI{2e4}{mol/m^3}$, $b=1$) $c_\mathrm{A}=\SI{10}{mol/m^3}$
+koncentrációjú gázban reagálnak; $k_\mathrm{g}=\SI{0.05}{m/s}$, $D_\mathrm{e}=\SI{2e-6}{m^2/s}$, $k''=\SI{0.02}{m/s}$.
+Melyik ellenállás a meghatározó? Mennyi idő kell $X_\mathrm{B}=0{,}5;\ 0{,}9;\ 0{,}99$ konverzióhoz?
+
+\Modell
+\eqref{eq:szm-film}--\eqref{eq:szm-reakcio}, az idők összeadásával.
+
+\Szamitas
+\matlabkod{ch10/magmodell.m}
+\matlabresz{ch10/fejezet10_peldak.m}{pelda2}
+\begin{kimenet}
+tau_film = 66.7 s, tau_hamu = 4166.7 s, tau_reakció = 500.0 s;  összesen 4733.3 s
+X = 0.50: film   33.3 s, hamu   458.8 s, reakció  103.1 s, együtt   595.3 s
+X = 0.90: film   60.0 s, hamu  2307.0 s, reakció  267.9 s, együtt  2634.9 s
+X = 0.99: film   66.0 s, hamu  3669.8 s, reakció  392.3 s, együtt  4128.1 s
+\end{kimenet}
+
+\Eredmeny
+A teljes átalakulás ideje \SI{4733}{s}, ebből \SI{88}{\percent} a hamuréteg-diffúzióé; \SI{90}{\percent}-os konverzióhoz
+\SI{2635}{s} kell (\cref{fig:szm-mag}).
+
+\Ertelmezes
+A hamuréteg-diffúzió a meghatározó, mert a hamuréteg az átalakulással egyre vastagabb. Ezért a kezdeti
+szakaszon (vékony hamuréteg) a reakció ellenállása még összemérhető vele: $X=0{,}5$-nél a reakció az idő
+\SI{17}{\percent}-át adja, $X=0{,}99$-nél már csak \SI{10}{\percent}-át. A gyakorlatban a szemcseméret csökkentése a
+leghatékonyabb gyorsítás (\ref{fel:szm-f2}.\ feladat).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch10_magmodell.pdf}
+\caption{A kifogyó mag modell konverzió--idő görbéi az egyes ellenállásokra és együttesen.}
+\label{fig:szm-mag}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Kvázihomogén szemcse és a hatásossági tényező}\label{sec:szm-kvazi}
+% ---------------------------------------------------------------------
+
+Egy pórusos katalizátorszemcse (\cref{fig:szm-modellek}c) mérete nem változik; a pórusokat a fluidum
+tölti ki, a reagens pórusdiffúzióval jut be, és a belső felületen reagál. A szemcsét
+\emph{kvázihomogénnek} tekintjük: $D$ effektív diffúziós tényezővel és $k\rho_\mathrm{s}$ térfogati
+sebességi együtthatóval (elsőrendű reakció, stacionárius állapot).
+
+\paragraph{Lap alakú szemcse} ($2L$ vastagság, a középsíkra szimmetrikus):
+\begin{equation}\label{eq:szm-lap}
+  D\frac{\dd^2c}{\dd y^2}=k\rho_\mathrm{s}c,\quad c(L)=c_\mathrm{s},\quad c'(0)=0
+  \quad\Longrightarrow\quad
+  \frac{c(y)}{c_\mathrm{s}}=\frac{\cosh(\phi y/L)}{\cosh\phi},\quad \phi=L\sqrt{\frac{k\rho_\mathrm{s}}{D}} .
+\end{equation}
+\paragraph{Gömb alakú szemcse} ($R$ sugár): a $4\pi r^2\Delta r$ gömbhéj mérlegéből
+\begin{equation}\label{eq:szm-gomb}
+  \frac{D}{r^2}\frac{\dd}{\dd r}\Bigl(r^2\frac{\dd c}{\dd r}\Bigr)=k\rho_\mathrm{s}c,\quad c(R)=c_\mathrm{s},\quad c'(0)=0
+  \quad\Longrightarrow\quad
+  \frac{c(r)}{c_\mathrm{s}}=\frac{R}{r}\,\frac{\sinh(\phi r/R)}{\sinh\phi},\quad \phi=R\sqrt{\frac{k\rho_\mathrm{s}}{D}} .
+\end{equation}
+
+\begin{definicio}{Hatásossági tényező}{szm-eta}
+A szemcse \emph{hatásossági tényezője} a tényleges (pórusdiffúzióval csökkentett) átalakulási sebesség és
+annak a sebességnek a hányadosa, amely akkor volna, ha a szemcse belsejében mindenütt a felületi
+koncentráció uralkodna: $\eta=N/N_0$.
+\end{definicio}
+
+Gömbre a felületen belépő áram $N=4\pi R^2D\,c'(R)=4\pi Rc_\mathrm{s}D\,(\phi\coth\phi-1)$, a diffúziós gátlás nélküli
+sebesség $N_0=\frac43\pi R^3k\rho_\mathrm{s}c_\mathrm{s}$, így
+\begin{equation}\label{eq:szm-eta}
+  \eta_\text{lap}=\frac{\tanh\phi}{\phi},\qquad
+  \eta_\text{gömb}=\frac{3}{\phi^2}\bigl(\phi\coth\phi-1\bigr).
+\end{equation}
+Az \emph{általánosított Thiele-modulus} $\Phi=\frac{V_\mathrm{p}}{A_\mathrm{p}}\sqrt{k\rho_\mathrm{s}/D}$ (lapra $L$, gömbre $R/3$
+a térfogat/felület arány) bevezetésével a különböző alakú szemcsék görbéi közel egybeesnek; nagy $\Phi$-re
+$\eta\approx1/\Phi$ (erős pórusdiffúziós gátlás), kis $\Phi$-re $\eta\to1$.
+
+\begin{pelda}{Katalizátorszemcse hatásossági tényezője}{szm-eta}
+Egy $R=\SI{3}{mm}$ sugarú gömb alakú katalizátorszemcsében $D=\SI{1e-6}{m^2/s}$, $k\rho_\mathrm{s}=\SI{1}{s^{-1}}$.
+Számítsuk ki a koncentrációprofilt véges differenciákkal, és vessük össze a hatásossági tényezőt
+\eqref{eq:szm-eta}-vel!
+
+\Modell
+\eqref{eq:szm-gomb} $n=400$ szakaszos rácson; a középpontban a L'Hospital-szabály szerint
+$\frac{1}{r^2}(r^2c')'\to3c''$. $\eta=N/N_0$, ahol $N$ a felületi gradiensből (másodrendű egyoldali differencia).
+$\phi=0{,}003\sqrt{1/10^{-6}}=3$.
+
+\Szamitas
+\matlabkod{ch10/gomb_fd.m}
+\matlabresz{ch10/fejezet10_peldak.m}{pelda3}
+\begin{kimenet}
+phi = 3.00;  eta: véges diff. 0.6716, analitikus 0.6716
+c(0)/cs: véges diff. 0.2995, analitikus 0.2995
+\end{kimenet}
+
+\Eredmeny
+$\eta=0{,}672$: a szemcse a diffúziós gátlás nélküli sebesség \SI{67}{\percent}-ával dolgozik; a középpontban a
+koncentráció a felületi \SI{30}{\percent}-a (\cref{fig:szm-eta}).
+
+\Ertelmezes
+A numerikus és az analitikus megoldás négy tizedesjegyre egyezik. A szemcse belseje rosszul hasznosul;
+kisebb szemcsével vagy ,,héjas'' (csak a külső rétegben aktív) katalizátorral lehet a hatásosságot növelni,
+de a kisebb szemcse nagyobb nyomásesést okoz a reaktorban – ez tipikus tervezési kompromisszum.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch10_hatasossag.pdf}
+\caption{Koncentrációprofil a gömb alakú szemcsében, $\phi=3$ (balra), és a hatásossági tényező az általánosított
+Thiele-modulus függvényében (jobbra).}
+\label{fig:szm-eta}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:szm-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A fogyó szemcse sugara az anyagátadás hajtóerejével arányos sebességgel csökken; szakaszos rendszerben
+        a folyadék koncentrációjával csatolt mérlegeket kell megoldani.
+  \item A kifogyó mag modellben a gázfilm, a hamuréteg és a reakció ellenállása sorosan kapcsolódik; a meghatározó
+        lépés a teljes átalakulási időkből és azok méretfüggéséből ismerhető fel.
+  \item A kvázihomogén szemcsében a pórusdiffúzió csökkenti a reakciósebességet; ezt a hatásossági tényező írja le,
+        amely az általánosított Thiele-modulus függvénye.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch10} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet10\_peldak.m} -- a 10.1--10.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet10\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{oldodas.m}, \texttt{oldodas\_esemeny.m}, \texttt{magmodell.m}, \texttt{hatasossag.m}, \texttt{gomb\_fd.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/10\_szemcsemodellek.ipynb}
+és \texttt{python/10\_szemcsemodellek\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:szm-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Telítésig tartó oldódás}{szm-f1}
+Ismételje meg a \ref{pel:szm-oldodas}.\ példát $c^*=\SI{300}{mol/m^3}$ telítési koncentrációval! Mekkora lesz a
+szemcsék végső sugara, és az anyag hányad része oldódik fel?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:szm-f1}]
+\Modell
+\eqref{eq:szm-oldodas}; az oldódás akkor áll le, amikor $c=c^*$. Anyagmérlegből: a feloldódott anyag
+$c^*MV=300\cdot0{,}1\cdot1=\SI{30}{kg}$ a \SI{50}{kg}-ból, a maradék $(r/r_0)^3=20/50$.
+
+\Szamitas
+$r=r_0\,(0{,}4)^{1/3}=0{,}5\cdot0{,}7368=\SI{0.3684}{mm}$; a szimuláció kimenete: $r=\SI{0.3684}{mm}$,
+$c=\SI{300.00}{mol/m^3}$, feloldódott hányad $0{,}600$.
+
+\Eredmeny
+A szemcsék $\SI{0.368}{mm}$-es sugárig oldódnak, az anyag \SI{60}{\percent}-a oldódik fel.
+
+\Ertelmezes
+A végállapot a dinamikus modell nélkül, egyszerű anyagmérlegből is kiszámítható; a dinamikus modell az
+odavezető időt adja. A telítés felé közeledve a hajtóerő nullához tart, ezért a végállapotot csak aszimptotikusan
+közelíti meg a rendszer.
+\end{megoldas}
+
+\begin{feladat}{Kisebb szemcsék}{szm-f2}
+Hogyan változik a \ref{pel:szm-mag}.\ példában a teljes átalakulás ideje, ha a szemcsék sugarát felére
+csökkentjük ($k_\mathrm{g}$ változatlan)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:szm-f2}]
+\Modell
+$\tau_\mathrm{f}\sim R$, $\tau_\mathrm{h}\sim R^2$, $\tau_\mathrm{r}\sim R$.
+
+\Szamitas
+$\tau_\mathrm{f}=33{,}3$, $\tau_\mathrm{h}=4166{,}7/4=1041{,}7$, $\tau_\mathrm{r}=250$ s; összesen \SI{1325}{s} (az eredeti $0{,}280$-szorosa).
+
+\Eredmeny
+A teljes átalakulás ideje \SI{4733}{}-ről \SI{1325}{s}-ra csökken.
+
+\Ertelmezes
+Mivel a meghatározó hamuréteg-diffúzió a sugár négyzetével arányos, a felezés közel negyedére csökkenti az
+időt (tiszta hamuréteg-szabályozásnál pontosan negyedére). Fordítva: ha kísérletben a méret felezése
+negyedére csökkenti az időt, a hamuréteg-diffúzió a meghatározó; ha felére, a reakció vagy a gázfilm.
+\end{megoldas}
+
+\begin{feladat}{Konverzió adott idő után}{szm-f3}
+Mekkora a \ref{pel:szm-mag}.\ példa szemcséinek konverziója \SI{1000}{s} után?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:szm-f3}]
+\Modell
+$t_\mathrm{f}(X)+t_\mathrm{h}(X)+t_\mathrm{r}(X)=\SI{1000}{s}$ megoldása $X$-re (\texttt{fzero}).
+
+\Szamitas
+A szkript kimenete: $X=0{,}6325$.
+
+\Eredmeny
+\SI{1000}{s} után a konverzió \SI{63.3}{\percent}.
+
+\Ertelmezes
+A teljes időnek csak \SI{21}{\percent}-a alatt a szilárd anyag \SI{63}{\percent}-a átalakul: a kezdeti szakasz gyors
+(vékony hamuréteg), a végső néhány százalék sokáig tart. Reaktortervezésnél ezért a kívánt konverzió
+erősen befolyásolja a szükséges tartózkodási időt.
+\end{megoldas}
+
+\begin{feladat}{Szemcseméret a hatásossághoz}{szm-f4}
+Mekkora lehet legfeljebb a \ref{pel:szm-eta}.\ példa katalizátorszemcséjének sugara, ha $\eta\ge0{,}9$ a követelmény?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:szm-f4}]
+\Modell
+$\eta_\text{gömb}(\phi)=0{,}9$ megoldása $\phi$-re, majd $R=\phi/\sqrt{k\rho_\mathrm{s}/D}$.
+
+\Szamitas
+\texttt{fzero}: $\phi=1{,}3220$; $R=1{,}322/1000=\SI{1.322e-3}{m}$.
+
+\Eredmeny
+$R_\text{max}\approx\SI{1.32}{mm}$ (átmérő \SI{2.6}{mm}).
+
+\Ertelmezes
+A \SI{90}{\percent}-os hatásossághoz a szemcse sugarát a 3 mm-ről kevesebb mint felére kell csökkenteni. A
+\ref{pel:szm-eta}.\ példával összevetve: ugyanannyi katalizátortömeg mellett a reaktor teljesítménye
+$0{,}9/0{,}672=1{,}34$-szeresére nőne, de a töltet nyomásesése is jelentősen nő.
+\end{megoldas}
+
+\begin{feladat}{Lap és gömb}{szm-f5}
+Hasonlítsa össze a lap és a gömb alakú szemcse hatásossági tényezőjét azonos általánosított Thiele-modulusnál
+($\Phi=1$ és $\Phi=5$)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:szm-f5}]
+\Modell
+Lap: $\phi=\Phi$; gömb: $\phi=3\Phi$; \eqref{eq:szm-eta}.
+
+\Szamitas
+$\Phi=1$: $\eta_\text{lap}=\tanh1=0{,}7616$, $\eta_\text{gömb}=\frac39(3\coth3-1)=0{,}6716$;
+$\Phi=5$: $\eta_\text{lap}=0{,}2000$, $\eta_\text{gömb}=0{,}1867$.
+
+\Eredmeny
+Az eltérés $\Phi=1$-nél \SI{12}{\percent}, $\Phi=5$-nél \SI{7}{\percent}.
+
+\Ertelmezes
+Az általánosított modulus a szemcse alakjának hatását nagyrészt kiküszöböli: a két görbe kis és nagy $\Phi$-nél
+egybeesik, és csak az átmeneti tartományban ($\Phi\approx1$) tér el. A gyakorlatban így egyetlen $\eta(\Phi)$ görbe
+bármilyen alakú szemcsére jó becslést ad.
+\end{megoldas}

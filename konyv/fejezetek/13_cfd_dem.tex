@@ -1,0 +1,374 @@
+% =====================================================================
+%  13. fejezet – Gáz–szilárd kétfázisú áramlások, CFD-DEM
+%  Forrás: Gáz-szilárd kétfázisú áramlások modellezése (Ulbert Zs.),
+%          CFD-DEM modell (jegyzet) és a CFD.m kód
+% =====================================================================
+\chapter{Gáz--szilárd kétfázisú áramlások: a CFD-DEM módszer}\label{ch:cfddem}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Fluidizációban, pneumatikus szállításban, porlasztva szárításban
+vagy ciklonban a gáz és a szilárd szemcsék kölcsönösen hatnak egymásra. Ebben a fejezetben
+áttekintjük a modellezési megközelítéseket (kétfolyadék-modell, CFD-DEM, direkt numerikus
+szimuláció), megoldjuk a gázfázis egydimenziós áramlási egyenleteit a MacCormack-sémával,
+és megvizsgáljuk a fázisok közötti kölcsönhatást: a töltött ágy nyomásesését, a fluidizáció
+feltételét és egyetlen részecske mozgását gázáramban. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a gáz--szilárd áramlások modellezési szintjeit és a CFD-DEM számítás lépéseit;
+  \item meg tud oldani egy egyszerű összenyomható áramlási feladatot explicit sémával, a CFL-feltétel betartásával;
+  \item ki tudja számítani a minimális fluidizációs sebességet és a részecskék ülepedési sebességét.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Gáz--szilárd áramlások és modellezési megközelítéseik}\label{sec:cd-attekintes}
+% ---------------------------------------------------------------------
+
+A többfázisú áramlások közül a gáz--szilárd áramlásoknak a vegyiparban kiemelt szerepe van:
+fluidizációs reaktorok és szárítók (buborékos, turbulens, gyors fluidizáció), pneumatikus szállítás
+(homogén, dűnés, dugószerű áramlás), porleválasztó ciklonok, porlasztva szárítás és porkeverés
+(dob-, lapátos, V- és statikus keverők). A modellezés lépései: a gázfázis áramlásának, a szilárd
+fázis vagy a szemcsék mozgásának és a két fázis kölcsönhatásának leírása, a modellegyenletek numerikus
+megoldása, végül a validálás. Három megközelítés terjedt el (\cref{tab:cd-modellek}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Gáz--szilárd áramlások modellezési megközelítései.}\label{tab:cd-modellek}
+\begin{tabular}{p{2.6cm}p{4.0cm}p{3.6cm}p{3.6cm}}
+\toprule
+ & kétfolyadék-modell (TFM) & CFD-DEM & direkt numerikus szimuláció (DNS)\\
+\midrule
+gázfázis & térfogatátlagolt Navier--Stokes & térfogatátlagolt Navier--Stokes & teljes Navier--Stokes, a szemcsénél finomabb hálón\\
+szilárd fázis & folytonos (kinetikus elmélet, KTGF) & egyedi szemcsék (DEM) & egyedi szemcsék (DEM)\\
+kölcsönhatás & közegellenállási tényező & cellánkénti közegellenállás & felületi erők a szemcse peremén\\
+háló & a szemcsénél sokkal nagyobb & kb.\ 10 szemcseátmérő & a szemcsénél kisebb\\
+előny & kis számítási igény & részletes szemcseinformáció & nincs empirikus közegellenállás\\
+hátrány & nincs egyedi információ & nagy számítási igény & csak kevés szemcsére\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Kétfolyadék-modell.} A gáz és a szilárd fázist egyaránt egymást átható folytonos közegnek tekinti;
+a szilárd fázis nyomását, viszkozitását és ,,hőmérsékletét'' (a szemcsék sebességingadozásának mértékét) a
+szemcsés áramlások kinetikus elmélete (KTGF; Savage és Jeffrey, 1980) adja. A megoldás a két fázis sebességét és
+térfogathányadát szolgáltatja.
+
+\paragraph{CFD-DEM.} A szemcséket a \cref{ch:dem}.\ fejezet DEM-jével, a gázt térfogatátlagolt egyenletekkel
+számítjuk. A gáz térfogathányadát ($\varepsilon$, ürestérfogati tényező) és a szemcsék átlagsebességét cellánként a
+szemcsék helyzetéből és sebességéből számítjuk; a gáz impulzusmérlegében egy forrástag írja le a szemcséktől
+származó ellenállást. A számítás lépései időlépésenként:
+\begin{enumerate}[nosep]
+  \item a cellák ürestérfogati tényezője a bennük lévő szemcsék térfogatából;
+  \item a cellák szemcse-átlagsebessége;
+  \item a cellánkénti közegellenállási erő ($\varepsilon$, a szemcse- és a gázsebesség alapján);
+  \item a térfogatátlagolt áramlási egyenletek megoldása;
+  \item a szemcsék ütközési erői (DEM) és a szemcsékre ható közegellenállási erő;
+  \item a szemcsék gyorsulása, sebessége, új helyzete – majd vissza az 1.\ lépéshez.
+\end{enumerate}
+
+\paragraph{DNS.} A szemcsék a gázáramlás számára falként jelennek meg. A \emph{test-illesztett hálós} (body fitted)
+módszer minden lépésben új hálót generál a szemcsék köré; a \emph{merített perem} (immersed boundary) módszer
+rögzített, szabályos hálót használ, és a szemcse peremét a momentumegyenletbe írt erőtaggal ($\vect{f}$) ,,képezi le'',
+amelyet a szemcse felületén lévő Lagrange-pontokban számított erőkből interpolálnak.
+
+% ---------------------------------------------------------------------
+\section{A gázfázis: összenyomható áramlás egy dimenzióban}\label{sec:cd-gaz}
+% ---------------------------------------------------------------------
+
+A súrlódásmentes, összenyomható gáz egydimenziós (Euler-) egyenletei konzervatív alakban:
+\begin{equation}\label{eq:cd-euler}
+  \frac{\partial\vect{U}}{\partial t}+\frac{\partial\vect{F}(\vect{U})}{\partial x}=\vect{0},\qquad
+  \vect{U}=\begin{pmatrix}\rho\\ \rho v\\ E\end{pmatrix},\quad
+  \vect{F}=\begin{pmatrix}\rho v\\ \rho v^2+p\\ v(E+p)\end{pmatrix},\quad
+  E=\frac{p}{\gamma-1}+\frac{\rho v^2}2,
+\end{equation}
+azaz a tömeg, az impulzus és az energia mérlege. A térfogatátlagolt (CFD-DEM) változatban a sűrűség helyén
+$\varepsilon\rho$ áll, és az impulzusmérlegben megjelenik a szemcséktől származó ellenállás.
+
+\paragraph{MacCormack-séma.} A kétlépéses, másodrendű pontosságú explicit séma:
+\begin{equation}\label{eq:cd-maccormack}
+\begin{aligned}
+  \text{prediktor:}\quad&\vect{U}_i^{*}=\vect{U}_i^k-\frac{\Delta t}{\Delta x}\bigl(\vect{F}_i^k-\vect{F}_{i-1}^k\bigr),\\
+  \text{korrektor:}\quad&\vect{U}_i^{k+1}=\frac12\bigl(\vect{U}_i^k+\vect{U}_i^{*}\bigr)-\frac{\Delta t}{2\Delta x}\bigl(\vect{F}_{i+1}^{*}-\vect{F}_i^{*}\bigr).
+\end{aligned}
+\end{equation}
+A stabilitás feltétele a Courant--Friedrichs--Lewy (CFL) feltétel: egy lépés alatt a leggyorsabb jel (a hang,
+$v+c$, $c=\sqrt{\gamma p/\rho}$) legfeljebb egy cellányit haladhat:
+\begin{equation}\label{eq:cd-cfl}
+  \Delta t=\mathrm{CFL}\cdot\frac{\Delta x}{\max\bigl(|v|+c\bigr)},\qquad \mathrm{CFL}\le1 .
+\end{equation}
+
+\begin{pelda}{Áramlás megindulása egy csőben}{cd-maccormack}
+Egy \SI{0.5}{m} hosszú csőben ($100$ cella, $\Delta x=\SI{5}{mm}$) nyugvó levegő van ($\rho=\SI{1.25}{kg/m^3}$, $p=\SI{1}{bar}$,
+$\gamma=1{,}4$). A $t=0$ időpontban a belépésnél \SI{10}{m/s} sebességű áramlás indul, a kilépésnél a nyomás \SI{1}{bar} marad.
+Számítsuk ki a sebesség- és nyomásprofilt 100, 300 és 800 lépés után ($\mathrm{CFL}=0{,}5$)!
+
+\Modell
+\eqref{eq:cd-euler}--\eqref{eq:cd-cfl}. Peremfeltételek: belépés – $\rho$ és $v$ rögzített, $p$ extrapolált; kilépés – $p$ rögzített,
+$\rho$ és $v$ extrapolált. A nyomáshullám amplitúdójának akusztikus becslése: $\Delta p=\rho cv$.
+
+\Szamitas
+\matlabkod{ch13/maccormack_1d.m}
+\matlabresz{ch13/fejezet13_peldak.m}{pelda1}
+\begin{kimenet}
+hangsebesség c = 334.7 m/s, időlépés kb. 7.25e-06 s
+ 100 lépés (t = 0.711 ms): v(x = 0,25 m) =   2.16 m/s, p(be) - p(ki) =  4259.0 Pa
+ 300 lépés (t = 2.125 ms): v(x = 0,25 m) =  10.25 m/s, p(be) - p(ki) =  4259.0 Pa
+ 800 lépés (t = 5.670 ms): v(x = 0,25 m) =  -0.31 m/s, p(be) - p(ki) = -4090.4 Pa
+akusztikus becslés: Delta p = rho c v = 4183.3 Pa
+\end{kimenet}
+
+\Eredmeny
+A belépésnél kb.\ \SI{4.3}{kPa}-os nyomáshullám indul, amely hangsebességgel halad végig a csövön; mögötte a gáz
+\SI{10}{m/s}-mal áramlik. A kilépésről a hullám ritkulási hullámként verődik vissza, a sebesség ott kb.\ \SI{20}{m/s}-ra
+ugrik, és \SI{5.7}{ms} után a csőben ide-oda futó hullámok miatt helyenként visszaáramlás is van (\cref{fig:cd-maccormack}).
+
+\Ertelmezes
+A számított hullámamplitúdó (\SI{4259}{Pa}) jól egyezik az akusztikus becsléssel (\SI{4183}{Pa}); az eltérés a nemlineáris
+hatásokból és a séma numerikus hibájából adódik. A front környezetében megjelenő kis oszcillációk a másodrendű sémák jellemző
+hibái (Gibbs-jelenség). Az időlépést a hangsebesség szabja meg ($\approx\SI{7}{\micro s}$), nem az áramlási sebesség – ezért
+kis sebességű áramlásokra gyakran összenyomhatatlan modellt használnak.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch13_maccormack.pdf}
+\caption{Áramlás megindulása egy csőben: sebesség (balra) és túlnyomás (jobbra) 100, 300 és 800 lépés után.}
+\label{fig:cd-maccormack}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A fázisok kölcsönhatása}\label{sec:cd-kolcsonhatas}
+% ---------------------------------------------------------------------
+
+\paragraph{Gravitáció és felhajtóerő.} Egy $\varepsilon$ ürestérfogati tényezőjű, $V$ térfogatú kétfázisú rendszerben
+a szemcsékre ható gravitációs és felhajtóerő eredője $(1-\varepsilon)(\rho_\mathrm{p}-\rho_\mathrm{g})gV$; egységnyi
+keresztmetszetre és magasságra vetítve ez nyomásgradiens:
+\begin{equation}\label{eq:cd-suly}
+  \frac{\Delta p}{L}\bigg|_\text{súly}=(1-\varepsilon)(\rho_\mathrm{p}-\rho_\mathrm{g})g\quad[\si{Pa/m}].
+\end{equation}
+\paragraph{Közegellenállás – töltött ágy.} Az áramló gáz nyomásesése az Ergun-egyenlettel ($U$ a látszólagos, üres
+keresztmetszetre számított sebesség, $d$ a szemcseátmérő):
+\begin{equation}\label{eq:cd-ergun}
+  \frac{\Delta p}{L}=150\frac{(1-\varepsilon)^2\mu U}{\varepsilon^3d^2}+1{,}75\frac{(1-\varepsilon)\rho_\mathrm{g}U^2}{\varepsilon^3d},
+\end{equation}
+az első tag a lamináris (viszkózus), a második a turbulens (tehetetlenségi) veszteség. Az egyenlet sűrű ágyra
+($\varepsilon<0{,}8$) érvényes; hígabb rendszerekre a Wen--Yu-féle, az egyedi szemcse ellenállásán alapuló összefüggést
+használják. CFD-DEM-ben ezekből számítják a cellánkénti közegellenállási tényezőt ($\beta$), amellyel a szemcsékre
+ható erő $\vect{f}_\mathrm{f}=\beta V_\mathrm{p}(\vect{u}-\vect{v})/(1-\varepsilon)$.
+
+\paragraph{Minimális fluidizációs sebesség.} Az ágy fluidizálódik, amikor a gáz nyomásesése eléri a szemcsék
+látszólagos súlyát: \eqref{eq:cd-ergun} $=$ \eqref{eq:cd-suly} $\varepsilon=\varepsilon_\mathrm{mf}$ mellett. E fölött a
+nyomásesés nem nő tovább (az ágy kitágul), értéke az ágy súlya osztva a keresztmetszettel.
+
+\begin{pelda}{Fluidizáció}{cd-fluid}
+Egy ágy $d=\SI{0.5}{mm}$ átmérőjű homokszemcsékből áll ($\rho_\mathrm{p}=\SI{2600}{kg/m^3}$, $\varepsilon_\mathrm{mf}=0{,}40$), a
+fluidizáló közeg levegő ($\rho_\mathrm{g}=\SI{1.2}{kg/m^3}$, $\mu=\SI{1.8e-5}{Pa.s}$). Mekkora a minimális fluidizációs sebesség, és
+hogyan változik a nyomásesés a gázsebességgel egy \SI{0.5}{m} magas ágyban?
+
+\Modell
+$U_\mathrm{mf}$ a \eqref{eq:cd-ergun}$=$\eqref{eq:cd-suly} egyenlet gyöke (\texttt{fzero}); összevetésül a Wen--Yu-korreláció:
+$\mathrm{Re}_\mathrm{mf}=\sqrt{33{,}7^2+0{,}0408\,\mathrm{Ar}}-33{,}7$, $\mathrm{Ar}=\rho_\mathrm{g}(\rho_\mathrm{p}-\rho_\mathrm{g})gd^3/\mu^2$.
+A nyomásesés $\min(\text{Ergun},\ \text{súly})\cdot H$.
+
+\Szamitas
+\matlabkod{ch13/ergun.m}
+\matlabresz{ch13/fejezet13_peldak.m}{pelda2}
+\begin{kimenet}
+súly/térfogat = 15297 Pa/m;  U_mf (Ergun) = 0.2203 m/s
+Ar = 11803,  U_mf (Wen–Yu) = 0.1955 m/s
+fluidizált ágy nyomásesése: 7648 Pa (76 mbar)
+\end{kimenet}
+
+\Eredmeny
+$U_\mathrm{mf}=\SI{0.22}{m/s}$ (Wen--Yu: \SI{0.20}{m/s}); a fluidizált ágy nyomásesése \SI{7.6}{kPa}
+(\cref{fig:cd-fluid}).
+
+\Ertelmezes
+A két becslés \SI{13}{\percent}-ban eltér: a Wen--Yu-összefüggés sok mérés átlaga, az Ergun-alapú számítás érzékeny a
+porozitásra ($\varepsilon^3$!). A fluidizációs görbe jellegzetes alakja (lineárisan növő, majd állandó nyomásesés) a mérés
+alapja: a töréspont adja $U_\mathrm{mf}$-et, a vízszintes szakasz az ágy tömegét.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch13_fluidizacio.pdf}
+\caption{Az ágy nyomásesése a gázsebesség függvényében (fluidizációs görbe).}
+\label{fig:cd-fluid}
+\end{figure}
+
+\paragraph{Egyetlen részecske gázáramban.} Ha a szemcsék ritkák ($\varepsilon\to1$), a közegellenállás az egyedi gömb ellenállási
+tényezőjéből (Schiller--Naumann) számítható:
+\begin{equation}\label{eq:cd-drag}
+\begin{gathered}
+  m\ddt{v}=\frac12C_D\rho_\mathrm{g}\frac{\pi d^2}{4}|u-v|(u-v)-mg\Bigl(1-\frac{\rho_\mathrm{g}}{\rho_\mathrm{p}}\Bigr),\\
+  C_D=\frac{24}{\mathrm{Re}}\bigl(1+0{,}15\mathrm{Re}^{0{,}687}\bigr),\qquad \mathrm{Re}=\frac{\rho_\mathrm{g}|u-v|d}{\mu}
+\end{gathered}
+\end{equation}
+($\mathrm{Re}<1000$). Az ülepedési (végső) sebesség $v_t$ a $\dd v/\dd t=0$ feltételből adódik. Ez a CFD-DEM legegyszerűbb,
+\emph{egyirányú} csatolású esete: a gáz hat a részecskére, de a részecske nem változtatja meg a gázáramot.
+
+\begin{pelda}{Részecske függőleges gázáramban}{cd-reszecske}
+Számítsuk ki a \ref{pel:cd-fluid}.\ példa homokszemcséjének ülepedési sebességét nyugvó levegőben, majd kövessük a
+nyugalomból induló szemcse mozgását $u=0{,}5v_t$ és $u=1{,}5v_t$ felfelé áramló gázban \SI{1}{s}-ig!
+
+\Modell
+\eqref{eq:cd-drag}; $v_t$: \texttt{fzero} a gyorsulás nullhelyére $u=0$-nál; a mozgás \texttt{ode45}-tel.
+
+\Szamitas
+\matlabkod{ch13/reszecske_drag.m}
+\matlabresz{ch13/fejezet13_peldak.m}{pelda3}
+\begin{kimenet}
+ülepedési sebesség nyugvó gázban: 3.8010 m/s (Re = 126.7)
+u = 1.900 m/s: v(1 s) = -1.8598 m/s, z(1 s) = -1.395 m
+u = 5.701 m/s: v(1 s) = +1.8704 m/s, z(1 s) = +1.466 m
+\end{kimenet}
+
+\Eredmeny
+$v_t=\SI{3.80}{m/s}$; $u=0{,}5v_t$ esetén a szemcse lefelé esik (\SI{-1.9}{m/s}-hoz tart), $u=1{,}5v_t$ esetén a gáz
+felfelé elragadja (\SI{+1.9}{m/s}), lásd \cref{fig:cd-reszecske}.
+
+\Ertelmezes
+Mindkét esetben a szemcse a gázhoz képest $v_t$ sebességgel mozog: $v\to u-v_t$. Ezért pneumatikus szállításhoz a
+gázsebességnek az ülepedési sebességet meg kell haladnia, fluidizációhoz viszont elég a sokkal kisebb $U_\mathrm{mf}$
+(\SI{0.22}{m/s}): sűrű ágyban a szemcsék közötti szűk csatornákban a gáz tényleges sebessége és az ellenállás sokkal nagyobb.
+A fluidizált ágy tehát $U_\mathrm{mf}<U<v_t$ tartományban üzemeltethető.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch13_reszecske.pdf}
+\caption{Egy homokszemcse sebessége felfelé áramló levegőben.}
+\label{fig:cd-reszecske}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:cd-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Gáz--szilárd áramlásokat kétfolyadék-modellel, CFD-DEM-mel vagy direkt numerikus szimulációval modellezünk; a
+        választás a szükséges részletesség és a számítási kapacitás kompromisszuma.
+  \item A CFD-DEM a térfogatátlagolt gázegyenleteket és a szemcsék DEM-számítását cellánkénti ürestérfogati tényezővel és
+        közegellenállási erővel csatolja.
+  \item Explicit áramlási sémáknál a CFL-feltétel szabja meg az időlépést; összenyomható gázban ezt a hangsebesség határozza meg.
+  \item A fluidizáció feltétele, hogy a gáz nyomásesése (Ergun) elérje a szemcsék látszólagos súlyát; az ülepedési sebesség a
+        pneumatikus szállítás alsó határa.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch13} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet13\_peldak.m} -- a 13.1--13.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet13\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{maccormack\_1d.m} (a tantárgy \texttt{CFD.m} kódjának vektorizált változata), \texttt{ergun.m},
+        \texttt{reszecske\_drag.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/13\_cfd\_dem.ipynb} és \texttt{python/13\_cfd\_dem\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:cd-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{CFL-időlépés}{cd-f1}
+Mekkora időlépést enged meg a CFL-feltétel a \ref{pel:cd-maccormack}.\ példában ($\mathrm{CFL}=0{,}5$)? Mennyi idő alatt ér a nyomáshullám a cső végére?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:cd-f1}]
+\Modell
+\eqref{eq:cd-cfl}: $\Delta t=0{,}5\Delta x/(|v|+c)$, $c=\sqrt{\gamma p/\rho}=\SI{334.7}{m/s}$; a hullám futásideje $L/(c+v)$.
+
+\Szamitas
+$\Delta t=0{,}5\cdot0{,}005/(10+334{,}7)=\SI{7.25e-6}{s}$; a futásidő $0{,}5/344{,}7=\SI{1.45}{ms}$, kb.\ 200 lépés.
+
+\Eredmeny
+$\Delta t\approx\SI{7.3}{\micro s}$; a hullám kb.\ \SI{1.5}{ms} (200 lépés) alatt ér a cső végére.
+
+\Ertelmezes
+Ez magyarázza a \ref{pel:cd-maccormack}.\ példa eredményeit: 100 lépés után a hullám a cső közepén tart (a sebesség
+$x=\SI{0.25}{m}$-nél éppen emelkedik), 300 lépés után már visszaverődött. A gáz \SI{1}{s}-os áramlásának szimulálásához
+\num{140000} lépés kellene – ezért használnak ipari CFD-ben implicit módszereket.
+\end{megoldas}
+
+\begin{feladat}{A szemcseméret hatása}{cd-f2}
+Számítsa ki a minimális fluidizációs sebességet $d=0{,}1$; $0{,}5$ és \SI{2}{mm} átmérőjű homokszemcsékre!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:cd-f2}]
+\Modell
+\eqref{eq:cd-ergun}$=$\eqref{eq:cd-suly}, $\varepsilon_\mathrm{mf}=0{,}40$, a többi adat a \ref{pel:cd-fluid}.\ példából.
+
+\Szamitas
+A szkript kimenete: $d=\SI{0.1}{mm}$: $U_\mathrm{mf}=\SI{0.0101}{m/s}$; $\SI{0.5}{mm}$: $\SI{0.2203}{m/s}$; $\SI{2}{mm}$: $\SI{1.0685}{m/s}$.
+
+\Eredmeny
+$U_\mathrm{mf}$ \SI{1}{cm/s}-tól \SI{1}{m/s}-ig változik.
+
+\Ertelmezes
+Kis szemcséknél a viszkózus tag uralkodik, és $U_\mathrm{mf}\sim d^2$ ($0{,}1\to0{,}5$ mm: 22-szeres, közel 25); nagy szemcséknél a
+tehetetlenségi tag, és $U_\mathrm{mf}\sim d^{1/2}$ felé tart ($0{,}5\to2$ mm: 4,9-szeres). A szemcseméret tehát a fluidizációs
+reaktor gázigényét és vele a kompresszor méretét is meghatározza.
+\end{megoldas}
+
+\begin{feladat}{Stokes-tartomány}{cd-f3}
+Számítsa ki a \ref{pel:cd-reszecske}.\ példa szemcséjének ülepedési sebességét a Stokes-törvénnyel, és ellenőrizze annak érvényességét!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:cd-f3}]
+\Modell
+$v_\mathrm{S}=(\rho_\mathrm{p}-\rho_\mathrm{g})gd^2/(18\mu)$; érvényes, ha $\mathrm{Re}<1$ (legfeljebb néhány egység).
+
+\Szamitas
+$v_\mathrm{S}=2598,8\cdot9{,}81\cdot(5\cdot10^{-4})^2/(18\cdot1{,}8\cdot10^{-5})=\SI{19.7}{m/s}$, $\mathrm{Re}=656$.
+
+\Eredmeny
+A Stokes-törvény ötszörös ülepedési sebességet ad (a helyes \SI{3.80}{m/s} helyett), $\mathrm{Re}\gg1$, tehát nem alkalmazható.
+
+\Ertelmezes
+Mindig ellenőrizni kell, hogy a használt összefüggés érvényességi tartományában vagyunk-e. A Schiller--Naumann-összefüggés
+a $\mathrm{Re}<1000$ tartományt fedi le; itt a valódi $\mathrm{Re}=127$, és az ellenállás négyzetes jellege miatt a sebesség
+sokkal kisebb.
+\end{megoldas}
+
+\begin{feladat}{A porozitás hatása}{cd-f4}
+Mekkora a fajlagos nyomásesés álló ágyban $U=U_\mathrm{mf}/2$ sebességnél $\varepsilon=0{,}40$ és $0{,}45$ porozitásnál?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:cd-f4}]
+\Modell
+\eqref{eq:cd-ergun} $U=\SI{0.110}{m/s}$-mal.
+
+\Szamitas
+A szkript kimenete: $\varepsilon=0{,}40$: \SI{7170}{Pa/m}; $\varepsilon=0{,}45$: \SI{4257}{Pa/m}.
+
+\Eredmeny
+\SI{5}{\percent}-pont porozitásnövekedés \SI{41}{\percent}-kal csökkenti a nyomásesést.
+
+\Ertelmezes
+A nyomásesés rendkívül érzékeny a porozitásra ($\sim(1-\varepsilon)^2/\varepsilon^3$). A töltés módja (lazán vagy rázva töltött ágy)
+ezért erősen befolyásolja a mért nyomásesést; CFD-DEM-ben a cellánkénti porozitás pontos számítása kulcsfontosságú.
+\end{megoldas}
+
+\begin{feladat}{Fluidizált ágy nyomásesése}{cd-f5}
+Egy \SI{0.1}{m^2} keresztmetszetű fluidizációs oszlopban \SI{50}{kg} homok van. Mekkora a fluidizált ágy nyomásesése?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:cd-f5}]
+\Modell
+A fluidizált ágyat a gáz ,,tartja'': $\Delta p\,A=m_\mathrm{sz}g(1-\rho_\mathrm{g}/\rho_\mathrm{p})$.
+
+\Szamitas
+$\Delta p=50\cdot9{,}81/0{,}1=\SI{4905}{Pa}$; a felhajtóerővel korrigálva \SI{4903}{Pa}.
+
+\Eredmeny
+$\Delta p\approx\SI{4.9}{kPa}$, függetlenül a gázsebességtől (amíg az ágy fluidizált).
+
+\Ertelmezes
+A fluidizált ágy nyomásesése az ágy tömegéből számítható, és nem függ sem a szemcsemérettől, sem a gázsebességtől – ez a
+fluidizációs görbe vízszintes szakasza. Ipari reaktoroknál a mért nyomásesésből így az ágyban lévő anyagmennyiség (pl.\ a
+katalizátortöltet) folyamatosan követhető.
+\end{megoldas}

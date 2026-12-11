@@ -1,0 +1,373 @@
+% =====================================================================
+%  12. fejezet – Diszkrét elem módszer
+%  Forrás: Diszkrét elem módszer (jegyzet) és a DEM_alap.m, dem_2.m kódok
+% =====================================================================
+\chapter{Diszkrét elem módszer}\label{ch:dem}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Szemcsés anyagok (por, granulátum, katalizátorszemcsék)
+áramlását – aprítás, keverés, tárolás, fluidizáció során – nehéz mérni, mert a mérés maga
+is befolyásolja az áramlást. A \emph{diszkrét elem módszer} (DEM, Cundall és Strack, 1979)
+minden egyes szemcse mozgását Newton törvényeivel számítja, a szemcsék közötti ütközéseket
+pedig egyszerű mechanikai modellel írja le. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a Lagrange- és az Euler-szemléletet szemcsés áramlásokra;
+  \item fel tudja írni a részecskék mozgásegyenleteit és a rugó--csillapító--csúszka ütközési modellt;
+  \item a restitúciós együtthatóból ki tudja számítani a csillapítást, és helyesen tudja megválasztani az időlépést;
+  \item egyszerű kétdimenziós DEM-szimulációt tud írni és értékelni.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Szemcsés áramlások modellezése}\label{sec:dem-szemlelet}
+% ---------------------------------------------------------------------
+
+Szemcsés áramlásról beszélünk, ha a szemcsék mozgását a gravitáció vagy egy mozgó felület (keverőlapát,
+forgó dob) okozza, és a környező fluidum hatása elhanyagolható (,,egyfázisú'' szemcsés áramlás); kétfázisú
+áramlásnál a fluidum mozgatja (fluidizáció) vagy fékezi (ülepedés) a szemcséket. A leírás két szemlélete:
+\begin{itemize}[nosep]
+  \item \textbf{Euler-szemlélet:} a szilárd fázist is folytonos közegnek tekintjük, és áramlási egyenletekkel
+        írjuk le (kétfolyadék-modell). Nagy berendezésekre is alkalmazható, de a szemcsék egyedi tulajdonságairól
+        nem ad információt, és a szilárd fázis ,,viszkozitására'' konstitutív összefüggések kellenek;
+  \item \textbf{Lagrange-szemlélet (DEM):} minden szemcsét külön követünk. Részletes információt ad (sebesség,
+        ütközési gyakoriság, tartózkodási idő egyenként), de a számítási igény a szemcseszámmal nő, ez szabja meg a
+        módszer határait (ma $10^6$--$10^7$ szemcse).
+\end{itemize}
+Kétfázisú áramlásoknál a kettő kombinálható: a szemcséket DEM-mel, a fluidumot térfogatátlagolt
+Navier--Stokes-egyenletekkel számítjuk (\emph{CFD-DEM}, Euler--Lagrange-szemlélet; \cref{ch:cfddem}).
+
+% ---------------------------------------------------------------------
+\section{Mozgásegyenletek}\label{sec:dem-mozgas}
+% ---------------------------------------------------------------------
+
+A szemcsék haladó és forgó mozgást végeznek. Az $i$-edik részecskére
+\begin{equation}\label{eq:dem-mozgas}
+  m_i\vect{a}_i=\vect{f}_{\mathrm{f},i}+\sum_{j=1}^{q_i}\bigl(\vect{f}_{\mathrm{cn},ij}+\vect{f}_{\mathrm{ct},ij}\bigr)+m_i\vect{g},
+  \qquad
+  I_i\dot{\vect{\omega}}_i=\sum_{j=1}^{q_i}\vect{T}_{ij}=\sum_{j=1}^{q_i}\vect{r}_i\times\vect{f}_{\mathrm{ct},ij},
+\end{equation}
+ahol $\vect{f}_{\mathrm{f},i}$ a fluidum ellenállási ereje (kétfázisú rendszerben), $\vect{f}_{\mathrm{cn},ij}$ és $\vect{f}_{\mathrm{ct},ij}$ az
+$i$ és $j$ részecske közötti ütközési erő normál és tangenciális komponense, $q_i$ az $i$-vel érintkező részecskék száma,
+$\vect{r}_i$ a középpontból az érintkezési pontba mutató vektor, $I_i=\frac25m_iR_i^2$ (gömb) a tehetetlenségi nyomaték.
+A haladó mozgást az ütközési, a közegellenállási és a gravitációs erő, a forgó mozgást csak a tangenciális ütközési
+erők befolyásolják. Az egyenleteket explicit módon, kis $\Delta t$ lépéssel integráljuk:
+\begin{equation}\label{eq:dem-integralas}
+  \vect{v}_i^{k+1}=\vect{v}_i^k+\vect{a}_i^k\,\Delta t,\qquad
+  \vect{p}_i^{k+1}=\vect{p}_i^k+\vect{v}_i^{k+1}\,\Delta t,\qquad
+  \vect{\omega}_i^{k+1}=\vect{\omega}_i^k+\dot{\vect{\omega}}_i^k\,\Delta t .
+\end{equation}
+(A pozíciót már az \emph{új} sebességgel léptetjük – ez a szimplektikus Euler-módszer, amely ütközéses rendszereknél
+sokkal stabilabb az egyszerű explicit Euler-módszernél.)
+
+% ---------------------------------------------------------------------
+\section{Az ütközési modell}\label{sec:dem-utkozes}
+% ---------------------------------------------------------------------
+
+A leggyakoribb (lágy gömbös) ütközési modell a szemcséket alakjukat megtartó, de egymásba ,,belelógó'' gömböknek
+tekinti; az erőt a virtuális \emph{átfedésből} számítja. Az ütközést három mechanikai elem modellezi
+(\cref{fig:dem-modell}): a \emph{rugó} ($k$) a rugalmas deformációt, a \emph{csillapító} ($\eta$) az energiaveszteséget,
+a \emph{csúszka} ($\mu$) a felületi súrlódást. Normál irányban rugó és csillapító, tangenciális irányban mindhárom elem működik.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  rugo/.style={decorate,decoration={zigzag,segment length=4,amplitude=3}}]
+  \draw[thick,fill=pezold!25] (0,0) circle (0.9);  \draw[thick,fill=pezold!25] (5.0,0) circle (0.9);
+  \node at (0,0) {$i$};  \node at (5.0,0) {$j$};
+  \draw (0.9,0.35) -- (1.4,0.35);  \draw[rugo] (1.4,0.35) -- (3.0,0.35);  \draw (3.0,0.35) -- (4.1,0.35);
+  \node[above] at (2.2,0.45) {$k_n$};
+  \draw (0.9,-0.35) -- (1.6,-0.35);  \draw (1.6,-0.15) -- (1.6,-0.55) -- (2.6,-0.55) -- (2.6,-0.15);
+  \draw (2.2,-0.2) -- (2.2,-0.5);  \draw (2.2,-0.35) -- (4.1,-0.35);  \node[below] at (2.1,-0.6) {$\eta_n$};
+  \node at (2.5,1.5) {a) normál irány};
+  \begin{scope}[xshift=8cm]
+    \draw[thick,fill=pezold!25] (0,0) circle (0.9);  \draw[thick,fill=pezold!25] (4.4,0) circle (0.9);
+    \draw (0.9,0.5) -- (1.3,0.5);  \draw[rugo] (1.3,0.5) -- (2.4,0.5);  \draw (2.4,0.5) -- (2.8,0.5);
+    \node[above] at (1.85,0.6) {$k_t$};
+    \draw (0.9,-0.2) -- (1.3,-0.2);  \draw (1.3,-0.05) -- (1.3,-0.4) -- (2.1,-0.4) -- (2.1,-0.05);
+    \draw (1.8,-0.1) -- (1.8,-0.35);  \draw (1.8,-0.2) -- (2.8,-0.2);  \node[below] at (1.7,-0.45) {$\eta_t$};
+    \draw (2.8,0.65) -- (2.8,-0.35);  \draw (2.8,0.15) -- (3.1,0.15);
+    \draw[fill=black!15] (3.1,-0.1) rectangle (3.5,0.4);  \draw (3.5,0.15) -- (3.5,0.15);
+    \draw[thick] (3.05,-0.15) -- (3.55,-0.15);  \node[below] at (3.3,-0.2) {$\mu$};
+    \draw (3.5,0.15) -- (3.55,0.15);
+    \node at (2.2,1.5) {b) tangenciális irány};
+  \end{scope}
+\end{tikzpicture}
+\caption{A rugó--csillapító--csúszka ütközési modell.}
+\label{fig:dem-modell}
+\end{figure}
+
+\paragraph{Normál irány.} Az átfedés és a normálvektor ($i$-ből $j$ felé):
+\begin{equation}\label{eq:dem-atfedes}
+  \delta_{n,ij}=\frac{d_i+d_j}{2}-\|\vect{p}_j-\vect{p}_i\|,\qquad
+  \vect{n}_{ij}=\frac{\vect{p}_j-\vect{p}_i}{\|\vect{p}_j-\vect{p}_i\|};
+\end{equation}
+ütközés csak $\delta_{n,ij}>0$ esetén van. Az $i$-re ható normál erő a rugóerő és a csillapító erő összege
+($\vect{v}_{r,ij}=\vect{v}_i-\vect{v}_j$ a relatív sebesség):
+\begin{equation}\label{eq:dem-normal}
+  \vect{f}_{\mathrm{cn},ij}=\bigl(-k_n\delta_{n,ij}-\eta_n\,\vect{v}_{r,ij}\cdot\vect{n}_{ij}\bigr)\vect{n}_{ij}.
+\end{equation}
+\paragraph{Csillapítás és restitúció.} Az energiaveszteséget a \emph{restitúciós együttható} jellemzi:
+$e=-v_\text{után}/v_\text{előtt}$ ($e=1$: tökéletesen rugalmas ütközés). Az ütközés alatt a lineáris rugó--csillapító
+rendszer csillapított rezgést végez; fél periódus után válnak szét a részecskék, és ebből
+\begin{equation}\label{eq:dem-eta}
+  \eta_n=\frac{-2\ln e\,\sqrt{mk_n}}{\sqrt{\pi^2+\ln^2e}},\qquad
+  t_\mathrm{c}=\frac{\pi}{\sqrt{k_n/m-\bigl(\eta_n/(2m)\bigr)^2}},
+\end{equation}
+ahol $m$ az effektív tömeg ($m_im_j/(m_i+m_j)$; fallal ütközve $m_i$, két egyforma részecskénél $m/2$), $t_\mathrm{c}$ az ütközés
+időtartama. Az időlépésnek az ütközési időnél jóval kisebbnek kell lennie: a gyakorlatban $\Delta t\le t_\mathrm{c}/20$.
+
+\paragraph{Fal.} A részecske--fal ütközést egy, a fal mögé tükrözött ,,tükörrészecskével'' vezetjük vissza
+részecske--részecske ütközésre; a normálvektor merőleges a falra, a tükörrészecske sebessége álló fal esetén nulla
+(mozgó keverőlapátnál a lapát sebessége).
+
+\paragraph{Tangenciális irány és súrlódás.} Az érintkezési pontban a relatív csúszási sebesség
+\begin{equation}\label{eq:dem-csuszas}
+  \vect{v}_{rs,ij}=\vect{v}_{rt,ij}+\bigl(R_i\vect{\omega}_i+R_j\vect{\omega}_j\bigr)\times\vect{n}_{ij},\qquad
+  \vect{v}_{rt,ij}=\vect{v}_{r,ij}-(\vect{v}_{r,ij}\cdot\vect{n}_{ij})\vect{n}_{ij}.
+\end{equation}
+Ebből a tangenciális átfedésvektor lépésenként $\vect{\delta}_{t,ij}^{k+1}=\mat{E}(\vect{h},\varphi)\,\vect{\delta}_{t,ij}^k+\vect{v}_{rs,ij}\Delta t$,
+ahol az $\mat{E}$ forgatómátrix a normálvektor elfordulását ($\vect{h}=\vect{n}\times\vect{n}_0/\|\cdot\|$ tengely körül
+$\varphi=\arcsin\|\vect{n}\times\vect{n}_0\|$ szöggel) követi, hogy az átfedésvektor mindig az érintősíkban maradjon. A
+tangenciális erő $\vect{f}_{\mathrm{ct},ij}=-k_t\vect{\delta}_{t,ij}-\eta_t\vect{v}_{rs,ij}$; ha nagysága meghaladja a Coulomb-féle
+határt, a felületek megcsúsznak:
+\begin{equation}\label{eq:dem-coulomb}
+  \|\vect{f}_{\mathrm{ct},ij}\|>\mu\|\vect{f}_{\mathrm{cn},ij}\|
+  \quad\Longrightarrow\quad
+  \vect{f}_{\mathrm{ct},ij}=\mu\|\vect{f}_{\mathrm{cn},ij}\|\frac{\vect{f}_{\mathrm{ct},ij}}{\|\vect{f}_{\mathrm{ct},ij}\|},\qquad
+  \vect{\delta}_{t,ij}=-\frac{\vect{f}_{\mathrm{ct},ij}}{k_t}.
+\end{equation}
+A példákban – a tantárgy MATLAB-kódjaihoz hasonlóan – csak a normál irányú erőket számítjuk (súrlódásmentes gömbök);
+a tangenciális rész a \ref{fel:dem-f5}.\ feladatban és a háromdimenziós kódokban szerepel.
+
+\begin{pelda}{Pattogó részecske}{dem-pattogas}
+Egy $R=\SI{2}{mm}$ sugarú, $\rho=\SI{1700}{kg/m^3}$ sűrűségű részecskét \SI{8}{mm} magasról (középpont) a padlóra ejtünk;
+$k=\SI{800}{N/m}$, $e=0{,}6$, $\Delta t=\SI{1e-4}{s}$. Számítsuk ki a mozgást \SI{0.3}{s}-ig, és vessük össze a szimulált restitúciót a
+beállítottal!
+
+\Modell
+\eqref{eq:dem-mozgas} egy dimenzióban, \eqref{eq:dem-normal} a padlóval ($\delta=R-z$, ha $z<R$), \eqref{eq:dem-eta}-ből $\eta$,
+szimplektikus Euler-léptetés \eqref{eq:dem-integralas}.
+
+\Szamitas
+\matlabkod{ch12/dem_csillapitas.m}
+\matlabresz{ch12/fejezet12_peldak.m}{pelda1}
+\begin{kimenet}
+m = 5.6968e-05 kg, eta = 6.8524e-02 N s/m, ütközési idő t_c = 8.493e-04 s
+1. ütközés: v_be = -0.3424 m/s, v_ki = 0.2224 m/s, e_mért = 0.6495
+érintkezési idő a szimulációban: 8.0e-04 s (8 lépés)
+\end{kimenet}
+
+\Eredmeny
+A részecske egyre kisebb magasságra pattan vissza, és kb.\ \SI{0.15}{s} után nyugalomba kerül (\cref{fig:dem-pattogas}). A szimulált
+restitúció $0{,}65$ a beállított $0{,}6$ helyett.
+
+\Ertelmezes
+Az ütközés mindössze 8 időlépésig tart ($\Delta t\approx t_\mathrm{c}/8{,}5$), ezért a numerikus integrálás hibája számottevő:
+a részecske ,,többet kap vissza'' az energiájából. A \ref{pel:dem-dt}.\ példa mutatja, hogy kisebb lépéssel a beállított
+érték pontosan visszakapható. A visszapattanási magasságok aránya $e^2$ körüli – ez a restitúciós együttható mérésének is
+egy módja (\ref{fel:dem-f4}.\ feladat).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{ch12_pattogas.pdf}
+\caption{A padlóra ejtett részecske középpontjának magassága.}
+\label{fig:dem-pattogas}
+\end{figure}
+
+\begin{pelda}{Részecskék leülepedése dobozban}{dem-doboz}
+30 részecskét véletlenszerű, átfedésmentes helyzetből egy \SI{40}{mm} széles dobozba ejtünk (a többi adat mint a
+\ref{pel:dem-pattogas}.\ példában). Szimuláljuk \SI{1.5}{s}-ig (\num{15000} lépés), és kövessük a mozgási energiát!
+
+\Modell
+Síkbeli DEM; minden lépésben: (1) falütközések a tükörrészecske-módszerrel, (2) részecske--részecske ütközések minden
+párra (\eqref{eq:dem-normal}, effektív tömeg $m/2$), (3) gyorsulás, sebesség, pozíció.
+
+\Szamitas
+\matlabkod{ch12/dem_erok.m}
+\matlabresz{ch12/fejezet12_peldak.m}{pelda2}
+\begin{kimenet}
+t = 1.5 s: mozgási energia = 2.39e-22 J (kezdeti helyzeti energia 4.85e-04 J)
+a legalsó és legfelső részecske magassága: 2.00 és 12.39 mm;  legnagyobb átfedés: 1.5 µm
+\end{kimenet}
+
+\Eredmeny
+A részecskék kb.\ \SI{0.5}{s} alatt leülepednek és nyugalomba kerülnek; néhány rétegben, \SI{12.4}{mm} magasságig töltik ki a doboz
+alját (\cref{fig:dem-doboz}).
+
+\Ertelmezes
+A mozgási energia a csillapítás miatt nagyságrendeket csökken; nyugalomban a legnagyobb átfedés \SI{1.5}{\micro m}
+($R$ \SI{0.08}{\percent}-a), ami a felette lévő részecskék súlyát tartó rugóerőnek felel meg ($k\delta\approx mg\cdot$ rétegszám). Az
+átfedésnek kicsinek kell lennie a sugárhoz képest – ezt a rugóállandó megválasztása biztosítja. Az összes pár vizsgálata
+$O(N^2)$ műveletet igényel; nagy rendszerekben ezért rácsalapú szomszédkeresést (cellalistát) használnak.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch12_doboz.pdf}
+\caption{Részecskék leülepedése: pillanatképek és a teljes mozgási energia.}
+\label{fig:dem-doboz}
+\end{figure}
+
+\begin{pelda}{Az időlépés megválasztása}{dem-dt}
+Egy részecske \SI{0.4}{m/s} sebességgel ütközik a padlónak. Hogyan függ a szimulált restitúció és a legnagyobb átfedés az
+időlépéstől ($\Delta t=t_\mathrm{c}/100$, $t_\mathrm{c}/20$, $t_\mathrm{c}/5$, $t_\mathrm{c}/2$)?
+
+\Modell
+Egyetlen ütközés a \ref{pel:dem-pattogas}.\ példa paramétereivel; $e_\text{mért}=v_\text{ki}/0{,}4$.
+
+\Szamitas
+\matlabresz{ch12/fejezet12_peldak.m}{pelda3}
+\begin{kimenet}
+dt = t_c/100: e_mért = 0.5977 (beállított 0.60), legnagyobb átfedés = 85.59 µm
+dt = t_c/ 20: e_mért = 0.6211 (beállított 0.60), legnagyobb átfedés = 86.60 µm
+dt = t_c/  5: e_mért = 0.7206 (beállított 0.60), legnagyobb átfedés = 95.15 µm
+dt = t_c/  2: e_mért = 2.0543 (beállított 0.60), legnagyobb átfedés = 171.64 µm
+\end{kimenet}
+
+\Eredmeny
+$t_\mathrm{c}/100$-nál a restitúció \SI{0.4}{\percent}-on belül pontos, $t_\mathrm{c}/20$-nál \SI{3.5}{\percent}-kal nagyobb, $t_\mathrm{c}/5$-nél már
+\SI{20}{\percent} a hiba, $t_\mathrm{c}/2$-nél pedig a részecske kétszer gyorsabban pattan vissza, mint ahogy érkezett – fizikailag
+értelmetlen eredmény.
+
+\Ertelmezes
+A DEM számítási igényét az ütközési idő szabja meg: a rugóállandó növelésével $t_\mathrm{c}\sim1/\sqrt k$ csökken, és vele a
+megengedett időlépés is. Ezért a gyakorlatban a valóságosnál (Young-modulusból számítottnál) lágyabb rugót használnak,
+amennyiben az átfedés még kicsi marad – ez a sebesség és a pontosság közötti kompromisszum.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:dem-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A DEM a szemcséket egyenként, Newton törvényeivel követi (Lagrange-szemlélet); haladó és forgó mozgást számít.
+  \item Az ütközéseket virtuális átfedésből számított rugó-, csillapító és Coulomb-súrlódási erők írják le; a fal
+        tükörrészecskével kezelhető.
+  \item A csillapítási tényező a restitúciós együtthatóból adódik; az időlépés az ütközési időnek legfeljebb huszada lehet.
+  \item A módszer részletes, de költséges: a számítási igényt a szemcseszám és a rugóállandó szabja meg.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch12} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet12\_peldak.m} -- a 12.1--12.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet12\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{dem\_csillapitas.m}, \texttt{dem\_erok.m}, \texttt{paronkenti\_tavolsag.m}.
+\end{itemize}
+A tantárgy eredeti, animációt is készítő háromdimenziós DEM-kódjai (egy részecske, több részecske fallal, forgó
+mozgás) a kurzus Moodle-oldalán érhetők el; a fenti függvények ezek tisztított, vektorizált változatai.
+\medskip
+
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/12\_dem.ipynb} és \texttt{python/12\_dem\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:dem-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Csillapítás és restitúció}{dem-f1}
+Számítsa ki a \ref{pel:dem-pattogas}.\ példa részecskéjének csillapítási tényezőjét $e=0{,}9$; $0{,}6$; $0{,}3$ esetén, és adja meg a
+relatív csillapítást ($\zeta=\eta/(2\sqrt{mk})$)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dem-f1}]
+\Modell
+\eqref{eq:dem-eta}; $\zeta=-\ln e/\sqrt{\pi^2+\ln^2e}$; $m=\SI{5.697e-5}{kg}$, $k=\SI{800}{N/m}$.
+
+\Szamitas
+$e=0{,}9$: $\eta=\SI{1.43e-2}{N.s/m}$, $\zeta=0{,}0335$; $e=0{,}6$: $\SI{6.85e-2}{}$, $0{,}1605$; $e=0{,}3$: $\SI{1.53e-1}{}$, $0{,}3579$.
+
+\Eredmeny
+A csillapítás az $e$ csökkenésével gyorsan nő; mindhárom esetben $\zeta<1$ (alulcsillapított rendszer).
+
+\Ertelmezes
+A relatív csillapítás csak $e$-től függ, $m$-től és $k$-tól nem: a restitúció dimenziótlan anyagjellemző. $e\to0$ esetén
+$\zeta\to1$ (kritikus csillapítás) – ekkor a részecske nem pattan vissza. Az $e$ értéke mérhető (ejtési kísérlet), és tipikusan
+0,3--0,9 közötti.
+\end{megoldas}
+
+\begin{feladat}{Legnagyobb átfedés}{dem-f2}
+Mekkora a legnagyobb átfedés, ha a részecskét \SI{8}{mm}-ről ejtjük (csillapítást elhanyagolva)? Elfogadható-e a rugóállandó?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dem-f2}]
+\Modell
+Becsapódási sebesség $v_0=\sqrt{2g(h-R)}$; energiamegmaradás: $\frac12mv_0^2=\frac12k\delta_{\max}^2$, $\delta_{\max}=v_0\sqrt{m/k}$.
+
+\Szamitas
+$v_0=\sqrt{2\cdot9{,}81\cdot0{,}006}=\SI{0.3431}{m/s}$; $\delta_{\max}=0{,}3431\sqrt{5{,}697\cdot10^{-5}/800}=\SI{91.6}{\micro m}$, ami $R$ \SI{4.6}{\percent}-a.
+
+\Eredmeny
+$\delta_{\max}\approx\SI{92}{\micro m}$ ($0{,}046R$).
+
+\Ertelmezes
+Az átfedés néhány százalékos – a lágy gömbös modell szokásos határán belül (1--5\,\%). A \ref{pel:dem-dt}.\ példa szimulált
+$\approx\SI{86}{\micro m}$-es értéke kisebb, mert ott a csillapítás is fékez. Nagyobb ütközési sebességnél (pl.\ fluidizációban) a
+rugóállandót növelni kell, különben a részecskék ,,átmennek'' egymáson.
+\end{megoldas}
+
+\begin{feladat}{Merevebb rugó}{dem-f3}
+Mekkora az ütközési idő és a javasolt időlépés, ha a rugóállandót $k=\SI{1e5}{N/m}$-re növeljük? Hányszor több lépés kell
+ugyanakkora szimulált időhöz?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dem-f3}]
+\Modell
+\eqref{eq:dem-eta}; $\Delta t\le t_\mathrm{c}/20$; $t_\mathrm{c}\sim1/\sqrt k$.
+
+\Szamitas
+$t_\mathrm{c}=\SI{7.60e-5}{s}$, $\Delta t\le\SI{3.8e-6}{s}$; a lépésszám aránya $\sqrt{10^5/800}=11{,}2$.
+
+\Eredmeny
+A javasolt időlépés \SI{3.8}{\micro s}, a szimuláció kb.\ 11-szer több lépést igényel.
+
+\Ertelmezes
+A rugóállandó 125-szörösére növelése 11-szeres számítási időt jelent. Valódi anyagjellemzőkkel (pl.\ üveggolyóra a
+Hertz-modellből $k\sim10^6$--$10^7$ N/m) a lépésköz \si{ns} nagyságrendű lenne; ezért alkalmaznak lágyított rugót.
+\end{megoldas}
+
+\begin{feladat}{Visszapattanási magasság}{dem-f4}
+Mutassa meg, hogy a visszapattanási magasságok aránya $e^2$! Hányadik pattanás után marad a magasság az eredeti \SI{1}{\percent}-a alatt $e=0{,}6$ esetén?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dem-f4}]
+\Modell
+$h=v^2/(2g)$, és minden ütközés után $v_\text{ki}=ev_\text{be}$, így $h_{n+1}/h_n=e^2$, $h_n=h_0e^{2n}$.
+
+\Szamitas
+$e^2=0{,}36$; $0{,}36^n<0{,}01$ $\Rightarrow$ $n>\ln0{,}01/\ln0{,}36=4{,}5$.
+
+\Eredmeny
+Az 5.\ pattanás után a magasság az eredeti \SI{1}{\percent}-a alá csökken.
+
+\Ertelmezes
+Az ejtési kísérlet egyszerű módszer a restitúciós együttható mérésére: két egymást követő magasság hányadosának gyöke
+$e$. A szimulációban (\cref{fig:dem-pattogas}) a magasságok arányából számított $e$ a numerikus hiba miatt kissé nagyobb a
+beállítottnál.
+\end{megoldas}
+
+\begin{feladat}{Csúszás lejtőn}{dem-f5}
+Egy részecske lejtőn nyugszik; a súrlódási tényező $\mu=0{,}4$. Mekkora lejtőszögnél kezd el csúszni (forgás nélkül)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dem-f5}]
+\Modell
+Az érintkezésben a normál erő $mg\cos\alpha$, a tangenciális $mg\sin\alpha$; \eqref{eq:dem-coulomb} szerint csúszás, ha
+$mg\sin\alpha>\mu mg\cos\alpha$.
+
+\Szamitas
+$\tan\alpha>\mu=0{,}4$, $\alpha>\arctan0{,}4=\SI{21.8}{\degree}$.
+
+\Eredmeny
+A részecske \SI{21.8}{\degree} feletti lejtőszögnél csúszik meg.
+
+\Ertelmezes
+Gömb alakú részecske a valóságban már kisebb szögnél is gördül, mert a súrlódás forgatónyomatékot ad: a gördülés
+megakadályozásához a DEM-modellekben gördülési ellenállást is be kell vezetni. A szemcsehalmaz rézsűszöge így a
+súrlódási és a gördülési paraméterek együttes eredménye, amelyeket a DEM-paraméterek kalibrálásánál mért
+rézsűszögekhez illesztenek.
+\end{megoldas}
