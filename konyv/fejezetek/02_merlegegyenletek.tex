@@ -130,7 +130,7 @@ $\Phi$ egy extenzív mennyiség értékét egy rögzített $V$ térfogatban:
   \underbrace{\frac{\dd\Phi}{\dd t}}_{\text{felhalmozódás}}
   = \underbrace{\sum_\mathrm{be}\dot\Phi_\mathrm{be}}_{\text{belépő áramok}}
   - \underbrace{\sum_\mathrm{ki}\dot\Phi_\mathrm{ki}}_{\text{kilépő áramok}}
-  + \underbrace{\dot\Phi_\mathrm{forrás}}_{\text{keletkezés}} .\;}
+  + \underbrace{\dot\Phi_\textnormal{forrás}}_{\text{keletkezés}} .\;}
 \end{equation}
 Megmaradó mennyiségre (tömeg, energia) a forrástag nulla; egy komponens
 anyagmennyiségére kémiai reakció esetén nem. Tökéletesen kevert egységre
@@ -221,7 +221,7 @@ hatdimenziós \emph{fázistér} egységnyi térfogatában. A molekulák számár
 a fázistérben felírt mérleg a Boltzmann-egyenlet:
 \begin{equation}\label{eq:m-boltzmann}
   \frac{\partial f_i}{\partial t} + \vect{v}_i\cdot\nabla_{\vect{r}} f_i
-  + \vect{g}_i\cdot\nabla_{\vect{v}} f_i = \left(\frac{\partial f_i}{\partial t}\right)_\mathrm{ütközés}.
+  + \vect{g}_i\cdot\nabla_{\vect{v}} f_i = \left(\frac{\partial f_i}{\partial t}\right)_\textnormal{ütközés}.
 \end{equation}
 
 \paragraph{Az átlagolt mennyiségek mérlege.} Egy molekuláris tulajdonság
@@ -373,7 +373,7 @@ egyforma, sorba kötött TKE-ben és dugattyúszerű csőreaktorban, azonos
 teljes tartózkodási idő mellett, $\mathrm{Da}=k\tau=2$ esetén!
 
 \Modell
-$X_N=1-(1+\mathrm{Da}/N)^{-N}$ \eqref{eq:m-kaszkad}, $X_\mathrm{cső}=1-e^{-\mathrm{Da}}$.
+$X_N=1-(1+\mathrm{Da}/N)^{-N}$ \eqref{eq:m-kaszkad}, $X_\textnormal{cső}=1-e^{-\mathrm{Da}}$.
 
 \Szamitas
 \matlabresz{ch02/fejezet02_peldak.m}{pelda2}
@@ -626,7 +626,7 @@ a konverzió elérje a csőreaktor konverziójának \SI{98}{\percent}-át?
 
 \begin{megoldas}[\ref{fel:m-f2}]
 \Modell
-$X_N=1-(1+2/N)^{-N}\ge0{,}98\,X_\mathrm{cső}$, $X_\mathrm{cső}=1-e^{-2}=0{,}8647$;
+$X_N=1-(1+2/N)^{-N}\ge0{,}98\,X_\textnormal{cső}$, $X_\textnormal{cső}=1-e^{-2}=0{,}8647$;
 a legkisebb ilyen egész $N$ a keresett.
 
 \Szamitas
