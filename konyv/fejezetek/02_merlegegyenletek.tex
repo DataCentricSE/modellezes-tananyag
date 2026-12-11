@@ -1,0 +1,714 @@
+% =====================================================================
+%  2. fejezet – Mérlegegyenletek, diszkrét és folytonos rendszerek
+%  Források: VEMKFOM458M_4.pdf (Folytonos rendszer modellezése, Németh S.),
+%  Szeifert F. – Németh S.: Kémiai technológiai rendszerek hierarchikus
+%  modellezése (kézirat, 2019), 3., 5. és 6. fejezet.
+% =====================================================================
+\chapter{Mérlegegyenletek, diszkrét és folytonos rendszerek}\label{ch:merleg}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Az a priori modellek gerince a megmaradó (vagy
+mérlegezhető) extenzív mennyiségekre felírt \emph{mérlegegyenlet}. Ebben a
+fejezetben áttekintjük a modellek változóit és a bennük megjelenő
+jelenségeket, levezetjük a mérlegegyenlet általános integrális és lokális
+alakját, felírjuk a tömeg-, komponens-, impulzus- és energiamérleget,
+röviden bemutatjuk molekuláris alapjukat, majd a diszkrét (tartálykaszkád)
+és a folytonos (csőreaktor) leírás kapcsolatát. A fejezet végére az olvasó képes lesz
+\begin{itemize}[nosep]
+  \item egy koncentrált paraméterű egység teljes, komponens- és energiamérlegét felírni és megoldani;
+  \item egy elosztott paraméterű (csőreaktor) modell peremfeltételeit megadni és a modellt véges differenciákkal megoldani;
+  \item megmutatni, hogyan közelíti a tartálykaszkád a csőreaktort, és dimenziótlan számokkal (Pe, Da) jellemezni a modelleket.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A modellek változói}\label{sec:m-valtozok}
+% ---------------------------------------------------------------------
+
+A technológiai objektum tulajdonságait változókká képezzük le. A változók
+két nagy csoportja:
+\begin{itemize}
+  \item \textbf{Extenzív mennyiségek:} a rendszer „méretével” arányosak és
+    \emph{additívak} (a részek értékének összege az egész értéke). Ilyen a
+    fázis tömege, a komponensek anyagmennyisége, az energia (entalpia) és az
+    impulzus. Egyes extenzív mennyiségekre \emph{megmaradási törvény}
+    érvényes (a fázis tömege, az energia, az impulzus), másokra nem (egy
+    komponens anyagmennyisége kémiai reakció esetén, a térfogat keveredéskor).
+  \item \textbf{Intenzív mennyiségek:} nem additívak, pl.\ a koncentráció,
+    a hőmérséklet, a nyomás.
+\end{itemize}
+Egy $K$ komponensből álló homogén termodinamikai fázis állapotát $K+2$
+független extenzív mennyiség jellemzi: a fázis tömege, $K-1$ komponens
+anyagmennyisége (a $K$-adik a fázistömegből adódik), az energia (entalpia)
+és az impulzus.
+
+Mivel a fázis a négydimenziós téridőt nem egyenletesen tölti ki, az
+állapotot az extenzív mennyiségek \emph{térfogati sűrűségeivel} írjuk le,
+amelyek az idő és a hely függvényei: a sűrűség $\rho(t,\vect{r})$, a
+komponenskoncentrációk $c_i(t,\vect{r})$, az entalpiasűrűség $\rho c_p T$
+és az impulzussűrűség $\rho\vect{v}$, ahol $\vect{v}=(v_x,v_y,v_z)$ az
+áramlási sebesség. A gyakorlatban az utóbbi kettő helyett a jól mérhető
+hőmérsékletet ($T$) és sebességet ($\vect{v}$) használjuk.
+
+A rendszer és környezete extenzív mennyiségeket cserél; ezt az extenzív
+mennyiségek \emph{áramaival} írjuk le (pl.\ a berendezés be- és
+kilépési pontjain): tömegáram $q\rho$, komponensáram $qc_i$, entalpiaáram
+$q\rho c_pT$ és erő $q\rho\vect{v}$, ahol $q$ a térfogatáram.
+
+% ---------------------------------------------------------------------
+\section{A jelenségek és leírásuk}\label{sec:m-jelensegek}
+% ---------------------------------------------------------------------
+
+Egy műveleti egység egy fázisában az alábbi jelenségek változtatják az
+extenzív mennyiségeket:
+\begin{enumerate}
+  \item \textbf{Konvektív áramlás:} a berendezésen átáramló fázis
+    makroszkopikus mozgása, amelyet a fázis átlagos áramlási sebessége jellemez.
+  \item \textbf{Konduktív áramlás (vezetés):} a komponensek átlagsebessége
+    eltér a fázis átlagsebességétől, ezért az átlaghoz képest is áramlanak
+    (mikroszkopikus transzport: Fick-, Fourier-, Newton-féle törvények).
+  \item \textbf{Forrás (nyelő):} minden, ami nem a térkoordináták menti
+    áramlás, pl.\ kémiai reakció, hőtermelés.
+  \item \textbf{Átadás:} több fázis esetén a források egyik típusa – a
+    fázishatáron át egyik fázisból a másikba jutó mennyiség.
+  \item \textbf{Lokális megváltozás:} ha az 1–4.\ jelenségek nem egyenlítik
+    ki egymást, az extenzív mennyiség sűrűsége a tér adott pontján
+    időben változik.
+\end{enumerate}
+
+A 2–4.\ jelenségeket a fenomenologikus termodinamika egységesen írja le:
+az áramsűrűség egy \emph{hajtóerő} homogén (gyakran lineáris) függvénye,
+\begin{equation}\label{eq:m-fenomenologikus}
+  j = \gamma\,\Delta e ,
+\end{equation}
+ahol $\Delta e$ az egyensúlytól való eltérés mértéke, $\gamma$ a megfelelő
+kinetikai állandó (reakciósebességi állandó, átadási tényező, diffúziós
+együttható, hővezetési tényező, viszkozitás). Egyensúlyban a hajtóerő és
+így az áram is nulla. Az egyensúlyt potenciál jellegű mennyiségek
+egyenlősége fejezi ki (\cref{tab:m-potencialok}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Jelenségek, potenciálok és tipikus törvények.}
+\label{tab:m-potencialok}
+\begin{tabular}{@{}p{0.3\textwidth}p{0.25\textwidth}p{0.38\textwidth}@{}}
+\toprule
+Jelenség & Potenciál (egyensúly) & Áramsűrűség-törvény\\
+\midrule
+komponensátadás, kémiai reakció & kémiai potenciál & tömeghatás, Henry, Raoult–Dalton, Langmuir\\
+hőátadás & hőmérséklet & $j_q=\alpha(T_1-T_2)$\\
+áramlás & nyomás & Hagen–Poiseuille, Darcy\\
+komponensvezetés & koncentráció-gradiens & Fick: $\vect{j}_i=-D_i\nabla c_i$\\
+hővezetés & hőmérséklet-gradiens & Fourier: $\vect{j}_q=-\lambda\nabla T$\\
+impulzusvezetés & sebességgradiens & Newton: $\tau_{yx}=-\mu\,\partial v_x/\partial y$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Az egyensúlyi törvények a potenciálok egyenlőségéből következnek.
+Példaként a gáz (G) és folyadék (F) fázis közötti komponensegyensúly:
+a kémiai potenciálok egyenlőek,
+$\mu^0_\mathrm{G}+RT\ln c^\mathrm{G}=\mu^0_\mathrm{F}+RT\ln c^\mathrm{F}$, amiből
+\begin{equation}\label{eq:m-henry}
+  c^\mathrm{G} = \exp\!\left(\frac{\mu^0_\mathrm{F}-\mu^0_\mathrm{G}}{RT}\right)c^\mathrm{F} = H\,c^\mathrm{F}
+\end{equation}
+a Henry-törvény, és a \eqref{eq:m-fenomenologikus} szerinti átadási áramsűrűség
+$j=\beta\,(c^\mathrm{G}-Hc^\mathrm{F})$.
+
+% ---------------------------------------------------------------------
+\section{A mérlegegyenlet általános alakja}\label{sec:m-altalanos}
+% ---------------------------------------------------------------------
+
+\subsection{Integrális (makroszkopikus) mérleg}
+
+Egy banki számla egyenlege a kezdeti egyenlegből, a befizetésekből és a
+kifizetésekből pontosan kiszámítható; ugyanígy egy raktárkészlet is. Egy
+berendezés extenzív mennyiségeire ugyanez a könyvelés érvényes. Jelölje
+$\Phi$ egy extenzív mennyiség értékét egy rögzített $V$ térfogatban:
+\begin{equation}\label{eq:m-integralis}
+\boxed{\;
+  \underbrace{\frac{\dd\Phi}{\dd t}}_{\text{felhalmozódás}}
+  = \underbrace{\sum_\mathrm{be}\dot\Phi_\mathrm{be}}_{\text{belépő áramok}}
+  - \underbrace{\sum_\mathrm{ki}\dot\Phi_\mathrm{ki}}_{\text{kilépő áramok}}
+  + \underbrace{\dot\Phi_\mathrm{forrás}}_{\text{keletkezés}} .\;}
+\end{equation}
+Megmaradó mennyiségre (tömeg, energia) a forrástag nulla; egy komponens
+anyagmennyiségére kémiai reakció esetén nem. Tökéletesen kevert egységre
+(koncentrált paraméterű modell) \eqref{eq:m-integralis} közönséges
+differenciálegyenlet.
+
+\subsection{Lokális (differenciális) mérleg}
+
+Ha a mennyiség sűrűsége a helytől is függ, egy tetszőleges, rögzített
+$V$ térfogatra írjuk fel a mérleget. Legyen $\varphi(t,\vect{r})$ a
+térfogati sűrűség, $\vect{j}$ a konduktív áramsűrűség, $\sigma$ a
+térfogati forrássűrűség. Ekkor
+\[
+  \frac{\dd}{\dd t}\int_V \varphi\,\dd V
+  = -\oint_A \bigl(\varphi\vect{v}+\vect{j}\bigr)\cdot\dd\vect{A}
+    + \int_V \sigma\,\dd V .
+\]
+A felületi integrált a Gauss–Osztrogradszkij-tétellel térfogati integrállá
+alakítjuk ($\oint_A\vect{a}\cdot\dd\vect{A}=\int_V\nabla\cdot\vect{a}\,\dd V$),
+és mivel $V$ tetszőleges, az integrandusoknak pontonként egyenlőnek kell lenniük:
+\begin{equation}\label{eq:m-lokalis}
+\boxed{\;
+  \underbrace{\frac{\partial\varphi}{\partial t}}_{\text{lokális megváltozás}}
+  + \underbrace{\nabla\cdot(\varphi\vect{v})}_{\text{konvekció}}
+  + \underbrace{\nabla\cdot\vect{j}}_{\text{vezetés}}
+  = \underbrace{\sigma}_{\text{forrás}} .\;}
+\end{equation}
+Ez az általános lokális mérlegegyenlet; a konkrét mérlegeket a
+$\varphi$, $\vect{j}$ és $\sigma$ megválasztásával kapjuk (\cref{tab:m-merlegek}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{A lokális mérlegegyenletek (egy fázis, $\rho$ sűrűség, $\vect{v}$ sebesség).}
+\label{tab:m-merlegek}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Mérleg & $\varphi$ & $\vect{j}$ (vezetés) & $\sigma$ (forrás)\\
+\midrule
+teljes tömeg & $\rho$ & $\vect{0}$ & $0$\\
+$i$ komponens & $c_i$ & $-D_i\nabla c_i$ & $R_i=\sum_j\nu_{ij}r_j$\\
+impulzus & $\rho\vect{v}$ & $p\mat{I}+\boldsymbol{\tau}$ & $\rho\vect{g}$\\
+belső energia (entalpia) & $\rho c_pT$ & $-\lambda\nabla T$ & $\sum_j(-\Delta H_j)r_j$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A táblázatból a négy alapvető mérlegegyenlet:
+\begin{align}
+  &\text{kontinuitási egyenlet:} && \frac{\partial\rho}{\partial t} + \nabla\cdot(\rho\vect{v}) = 0, \label{eq:m-kontinuitas}\\
+  &\text{komponensmérleg:} && \frac{\partial c_i}{\partial t} + \nabla\cdot(c_i\vect{v}) = \nabla\cdot(D_i\nabla c_i) + R_i, \label{eq:m-komponens}\\
+  &\text{mozgásegyenlet:} && \rho\left(\frac{\partial\vect{v}}{\partial t} + \vect{v}\cdot\nabla\vect{v}\right) = -\nabla p - \nabla\cdot\boldsymbol{\tau} + \rho\vect{g}, \label{eq:m-mozgas}\\
+  &\text{hőmérsékletegyenlet:} && \rho c_p\left(\frac{\partial T}{\partial t} + \vect{v}\cdot\nabla T\right) = \nabla\cdot(\lambda\nabla T) + \sum_j(-\Delta H_j)r_j . \label{eq:m-energia}
+\end{align}
+A mozgásegyenletet a kontinuitási egyenlet felhasználásával kaptuk az
+impulzusmérlegből; állandó sűrűségű newtoni folyadékra ez a
+Navier–Stokes-egyenlet. A hőmérsékletegyenlet összenyomhatatlan
+közegre érvényes, a viszkózus disszipációt és a nyomásmunkát elhanyagolva.
+Összenyomhatatlan közegre a kontinuitási egyenletből $\nabla\cdot\vect{v}=0$.
+
+\subsection{Egyértelműségi feltételek}
+
+A mérlegegyenletek csak akkor határozzák meg egyértelműen a megoldást, ha
+megadjuk a \emph{kezdeti feltételt} (az állapotváltozók eloszlását $t=0$-ban)
+és a \emph{peremfeltételeket} (a rendszer határán a változó értékét,
+deriváltját vagy ezek kombinációját), valamint az anyagjellemzőket és
+a kinetikai törvényeket. Ezek együtt az \emph{egyértelműségi feltételek}.
+
+% ---------------------------------------------------------------------
+\section{A mérlegek molekuláris alapja (kitekintés)}\label{sec:m-molekularis}
+% ---------------------------------------------------------------------
+
+A mérlegegyenletek a fázist alkotó molekulák mozgásából is levezethetők.
+Ez mutatja meg a legvilágosabban, hogyan lesz a \emph{diszkrét} elemekből
+(molekulákból) álló rendszerből \emph{folytonos} modell – ez a hierarchikus
+modellezés egyik alapgondolata (5.\ posztulátum, \cref{sec:sz-hierarchia}).
+
+\paragraph{Az elem modellje.} Egy molekula belső tulajdonságai a tömeg ($m$),
+a belső energia ($u$) és a sebesség ($\vect{v}$), külső tulajdonsága a
+helye ($\vect{r}$). Ütközések között $\dd m/\dd t=0$, $\dd u/\dd t=0$,
+$\dd\vect{r}/\dd t=\vect{v}$, $\dd\vect{v}/\dd t=\vect{g}$ (a térerősség,
+pl.\ gravitáció). Egyetlen molekula pályája ebből kiszámítható – de
+egy fázisban $10^{23}$ nagyságrendű molekula van.
+
+\paragraph{A rendszer modellje.} A molekulákat egyedileg nem követjük, hanem
+bevezetjük az \emph{elemszámsűrűség-függvényt}: $f(t,\vect{r},\vect{v})$
+megadja, hány molekula van a hely- és sebességkoordináták által kifeszített
+hatdimenziós \emph{fázistér} egységnyi térfogatában. A molekulák számára
+a fázistérben felírt mérleg a Boltzmann-egyenlet:
+\begin{equation}\label{eq:m-boltzmann}
+  \frac{\partial f_i}{\partial t} + \vect{v}_i\cdot\nabla_{\vect{r}} f_i
+  + \vect{g}_i\cdot\nabla_{\vect{v}} f_i = \left(\frac{\partial f_i}{\partial t}\right)_\mathrm{ütközés}.
+\end{equation}
+
+\paragraph{Az átlagolt mennyiségek mérlege.} Egy molekuláris tulajdonság
+($M_i$) helyi átlagát a sebességtér szerinti integrálással kapjuk:
+$n_i=\int f_i\,\dd\vect{v}_i$ (részecskeszám-sűrűség), $\langle M_i\rangle=
+\frac{1}{n_i}\int M_if_i\,\dd\vect{v}_i$. Ha \eqref{eq:m-boltzmann}-et
+$M_i$-vel szorozzuk és a sebességtér szerint integráljuk, az
+\emph{Enskog-féle átviteli egyenletet} kapjuk:
+\begin{equation}\label{eq:m-enskog}
+  \frac{\partial}{\partial t}\bigl(n_i\langle M_i\rangle\bigr)
+  + \nabla\cdot\bigl(n_i\langle M_i\vect{v}_i\rangle\bigr)
+  - n_i\left\langle\frac{\partial M_i}{\partial t} + \vect{v}_i\cdot\nabla M_i
+  + \vect{g}_i\cdot\nabla_{\vect{v}} M_i\right\rangle
+  = \text{ütközési tag}.
+\end{equation}
+Megmaradó mennyiségre (amely az ütközésekben nem változik) a jobb oldal nulla. A
+\cref{tab:m-merlegek} mérlegei ebből a választásokkal adódnak:
+$M_i=m_i$ esetén a kontinuitási egyenlet, $M_i=1$ és $n_i/N_\mathrm{A}=c_i$
+esetén a komponensmérleg, $M_i=m_i\vect{v}_i$ esetén az impulzusmérleg
+(a molekulák átlagsebességtől való eltéréséből adódik a nyomás és a
+feszültségtenzor), $M_i=\tfrac12m_iV_i^2$ esetén (ahol $\vect{V}_i=\vect{v}_i-\vect{v}_0$
+a relatív sebesség) a belsőenergia-mérleg (a relatív mozgás kinetikus energiája
+a belső energia, áramsűrűsége a hővezetés). A konduktív tagok tehát a
+molekulák átlagtól eltérő mozgásának következményei.
+
+% ---------------------------------------------------------------------
+\section{Koncentrált paraméterű rendszerek}\label{sec:m-koncentralt}
+% ---------------------------------------------------------------------
+
+Ha a berendezés tökéletesen kevert, az állapotváltozók nem függenek a
+helytől, és a mérlegek \eqref{eq:m-integralis} alakú közönséges
+differenciálegyenletek. Egy $V$ térfogatú, $q_\mathrm{be}$ és $q_\mathrm{ki}$
+áramú, állandó sűrűségű tartályra:
+\begin{equation}\label{eq:m-tke}
+  \ddt{V} = q_\mathrm{be} - q_\mathrm{ki},\qquad
+  \ddt{(Vc_i)} = q_\mathrm{be}c_{i,\mathrm{be}} - q_\mathrm{ki}c_i + VR_i .
+\end{equation}
+A kifolyó áram koncentrációja a tökéletes keveredés miatt azonos a
+tartálybeli koncentrációval – ez a TKE (tökéletesen kevert egység)
+legfontosabb tulajdonsága.
+
+\begin{pelda}{Keverőtartály változó térfogattal}{m-kevero}
+Egy tartályban $V_0=\SI{2}{m^3}$ tiszta víz van. $t=0$-tól
+$q_\mathrm{be}=\SI{0.010}{m^3/s}$ sóoldatot ($c_\mathrm{be}=\SI{50}{kg/m^3}$)
+vezetünk be, és $q_\mathrm{ki}=\SI{0.006}{m^3/s}$ áramot veszünk el.
+A tartály tökéletesen kevert, \SI{5}{m^3}-nél telik meg. Mikor telik
+meg, és mekkora ekkor a sókoncentráció?
+
+\Modell
+Állapotváltozók: $V$ [\si{m^3}] és a só tömege $m=cV$ [\si{kg}]. A
+\eqref{eq:m-tke} mérlegek (nincs reakció):
+$\dd V/\dd t=q_\mathrm{be}-q_\mathrm{ki}$, $\dd m/\dd t=q_\mathrm{be}c_\mathrm{be}-q_\mathrm{ki}\,m/V$;
+$V(0)=\SI{2}{m^3}$, $m(0)=0$.
+
+\Szamitas
+A térfogat lineárisan nő, $V=V_0+\Delta q\,t$, $\Delta q=\SI{0.004}{m^3/s}$; a
+megtelés ideje $(5-2)/0{,}004=\SI{750}{s}$. A koncentrációra
+$\dd c/\dd t = q_\mathrm{be}(c_\mathrm{be}-c)/V$, amely változóit szétválasztva
+\[
+  c(t) = c_\mathrm{be}\left[1-\left(\frac{V_0}{V_0+\Delta q\,t}\right)^{q_\mathrm{be}/\Delta q}\right].
+\]
+A numerikus megoldás:
+\matlabkod{ch02/keverotartaly.m}
+\matlabresz{ch02/fejezet02_peldak.m}{pelda1}
+\begin{kimenet}
+megtelés: t = 750 s;  c(t) = 44.9404 kg/m3 (zárt alak: 44.9404)
+t = 100 s:  V = 2.40 m3,  c = 18.3031 kg/m3
+t = 300 s:  V = 3.20 m3,  c = 34.5592 kg/m3
+t = 500 s:  V = 4.00 m3,  c = 41.1612 kg/m3
+max. eltérés a zárt alaktól: 3.9e-09 kg/m3
+\end{kimenet}
+
+\Eredmeny
+A tartály \SI{750}{s} alatt telik meg; ekkor $c=\SI{44.94}{kg/m^3}$
+(\cref{fig:m-kevero}).
+
+\Ertelmezes
+A koncentráció a betáplált \SI{50}{kg/m^3} felé tart, de a véges idő
+alatt nem éri el: a kezdeti tiszta vizet a beáramló oldat folyamatosan
+„hígítja ki”. Állandó térfogatnál ($\Delta q=0$) a zárt alak az ismert
+$c=c_\mathrm{be}(1-e^{-q t/V})$ exponenciálisba megy át. A változó
+térfogat miatt az állapotváltozónak a \emph{tömeget} kell választani,
+nem a koncentrációt – a mérleg extenzív mennyiségre írható fel.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ch02_keverotartaly.pdf}
+\caption{A változó térfogatú keverőtartály koncentrációja (numerikus és zárt alakú megoldás) és térfogata.}
+\label{fig:m-kevero}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Diszkrét és folytonos rendszerek}\label{sec:m-diszkret}
+% ---------------------------------------------------------------------
+
+\subsection{A tartálykaszkád mint diszkrét rendszer}
+
+Egy berendezést úgy is modellezhetünk, hogy $N$ sorba kapcsolt,
+tökéletesen kevert elemre bontjuk (\cref{fig:m-kaszkad}). Ez
+\emph{diszkrét} rendszer: elemei (a tartályok) és kapcsolataik (az áramok)
+egyértelműen kódolhatók, mindegyik elem modellje \eqref{eq:m-tke}. Ha az
+elemek száma nő, és egyre kisebbek, a diszkrét modell határesetben
+\emph{folytonos} modellbe megy át: a $c_{j,i}$ koncentrációsorozatból
+egy $c_j(z)$ függvény lesz.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  t/.style={draw,thick,fill=pekek!8,minimum width=10mm,minimum height=10mm},
+  nyil/.style={-{Stealth[length=2mm]},thick}]
+  \node[t] (T1) at (1.5,0) {1};
+  \node[t] (T2) at (3.3,0) {2};
+  \node (D) at (5.0,0) {$\cdots$};
+  \node[t] (Ti) at (6.7,0) {$i$};
+  \node (D2) at (8.3,0) {$\cdots$};
+  \node[t] (TN) at (9.9,0) {$N$};
+  \draw[nyil] (0,0) node[left]{$q,\,c_\mathrm{be}$} -- (T1);
+  \draw[nyil] (T1) -- node[above,font=\footnotesize]{$c_1$} (T2);
+  \draw[nyil] (T2) -- (D);  \draw[nyil] (D) -- node[above,font=\footnotesize]{$c_{i-1}$} (Ti);
+  \draw[nyil] (Ti) -- node[above,font=\footnotesize]{$c_i$} (D2);  \draw[nyil] (D2) -- (TN);
+  \draw[nyil] (TN) -- (11.3,0) node[right]{$c_N$};
+  % csőreaktor
+  \draw[thick,fill=pezold!8] (1.0,-1.9) rectangle (10.4,-1.2);
+  \draw[nyil] (0,-1.55) node[left]{$q,\,c_\mathrm{be}$} -- (1.0,-1.55);
+  \draw[nyil] (10.4,-1.55) -- (11.3,-1.55) node[right]{$c(L)$};
+  \draw[-{Stealth}] (1.0,-2.3) -- (10.4,-2.3) node[right]{$z$};
+  \node[font=\footnotesize] at (1.0,-2.55) {$0$};  \node[font=\footnotesize] at (10.4,-2.55) {$L$};
+  \node[font=\footnotesize] at (5.7,-1.55) {$c(z)$};
+\end{tikzpicture}
+\caption{Diszkrét (tartálykaszkád) és folytonos (csőreaktor) leírás.
+$N\to\infty$ esetén a kaszkád a dugattyúszerű áramlású csőreaktorba megy át.}
+\label{fig:m-kaszkad}
+\end{figure}
+
+Egy elsőrendű reakcióra ($R=-kc$) stacionárius állapotban az $i$-edik,
+$\tau/N$ tartózkodási idejű tartályra $c_{i-1}-c_i=k\frac{\tau}{N}c_i$, így
+\begin{equation}\label{eq:m-kaszkad}
+  \frac{c_N}{c_\mathrm{be}} = \left(1+\frac{\mathrm{Da}}{N}\right)^{-N}
+  \;\xrightarrow{N\to\infty}\; e^{-\mathrm{Da}},\qquad \mathrm{Da}=k\tau ,
+\end{equation}
+ahol $\tau=V/q$ a teljes tartózkodási idő és Da a \emph{Damköhler-szám}
+(a reakció és az áramlás sebességének aránya). A határérték a dugattyúszerű
+áramlású csőreaktor ($v\,\dd c/\dd z=-kc$) megoldása.
+
+\begin{pelda}{Tartálykaszkád és csőreaktor}{m-kaszkad}
+Hasonlítsuk össze egy elsőrendű reakció konverzióját $N=1,\dots,50$
+egyforma, sorba kötött TKE-ben és dugattyúszerű csőreaktorban, azonos
+teljes tartózkodási idő mellett, $\mathrm{Da}=k\tau=2$ esetén!
+
+\Modell
+$X_N=1-(1+\mathrm{Da}/N)^{-N}$ \eqref{eq:m-kaszkad}, $X_\mathrm{cső}=1-e^{-\mathrm{Da}}$.
+
+\Szamitas
+\matlabresz{ch02/fejezet02_peldak.m}{pelda2}
+\begin{kimenet}
+N = [1 2 3 5 10 20 50]
+X = [0.6667 0.75 0.784 0.8141 0.8385 0.8514 0.8593]
+csőreaktor: X = 0.8647
+\end{kimenet}
+
+\Eredmeny
+Egy tartályban a konverzió \SI{66.7}{\percent}, öt tartályban \SI{81.4}{\percent},
+ötvenben \SI{85.9}{\percent}; a csőreaktor \SI{86.5}{\percent}-os konverzióját a kaszkád
+alulról közelíti (\cref{fig:m-kaszkad-eredmeny}).
+
+\Ertelmezes
+Pozitív rendű reakcióra a keveredés rontja a konverziót, mert a tartályban
+mindenhol a (kicsi) kilépő koncentrációval folyik a reakció. A kaszkád
+lépcsős koncentrációprofilja $N$ növelésével a csőreaktor exponenciális
+profiljához simul. A tartálykaszkád ezért a valódi csőreaktorok
+\emph{áramlási modelljeként} is használható: $N$ a keveredés mértékét
+jellemző paraméter (7.\ fejezet).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{ch02_kaszkad.pdf}
+\caption{Balra: a konverzió a tartályok számának függvényében ($\mathrm{Da}=2$).
+Jobbra: a koncentrációprofil csőreaktorban és 2, ill.\ 5 tartályos kaszkádban.}
+\label{fig:m-kaszkad-eredmeny}
+\end{figure}
+
+\subsection{Csőreaktor axiális diszperzióval}
+
+A valódi csőreaktorban az áramlás nem tökéletesen dugattyúszerű: a
+sebességprofil és a turbulens keveredés miatt az anyag az áramlás
+irányában is „szétkenődik”. Ezt a komponensmérlegben egy
+\emph{axiális diszperziós} taggal vesszük figyelembe, amely formailag a
+Fick-törvénnyel azonos, csak $D$ helyett a $D_\mathrm{ax}$ diszperziós
+együttható szerepel. Stacionárius állapotban, elsőrendű reakcióra
+\eqref{eq:m-komponens}-ből
+\begin{equation}\label{eq:m-diszperzio}
+  D_\mathrm{ax}\frac{\dd^2c}{\dd z^2} - v\frac{\dd c}{\dd z} - kc = 0 .
+\end{equation}
+Ez másodrendű egyenlet, két peremfeltétel kell. A \emph{Danckwerts-féle
+peremfeltételek}: a belépésnél a betáplált anyagáram egyenlő a konvektív
+és a diszperziós áram összegével, a kilépésnél pedig a koncentráció nem változik tovább:
+\begin{equation}\label{eq:m-danckwerts}
+  v\,c_\mathrm{be} = v\,c(0) - D_\mathrm{ax}\frac{\dd c}{\dd z}\bigg|_{z=0},\qquad
+  \frac{\dd c}{\dd z}\bigg|_{z=L} = 0 .
+\end{equation}
+A $\zeta=z/L$ és $\gamma=c/c_\mathrm{be}$ dimenziótlan változókkal
+\begin{equation}\label{eq:m-diszperzio-dimtlan}
+  \frac{1}{\mathrm{Pe}}\gamma'' - \gamma' - \mathrm{Da}\,\gamma = 0,\qquad
+  \gamma(0)-\frac{1}{\mathrm{Pe}}\gamma'(0)=1,\qquad \gamma'(1)=0,
+\end{equation}
+ahol $\mathrm{Pe}=vL/D_\mathrm{ax}$ a \emph{Péclet-szám} (a konvektív és
+a diszperziós transzport aránya), $\mathrm{Da}=kL/v$. $\mathrm{Pe}\to0$ esetén a
+tökéletesen kevert tartályt, $\mathrm{Pe}\to\infty$ esetén a dugattyúszerű
+áramlást kapjuk vissza. A feladat zárt alakú megoldása (Wehner–Wilhelm):
+\begin{equation}\label{eq:m-wehner}
+  X = 1-\frac{4a\,e^{\mathrm{Pe}/2}}{(1+a)^2e^{a\mathrm{Pe}/2}-(1-a)^2e^{-a\mathrm{Pe}/2}},
+  \qquad a=\sqrt{1+4\mathrm{Da}/\mathrm{Pe}} .
+\end{equation}
+
+A \eqref{eq:m-diszperzio-dimtlan} peremérték-feladatot véges differenciákkal
+oldjuk meg: a $[0,1]$ intervallumot $n$ részre osztjuk ($h=1/n$), a deriváltakat
+centrális differenciákkal közelítjük,
+\[
+  \gamma'_i\approx\frac{\gamma_{i+1}-\gamma_{i-1}}{2h},\qquad
+  \gamma''_i\approx\frac{\gamma_{i+1}-2\gamma_i+\gamma_{i-1}}{h^2},
+\]
+a peremfeltételeket pedig a tartományon kívüli \emph{fiktív pontokkal}
+($\gamma_{-1}$, $\gamma_{n+1}$) építjük be. Az eredmény egy $(n+1)$
+ismeretlenes, tridiagonális lineáris egyenletrendszer.
+
+\begin{pelda}{Axiális diszperziós csőreaktor}{m-diszperzio}
+Oldjuk meg a \eqref{eq:m-diszperzio-dimtlan} feladatot $\mathrm{Da}=2$ mellett
+$\mathrm{Pe}=0{,}1;\;1;\;5;\;20;\;100$ értékekre, és vessük össze a
+konverziót a zárt alakú megoldással! Vizsgáljuk a rácsfüggést is.
+
+\Modell
+Dimenziótlan, stacionárius komponensmérleg Danckwerts-peremfeltételekkel
+\eqref{eq:m-diszperzio-dimtlan}; ismeretlen a $\gamma(\zeta)$ profil, keresett
+a konverzió $X=1-\gamma(1)$. Rács: $n=400$ szakasz.
+
+\Szamitas
+\matlabkod{ch02/axialis_diszperzio.m}
+\matlabresz{ch02/fejezet02_peldak.m}{pelda3}
+\begin{kimenet}
+Pe =   0.1:  X (véges diff.) = 0.6738,  X (zárt alak) = 0.6738,  c(0) = 0.3583
+Pe =   1.0:  X (véges diff.) = 0.7206,  X (zárt alak) = 0.7206,  c(0) = 0.5189
+Pe =   5.0:  X (véges diff.) = 0.7956,  X (zárt alak) = 0.7956,  c(0) = 0.7656
+Pe =  20.0:  X (véges diff.) = 0.8411,  X (zárt alak) = 0.8411,  c(0) = 0.9161
+Pe = 100.0:  X (véges diff.) = 0.8594,  X (zárt alak) = 0.8594,  c(0) = 0.9808
+Pe = 5, n =  50:  X = 0.79569
+Pe = 5, n = 100:  X = 0.79562
+Pe = 5, n = 200:  X = 0.79560
+Pe = 5, n = 400:  X = 0.79559
+\end{kimenet}
+
+\Eredmeny
+A konverzió $\mathrm{Pe}=0{,}1$-nél \SI{67.4}{\percent} (közel a TKE
+\SI{66.7}{\percent}-ához), $\mathrm{Pe}=100$-nál \SI{85.9}{\percent} (közel a csőreaktor
+\SI{86.5}{\percent}-ához). A véges differenciás és a zárt alakú megoldás négy
+tizedesjegyre egyezik; a rács finomításával a konverzió a negyedik
+tizedesjegyben már nem változik (\cref{fig:m-diszperzio}).
+
+\Ertelmezes
+A Danckwerts-feltétel miatt a koncentráció már a belépésnél ugrik:
+$\gamma(0)<1$, mert a diszperzió a reaktorból „visszakeveri” az anyagot a
+betáplálás felé. A Péclet-szám tehát ugyanazt a skálát fogja át, mint a
+kaszkádban a tartályszám: a két áramlási modell egymás alternatívája (7.\ fejezet).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ch02_diszperzio.pdf}
+\caption{Koncentrációprofil axiális diszperziós csőreaktorban ($\mathrm{Da}=2$) különböző Péclet-számokra.}
+\label{fig:m-diszperzio}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Az energiamérleg alkalmazása}\label{sec:m-energia}
+% ---------------------------------------------------------------------
+
+Tökéletesen kevert, állandó térfogatú és sűrűségű tartályra az entalpiamérleg
+(\eqref{eq:m-integralis} a $\rho c_pT$ mennyiségre):
+\begin{equation}\label{eq:m-entalpia-tke}
+  \rho c_pV\ddt{T} = q\rho c_p(T_\mathrm{be}-T) + \dot Q - UA\,(T-T_\mathrm{k})
+  + V\sum_j(-\Delta H_j)r_j ,
+\end{equation}
+ahol $\dot Q$ a bevitt fűtőteljesítmény, $UA$ a hőveszteség hőátbocsátási
+tényezőjének és felületének szorzata, $T_\mathrm{k}$ a környezet hőmérséklete.
+Reakció nélkül ez lineáris, elsőrendű egyenlet, amelynek stacionárius
+értéke és időállandója
+\begin{equation}\label{eq:m-futes-megoldas}
+  T_\mathrm{s} = \frac{q\rho c_pT_\mathrm{be} + UA\,T_\mathrm{k} + \dot Q}{q\rho c_p+UA},\qquad
+  \tau_T = \frac{\rho c_pV}{q\rho c_p+UA} .
+\end{equation}
+
+\begin{pelda}{Fűtött keverőtartály}{m-futes}
+Egy $V=\SI{2}{m^3}$-es tartályon $q=\SI{0.002}{m^3/s}$ víz folyik át
+($\rho=\SI{1000}{kg/m^3}$, $c_p=\SI{4180}{J/(kg.K)}$, $T_\mathrm{be}=\SI{15}{\celsius}$).
+A tartályt $\dot Q=\SI{150}{kW}$ teljesítménnyel fűtjük; a hőveszteség
+$UA=\SI{800}{W/K}$, $T_\mathrm{k}=\SI{15}{\celsius}$. Kezdetben a tartály
+hőmérséklete \SI{15}{\celsius}. Mekkora a stacionárius hőmérséklet, és
+mennyi idő alatt áll be?
+
+\Modell
+\eqref{eq:m-entalpia-tke} reakció nélkül; állapotváltozó $T$ [\si{\celsius}],
+$T(0)=\SI{15}{\celsius}$.
+
+\Szamitas
+$q\rho c_p=\SI{8360}{W/K}$, így $q\rho c_p+UA=\SI{9160}{W/K}$;
+$T_\mathrm{s}=(8360\cdot15+800\cdot15+150\,000)/9160=\SI{31.38}{\celsius}$,
+$\tau_T=1000\cdot4180\cdot2/9160=\SI{912.7}{s}$, a \SI{95}{\percent}-os beállási idő
+$\tau_T\ln20=\SI{2734}{s}$.
+\matlabresz{ch02/fejezet02_peldak.m}{pelda4}
+\begin{kimenet}
+Tss = 31.38 °C,  tau = 912.7 s,  t95 = 2734 s,  T(6000 s) = 31.35 °C
+\end{kimenet}
+
+\Eredmeny
+$T_\mathrm{s}=\SI{31.4}{\celsius}$, $\tau_T=\SI{913}{s}$; a hőmérséklet kb.\
+\SI{46}{min} alatt éri el a változás \SI{95}{\percent}-át (\cref{fig:m-futes}).
+
+\Ertelmezes
+A fűtés nagy része az átáramló vizet melegíti ($8360$ vs.\ \SI{800}{W/K}): a
+hőveszteség a stacionárius hőmérsékletet kb.\ \SI{1.6}{\celsius}-kal csökkenti
+(veszteség nélkül \SI{32.9}{\celsius} lenne).
+Az időállandó kisebb, mint a hidraulikus tartózkodási idő ($V/q=\SI{1000}{s}$),
+mert a hőveszteség is „visszahúzza” a hőmérsékletet.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ch02_futes.pdf}
+\caption{A fűtött keverőtartály hőmérsékletének beállása.}
+\label{fig:m-futes}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:m-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A mérleg az extenzív mennyiségek könyvelése: felhalmozódás = be $-$ ki $+$ forrás.
+        Lokális alakja $\partial\varphi/\partial t+\nabla\cdot(\varphi\vect{v})+\nabla\cdot\vect{j}=\sigma$.
+  \item A konduktív áramok és az átadás egységesen leírhatók: áramsűrűség = kinetikai állandó $\times$ hajtóerő
+        (Fick, Fourier, Newton, átadási törvények); egyensúlyban a hajtóerő nulla.
+  \item A tömeg-, komponens-, impulzus- és energiamérleg molekuláris szinten a
+        Boltzmann-egyenletből vezethető le (Enskog-féle átviteli egyenlet).
+  \item Tökéletesen kevert egységre a mérleg közönséges differenciálegyenlet; változó
+        térfogatnál extenzív állapotváltozót (tömeget) kell választani.
+  \item A tartálykaszkád ($N$) és az axiális diszperziós csőreaktor (Pe) a keveredés
+        mértékét leíró, egymással egyenértékű áramlási modellek; határeseteik a TKE és a
+        dugattyúszerű csőreaktor.
+  \item Az elosztott paraméterű modellhez peremfeltételek kellenek (Danckwerts);
+        véges differenciákkal lineáris egyenletrendszerre vezethető vissza.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch02} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet02\_peldak.m} -- a 2.1--2.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet02\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{keverotartaly.m}, \texttt{axialis\_diszperzio.m}, \texttt{wehner\_wilhelm.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven
+(Jupyter notebookként) is elérhetők a tárgy GitHub-repójában
+(\url{\repourl}): \texttt{python/02\_merlegegyenletek.ipynb} és
+\texttt{python/02\_merlegegyenletek\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:m-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Lassabban telő tartály}{m-f1}
+Ismételje meg a \ref{pel:m-kevero}.\ példát $q_\mathrm{ki}=\SI{0.008}{m^3/s}$
+elvétellel! Mikor telik meg a tartály, és mekkora ekkor a koncentráció?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:m-f1}]
+\Modell
+Ugyanaz a modell, $\Delta q=q_\mathrm{be}-q_\mathrm{ki}=\SI{0.002}{m^3/s}$,
+$q_\mathrm{be}/\Delta q=5$.
+
+\Szamitas
+Megtelés: $t=(5-2)/0{,}002=\SI{1500}{s}$, ekkor $V=\SI{5}{m^3}$. A zárt alakból
+$c=50\,[1-(2/5)^5]=50\,(1-0{,}01024)=\SI{49.49}{kg/m^3}$; a numerikus megoldás ugyanezt adja.
+
+\Eredmeny
+A tartály \SI{1500}{s} alatt telik meg, ekkor $c=\SI{49.49}{kg/m^3}$.
+
+\Ertelmezes
+Lassabb töltésnél hosszabb idő jut az eredeti víz kicserélődésére,
+ezért a koncentráció közelebb kerül a betáplált értékhez. A kitevő
+($q_\mathrm{be}/\Delta q$) azt fejezi ki, hányszor „cserélődik” a
+tartalom a töltés alatt.
+\end{megoldas}
+
+\begin{feladat}{Hány tartály kell?}{m-f2}
+Hány egyforma tartályból álló kaszkád kell ahhoz, hogy $\mathrm{Da}=2$ mellett
+a konverzió elérje a csőreaktor konverziójának \SI{98}{\percent}-át?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:m-f2}]
+\Modell
+$X_N=1-(1+2/N)^{-N}\ge0{,}98\,X_\mathrm{cső}$, $X_\mathrm{cső}=1-e^{-2}=0{,}8647$;
+a legkisebb ilyen egész $N$ a keresett.
+
+\Szamitas
+A célérték $0{,}98\cdot0{,}8647=0{,}8474$. $N=15$-re $X=0{,}8470$, $N=16$-ra
+$X=0{,}8481$ (a szkript a feltételt teljesítő első $N$-et keresi meg).
+
+\Eredmeny
+$N=16$ tartály kell ($X_{16}=0{,}8481$).
+
+\Ertelmezes
+Az utolsó néhány százalék eléréséhez sok tartály kell, mert $X_N$ lassan,
+kb.\ $1/N$ szerint közelít a határértékhez. A gyakorlatban 3–5 tartályos
+kaszkádot használnak: ez már a csőreaktor előnyének nagy részét hozza.
+\end{megoldas}
+
+\begin{feladat}{Diszperzió kis Péclet-számnál}{m-f3}
+Számítsa ki a konverziót axiális diszperziós csőreaktorban $\mathrm{Pe}=2$,
+$\mathrm{Da}=1$ esetén véges differenciákkal és a Wehner–Wilhelm-képlettel, és
+vesse össze a TKE és a csőreaktor konverziójával!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:m-f3}]
+\Modell
+\eqref{eq:m-diszperzio-dimtlan} $\mathrm{Pe}=2$, $\mathrm{Da}=1$ mellett, $n=400$;
+összehasonlítás: TKE $X=\mathrm{Da}/(1+\mathrm{Da})$, csőreaktor $X=1-e^{-\mathrm{Da}}$.
+
+\Szamitas
+$a=\sqrt{1+4\cdot1/2}=\sqrt3=1{,}732$; a Wehner–Wilhelm-képlet és a véges
+differenciás megoldás egyaránt $X=0{,}5526$-ot ad. TKE: $1/2=0{,}5$; csőreaktor:
+$1-e^{-1}=0{,}6321$.
+
+\Eredmeny
+$X=0{,}5526$; ez a TKE (0,5) és a csőreaktor (0,632) között van, az előbbihez közelebb.
+
+\Ertelmezes
+$\mathrm{Pe}=2$ erős visszakeveredést jelent: a reaktor viselkedése inkább a
+kevert tartályéhoz hasonlít. Ha a reaktorban a dugattyúszerű áramlás a cél,
+a Péclet-számot növelni kell (hosszabb, karcsúbb cső, töltet, terelőlemezek).
+\end{megoldas}
+
+\begin{feladat}{A szükséges fűtőteljesítmény}{m-f4}
+Mekkora fűtőteljesítmény kell ahhoz, hogy a \ref{pel:m-futes}.\ példa
+tartályában a stacionárius hőmérséklet \SI{40}{\celsius} legyen? Változik-e a beállási idő?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:m-f4}]
+\Modell
+\eqref{eq:m-futes-megoldas} első egyenletéből $\dot Q$-ra rendezve:
+$\dot Q=(q\rho c_p+UA)\,T_\mathrm{s}-q\rho c_pT_\mathrm{be}-UA\,T_\mathrm{k}$, $T_\mathrm{s}=\SI{40}{\celsius}$.
+
+\Szamitas
+$\dot Q=9160\cdot40-8360\cdot15-800\cdot15=366\,400-137\,400=\SI{229000}{W}$.
+Az időállandó $\tau_T=\rho c_pV/(q\rho c_p+UA)$ nem függ $\dot Q$-tól.
+
+\Eredmeny
+$\dot Q=\SI{229}{kW}$; a beállási idő változatlanul $\SI{2734}{s}$ (\SI{95}{\percent}).
+
+\Ertelmezes
+Lineáris rendszerben a bemenet nagysága a stacionárius értéket,
+de nem a dinamikát változtatja meg. A beállás gyorsításához a rendszer
+paramétereit ($q$, $UA$, $V$) – vagy szabályozót – kell alkalmazni.
+\end{megoldas}
+
+\begin{feladat}{Gázáramlás fűtött csőben}{m-f5}
+Egy állandó keresztmetszetű csőben ideális gáz áramlik stacionárius
+állapotban. A belépésnél $T_1=\SI{300}{K}$, $v_1=\SI{5}{m/s}$; a fűtés miatt a
+kilépésnél $T_2=\SI{600}{K}$. A nyomásesés elhanyagolható. Mekkora a kilépő sebesség?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:m-f5}]
+\Modell
+Stacionárius, egydimenziós kontinuitási egyenlet \eqref{eq:m-kontinuitas}:
+$\dd(\rho v)/\dd z=0$, azaz $\rho_1v_1=\rho_2v_2$. Ideális gázra állandó nyomáson $\rho\propto1/T$.
+
+\Szamitas
+$v_2=v_1\rho_1/\rho_2=v_1T_2/T_1=5\cdot600/300=\SI{10}{m/s}$.
+
+\Eredmeny
+A kilépő sebesség \SI{10}{m/s}, a belépő kétszerese.
+
+\Ertelmezes
+A tömegáram-sűrűség ($\rho v$) állandó, nem a sebesség: összenyomható
+közegben a térfogatáram a hőmérséklettel nő. Ugyanezért kell gázfázisú
+reaktorban a mólszám-változást is figyelembe venni a sebesség számításakor.
+\end{megoldas}

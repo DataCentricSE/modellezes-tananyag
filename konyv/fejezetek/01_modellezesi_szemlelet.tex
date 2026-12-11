@@ -1,0 +1,924 @@
+% =====================================================================
+%  1. fejezet – Modellezési szemlélet és rendszermodellek
+%  Források: VEMKFOM458M bevezető diák (Németh S.), Szeifert F. –
+%  Németh S.: Kémiai technológiai rendszerek hierarchikus modellezése
+%  (kézirat, 2019), 1., 2. és 4. fejezet.
+% =====================================================================
+\chapter{Modellezési szemlélet és rendszermodellek}\label{ch:szemlelet}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Áttekintjük, milyen mérnöki feladatokhoz és
+hogyan használunk matematikai modellt; bevezetjük a rendszer fogalmát és
+két formális rendszerdefiníciót (bemenet–kimenet és Kalman-rendszer);
+rendszerezzük a modelltípusokat; és bemutatjuk a kémiai technológiai
+rendszerek \emph{hierarchikus modellezésének} elveit, amelyekre az egész
+tárgy épül. A fejezet végére az olvasó képes lesz
+\begin{itemize}[nosep]
+  \item egy modellt a fontos szempontok (a priori/a posteriori, koncentrált/elosztott, statikus/dinamikus stb.) szerint besorolni;
+  \item egy egyszerű technológiai egység állapottér-modelljét felírni, irányíthatóságát és megfigyelhetőségét ellenőrizni;
+  \item egy recirkulációt tartalmazó kapcsolási rendszert a dekompozíció–koordináció elvével, iterációval kiszámítani;
+  \item a modell jellegének megfelelő numerikus megoldót választani.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A modell a mérnöki munkában}\label{sec:sz-mernoki}
+% ---------------------------------------------------------------------
+
+A mérnök munkáját mindig egy feladatban megfogalmazott cél vezérli: a
+rendelkezésre álló erőforrásokkal, adott határidőre kell megoldást
+találnia – vagy bebizonyítania, hogy az adott korlátok között nincs
+elfogadható megoldás, és a feladatot pontosítani kell. A feladat
+közvetlenül vagy közvetve mindig egy \emph{technológiai objektumhoz} (TO)
+kötődik: egy reaktorhoz, egy desztillációs kolonnához, egy teljes
+üzemhez. A vegyészmérnöki feladatok három nagy osztályba sorolhatók
+(\cref{tab:sz-feladatok}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{A mérnöki feladatosztályok (Szeifert–Németh kézirata nyomán).}
+\label{tab:sz-feladatok}
+\begin{tabular}{@{}p{0.17\textwidth}p{0.25\textwidth}p{0.25\textwidth}p{0.25\textwidth}@{}}
+\toprule
+ & \textbf{Megismerés} & \textbf{Irányítás (üzemeltetés)} & \textbf{Tervezés (fejlesztés)}\\
+\midrule
+Adott & a vizsgált technológiai objektum & a működőképes TO és modellje, valamint a gazdasági célfüggvény & egy funkció (mit kell előállítani)\\
+Keresett & mely mennyiségek és törvényszerűségek tükrözik az objektumot a feladat szempontjából & az optimális működést biztosító irányítási változók & az optimálisan működtetett objektumok közül a legjobb\\
+Eszköz & a matematikai modell $M=\langle V,F\rangle$ & feltételes szélsőérték-keresés a modellen & szuperstruktúra, heurisztikák, optimalizálás\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A \emph{megismerés} minden feladatmegoldás kiindulópontja, konstruktív
+eszköze a modell. A számítástechnika fejlődése miatt ma a modell
+leginkább matematikai modellt jelent: az objektum tulajdonságait
+\emph{változókká}, a rá érvényes törvényszerűségeket \emph{összefüggésekké}
+képezzük le. Formálisan a modell a változók ($V$) és összefüggések ($F$)
+halmazainak rendezett párja:
+\begin{equation}\label{eq:sz-modell}
+  M = \langle V, F\rangle .
+\end{equation}
+A valóság és a modell kapcsolata nem kölcsönösen egyértelmű: egy
+objektumnak sokféle modellje lehet (a modellezési céltól függően), és
+ugyanaz a modell más-más objektumot is leírhat. Egy elsőrendű
+lineáris differenciálegyenlet például egyaránt leírja egy tartály
+szintjének, egy hőmérő hőmérsékletének és egy elsőrendű reakció
+konverziójának időbeli alakulását.
+
+Az \emph{irányítás} már egy létező (vagy a modelljén keresztül
+ismert) objektumra irányul. Az irányítási célt egy skalár
+célfüggvénnyel formalizáljuk (költség vagy haszon), majd
+\emph{szabadságfok-elemzéssel} meghatározzuk azokat a változókat,
+amelyekkel a működést befolyásolni tudjuk. Ezek értékét az
+értelmezési tartományukon belül változtatva keressük a célfüggvény
+szélsőértékét: az irányítás tehát \emph{feltételes szélsőérték-feladat}.
+
+A legösszetettebb feladat a \emph{tervezés}. Egy termék előállítása
+sokféle nyersanyagból, sokféle műveleten át megoldható; a logikailag
+elképzelhető struktúrák száma („szuperstruktúra”) kombinatorikusan
+robban. Ezek közül kell kiválasztani a gazdaságilag legjobbat – ami
+heurisztikus szabályok nélkül kezelhetetlen lenne.
+
+\subsection{A modellezés lépései}
+
+A modellezés nem egyszeri tevékenység, hanem ciklus (\cref{fig:sz-ciklus}).
+A feladatból kiindulva \emph{modell-elképzelést} alkotunk (milyen
+jelenségeket veszünk figyelembe, mit hanyagolunk el), ebből
+felírjuk a matematikai modellt, majd megoldjuk. A megoldást
+kísérleti adatokkal vetjük össze; ha az eltérés nem fogadható el,
+vissza kell térni a modell-elképzeléshez. Csak az így
+\emph{érvényesített} modell használható a mérnöki feladat megoldására.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  doboz/.style={draw,rounded corners,fill=pekek!6,minimum width=28mm,minimum height=8mm,align=center},
+  nyil/.style={-{Stealth[length=2.5mm]},thick}]
+  \node[doboz] (F) {Feladat};
+  \node[doboz,right=10mm of F] (E) {Modell-elképzelés};
+  \node[doboz,right=10mm of E] (M) {Matematikai modell};
+  \node[doboz,below=10mm of M] (S) {Megoldás};
+  \node[doboz,below=10mm of E,fill=pezold!8] (K) {Értékelés};
+  \node[doboz,below=10mm of F,fill=pebordo!6] (X) {Kísérleti adatok};
+  \node[doboz,below=10mm of K,fill=pezold!15] (U) {Modell felhasználása};
+  \draw[nyil] (F) -- (E);  \draw[nyil] (E) -- (M);  \draw[nyil] (M) -- (S);
+  \draw[nyil] (S) -- (K);  \draw[nyil] (X) -- (K);
+  \draw[nyil] (K) -- node[right,font=\footnotesize]{megfelelő} (U);
+  \draw[nyil,dashed] (K) -- node[right,font=\footnotesize,align=left]{nem\\megfelelő} (E);
+\end{tikzpicture}
+\caption{A modellezés ciklusa: a modellt addig finomítjuk, amíg a
+kísérleti adatokkal való összevetés alapján a feladat szempontjából
+megfelelő nem lesz.}
+\label{fig:sz-ciklus}
+\end{figure}
+
+A kész modell sokféle célt szolgálhat: \emph{folyamatszintézis} (a
+technológiai rendszer struktúrája), \emph{tervezés} (berendezéstípus,
+méretek), \emph{üzemeltetés} (optimális üzemviteli körülmények),
+\emph{irányítás} (beavatkozó és szabályozott jellemzők kiválasztása),
+\emph{biztonság} (mi történik meghibásodás esetén), valamint
+gazdaságossági és környezetvédelmi elemzések.
+
+% ---------------------------------------------------------------------
+\section{A rendszer fogalma}\label{sec:sz-rendszer}
+% ---------------------------------------------------------------------
+
+A modellalkotás során a rendszerszemléletet követjük. Egyetlen
+definíció helyett négy kijelentéssel világítjuk meg a fogalmat:
+\begin{enumerate}[nosep]
+  \item \textbf{A rendszer egy tagolt egész:} részekből (elemekből) áll.
+  \item \textbf{A rendszer kölcsönhatásban álló elemek összessége:} az elemek között kapcsolatok vannak.
+  \item \textbf{A rendszer egy sajátos egység:} elkülönül a hozzá nem tartozó világtól, a \emph{környezetétől}.
+  \item \textbf{A rendszer eleme is rendszer:} ez vezet a hierarchikus rendszer fogalmához.
+\end{enumerate}
+A rendszer és környezete között megmarad a kölcsönhatás. A környezet
+hatása a rendszerre a \emph{bemenet} (input), a rendszer hatása a
+környezetre a \emph{kimenet} (output). A vizsgálat során rendszerint
+feltételezzük, hogy a környezet kapacitása a rendszeréhez képest
+végtelen, így a bemenet nem függ a kimenettől: a bemenet adott, és azt
+vizsgáljuk, hogyan függ tőle a kimenet (\cref{fig:sz-rendszer}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[rounded corners=8pt,fill=black!3,dashed] (-1.2,-1.6) rectangle (8.2,1.9);
+  \node[anchor=north west,font=\footnotesize\itshape] at (-1.1,1.85) {környezet};
+  \draw[thick,rounded corners,fill=pekek!8] (1.6,-1.0) rectangle (5.4,1.3);
+  \node[font=\footnotesize\itshape,anchor=north] at (3.5,1.25) {rendszer};
+  \foreach \p/\n in {{(2.3,0.0)}/a,{(3.5,0.5)}/b,{(4.7,0.0)}/c,{(3.5,-0.6)}/d}{
+    \node[circle,draw,fill=white,inner sep=2pt] (\n) at \p {};}
+  \draw (a)--(b) (b)--(c) (a)--(d) (d)--(c) (b)--(d);
+  \draw[-{Stealth},thick] (-0.6,0.3) -- node[above]{$\vect{u}$} (1.6,0.3);
+  \draw[-{Stealth},thick] (-0.6,-0.3) -- (1.6,-0.3);
+  \draw[-{Stealth},thick] (5.4,0.0) -- node[above]{$\vect{y}$} (7.6,0.0);
+  \node[font=\footnotesize] at (0.5,-0.8) {bemenet};
+  \node[font=\footnotesize] at (6.5,-0.5) {kimenet};
+\end{tikzpicture}
+\caption{A rendszer kölcsönhatásban álló elemek összessége, amely
+bemeneteken és kimeneteken keresztül kapcsolódik a környezetéhez.}
+\label{fig:sz-rendszer}
+\end{figure}
+
+A negyedik kijelentés szerint a bonyolult rendszerek \emph{hierarchikusak}:
+a hierarchia a bonyolultság áttekinthetőségének eszköze. A hierarchiaszintek
+kapcsolata szerint háromféle hierarchikus rendszert különböztetünk meg:
+\begin{itemize}[nosep]
+  \item \emph{strata típus} – egy technológiai objektum a priori, hierarchikus modellrendszere (ennek a tárgynak a témája);
+  \item \emph{layers típus} – egy technológiai objektum hierarchikus irányítási rendszere;
+  \item \emph{echelons típus} – egy hierarchikus szervezet (vállalat, intézmény).
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Formális rendszerdefiníciók}\label{sec:sz-formalis}
+% ---------------------------------------------------------------------
+
+\subsection{Relációs rendszer}
+A legegyszerűbb formális definíció Alfred Tarski relációs rendszere:
+\begin{equation}\label{eq:sz-relacios}
+  S = \langle E, R\rangle,
+\end{equation}
+ahol $E$ az elemek halmaza, $R$ a halmazon értelmezett reláció
+(kettős reláció esetén $R\subseteq E\times E$). A matematikai modell
+\eqref{eq:sz-modell} is ilyen relációs rendszer: elemei a változók,
+relációi az összefüggések.
+
+\subsection{Bemenet–kimenet rendszer}
+A mérnöki gyakorlatban a bemenetek ($u$) és kimenetek ($y$)
+időfüggvények (jelek). A \emph{bemenet–kimenet rendszer} definíciója
+szerint a kimenet $n$-edik deriváltja az alacsonyabb rendű
+deriváltak, a kimenet, a bemenet és a bemenet deriváltjainak függvénye:
+\begin{equation}\label{eq:sz-bkm}
+  \frac{\dd^n y}{\dd t^n} = f\!\left(y, \frac{\dd y}{\dd t},\dots,\frac{\dd^{n-1} y}{\dd t^{n-1}},\,
+  u, \frac{\dd u}{\dd t},\dots\right),
+\end{equation}
+amelynek megoldásához $n$ kezdeti feltétel szükséges. Ez a forma
+elsősorban egy bemenetű, egy kimenetű (SISO) rendszerekre kényelmes.
+
+\subsection{Kalman-rendszer (állapottér-modell)}
+A \emph{Kalman-rendszer} kimondja, hogy a pillanatnyi kimenet nemcsak
+a pillanatnyi bemenettől függ, hanem a rendszer belső \emph{állapotától}
+is, amelyet az $\vect{x}$ állapotvektor ír le:
+\begin{equation}\label{eq:sz-kalman}
+\boxed{\;
+  \frac{\dd\vect{x}}{\dd t} = \vect{f}(\vect{x},\vect{u},\vect{p}),\qquad
+  \vect{y} = \vect{g}(\vect{x},\vect{u},\vect{p}),\qquad
+  \vect{x}(t_0) = \vect{x}_0 .\;}
+\end{equation}
+Az $\vect{f}$ \emph{állapotátmeneti függvény} egy $n$ egyenletből álló
+differenciálegyenlet-rendszer, a $\vect{g}$ \emph{kimeneti függvény}
+algebrai; $\vect{p}$ a paraméterek vektora, amelyekkel a modellt a valós
+rendszerhez illesztjük. Ez a forma több bemenetű, több kimenetű (MIMO)
+rendszerekre is nehézség nélkül alkalmazható, és a numerikus megoldók
+(\texttt{ode45}, \texttt{ode15s}) is pontosan ezt az alakot várják.
+Lineáris, időinvariáns esetben
+\begin{equation}\label{eq:sz-lti}
+  \frac{\dd\vect{x}}{\dd t} = \mat{A}\vect{x} + \mat{B}\vect{u},\qquad
+  \vect{y} = \mat{C}\vect{x} + \mat{D}\vect{u}.
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  blokk/.style={draw,thick,fill=pekek!6,minimum height=10mm,minimum width=16mm,align=center},
+  nyil/.style={-{Stealth[length=2.5mm]},thick}]
+  \node (u) at (0,0) {$\vect{u}$};
+  \node[blokk] (f) at (2.2,0) {$\vect{f}(\vect{x},\vect{u},\vect{p})$};
+  \node[blokk] (I) at (5.0,0) {$\displaystyle\int\!\dd t$\\[-1pt]{\scriptsize $\vect{x}(t_0)=\vect{x}_0$}};
+  \node[blokk] (g) at (7.8,0) {$\vect{g}(\vect{x},\vect{u},\vect{p})$};
+  \node (y) at (10.0,0) {$\vect{y}$};
+  \draw[nyil] (u) -- (f);
+  \draw[nyil] (f) -- node[above]{$\dot{\vect{x}}$} (I);
+  \draw[nyil] (I) -- node[above]{$\vect{x}$} (g);
+  \draw[nyil] (g) -- (y);
+  \draw[nyil] (6.4,0) -- (6.4,-1.2) -| (f.south);
+  \draw[nyil] (0.6,0) -- (0.6,1.1) -| (g.north);
+\end{tikzpicture}
+\caption{A Kalman-rendszer szerkezete: az állapotátmeneti függvény
+($\vect{f}$) az állapot deriváltját, az integrátor magát az állapotot,
+a kimeneti függvény ($\vect{g}$) a kimenetet állítja elő.}
+\label{fig:sz-kalman}
+\end{figure}
+
+Bármely $n$-edrendű bemenet–kimenet modell Kalman-alakra hozható, ha
+állapotváltozónak a kimenetet és első $n-1$ deriváltját választjuk
+(lásd az \ref{fel:sz-f5}.\ feladatot).
+
+% ---------------------------------------------------------------------
+\section{A rendszerek általános tulajdonságai}\label{sec:sz-tulajdonsag}
+% ---------------------------------------------------------------------
+
+A rendszerek négy legfontosabb tulajdonsága:
+\begin{description}[style=nextline,leftmargin=1.2em]
+  \item[Struktúra] Milyen részekből áll a rendszer, milyen kapcsolatok vannak
+    köztük, mi a működés célja és melyek a működést jellemző legfontosabb
+    minőségi változók. A struktúrát a rendszer legfontosabb minőségi
+    változóinak részhalmazával definiálhatjuk.
+  \item[Megfigyelhetőség] A rendszer megfigyelhető, ha a bemenetek és kimenetek
+    véges időtartamon mért értékeiből a rendszer kezdeti állapota
+    meghatározható. Lineáris rendszerre ennek feltétele, hogy a
+    \emph{megfigyelhetőségi mátrix} rangja $n$ legyen:
+    \begin{equation}\label{eq:sz-megfigyelheto}
+      \operatorname{rang}\begin{pmatrix}\mat{C}\\ \mat{C}\mat{A}\\ \vdots\\ \mat{C}\mat{A}^{n-1}\end{pmatrix} = n .
+    \end{equation}
+  \item[Irányíthatóság] A rendszer állapotirányítható, ha létezik olyan bemenet,
+    amely véges idő alatt egy előre megadott állapotba juttatja. Lineáris
+    rendszerre a feltétel az \emph{irányíthatósági mátrix} teljes rangja:
+    \begin{equation}\label{eq:sz-iranyithato}
+      \operatorname{rang}\bigl(\mat{B}\;\; \mat{A}\mat{B}\;\; \cdots\;\; \mat{A}^{n-1}\mat{B}\bigr) = n .
+    \end{equation}
+  \item[Stabilitás] A bemenet kis változására a kimenet sem változik
+    jelentősen. Lineáris rendszer akkor (aszimptotikusan) stabil, ha
+    $\mat{A}$ minden sajátértékének valós része negatív. Huzamosan csak
+    stabil rendszer működhet; a stabilitással a 4.\ fejezet részletesen foglalkozik.
+\end{description}
+
+\begin{pelda}{Két sorba kötött tartály}{sz-tartaly}
+Egy $A_1=\SI{2}{m^2}$ keresztmetszetű tartályba $q_\mathrm{be}$ térfogatáram
+folyik; kifolyása egy $A_2=\SI{1}{m^2}$ keresztmetszetű második tartályba
+jut, amelyből a folyadék a szabadba folyik. A kifolyó áramok a
+folyadékszinttel arányosak: $q_i=h_i/R_i$, ahol $R_1=\SI{50}{s/m^2}$,
+$R_2=\SI{150}{s/m^2}$. Írjuk fel a rendszer állapottér-modelljét, és
+vizsgáljuk meg az irányíthatóságát és megfigyelhetőségét!
+
+\Modell
+Állapotváltozók a szintek, $\vect{x}=(h_1,h_2)^\mathsf{T}$ [\si{m}];
+bemenet $u=q_\mathrm{be}$ [\si{m^3/s}]. A térfogatmérlegek (állandó sűrűség):
+\[
+  A_1\ddt{h_1} = q_\mathrm{be} - \frac{h_1}{R_1},\qquad
+  A_2\ddt{h_2} = \frac{h_1}{R_1} - \frac{h_2}{R_2},
+\]
+azaz \eqref{eq:sz-lti} alakban
+\[
+  \mat{A}=\begin{pmatrix} -\frac{1}{A_1R_1} & 0\\[2pt] \frac{1}{A_2R_1} & -\frac{1}{A_2R_2}\end{pmatrix}
+  =\begin{pmatrix} -0{,}01 & 0\\ 0{,}02 & -0{,}00667\end{pmatrix}\si{s^{-1}},\qquad
+  \mat{B}=\begin{pmatrix} 1/A_1\\ 0\end{pmatrix}=\begin{pmatrix} 0{,}5\\ 0\end{pmatrix}\si{m^{-2}}.
+\]
+Két mérési lehetőséget vizsgálunk: $\mat{C}=(0\;\;1)$ (a második
+tartály szintjét mérjük) és $\mat{C}=(1\;\;0)$ (az elsőét).
+
+\Szamitas
+A modell függvénye:
+\matlabkod{ch01/ket_tartaly.m}
+Az irányíthatósági és megfigyelhetőségi mátrix rangja \eqref{eq:sz-iranyithato}
+és \eqref{eq:sz-megfigyelheto} szerint (a fejezet szkriptjének részlete):
+\matlabresz{ch01/fejezet01_peldak.m}{pelda2}
+\begin{kimenet}
+A = [-0.01 0;0.02 -0.006667],  B = [0.5 0]
+sajátértékek [1/s]: [-0.006667 -0.01]
+rang [B AB] = 2
+C = [0 1]:  rang [C; CA] = 2
+C = [1 0]:  rang [C; CA] = 1
+\end{kimenet}
+
+\Eredmeny
+A rendszer stabil (mindkét sajátérték negatív: $\SI{-0.01}{s^{-1}}$ és
+$\SI{-0.00667}{s^{-1}}$, időállandók \SI{100}{s} és \SI{150}{s}),
+a betáplálással irányítható (a rang 2), és a második tartály szintjének
+méréséből megfigyelhető; az első tartály szintjének méréséből viszont
+\emph{nem} (a rang csak 1).
+
+\Ertelmezes
+Az első tartály szintje nem „lát” a második tartályba, hiszen a második
+tartály nem hat vissza az elsőre ($\mat{A}$ jobb felső eleme nulla):
+$h_1$ méréséből $h_2$ kezdeti értéke semmilyen módon nem következtethető ki.
+Ezzel szemben $h_2$ alakulásában $h_1$ hatása is megjelenik, ezért $h_2$
+méréséből mindkét kezdeti szint meghatározható. A mérőhely megválasztása
+tehát szerkezeti kérdés, amelyet a modell alapján még a műszerezés előtt el lehet dönteni.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{A rendszermodellek osztályozása}\label{sec:sz-osztalyozas}
+% ---------------------------------------------------------------------
+
+A mérnöki gyakorlatban rengeteg modelltípus honosodott meg. Teljes
+osztályozásukra nem vállalkozunk, de a tájékozódáshoz hasznos a
+\cref{tab:sz-osztalyozas} szerinti besorolás. Egy konkrét modell
+minden sorban egy (néha több) típusba esik.
+
+\begin{table}[htbp]
+\centering\small
+\caption{A rendszermodellek csoportosítási szempontjai és típusai.}
+\label{tab:sz-osztalyozas}
+\begin{tabular}{@{}p{0.25\textwidth}p{0.68\textwidth}@{}}
+\toprule
+Szempont & Típusok\\
+\midrule
+1. Megközelítési mód & \emph{a priori} (fehér doboz, elméleti modell) – \emph{a posteriori} (fekete doboz, kísérleti, adatvezérelt modell)\\
+2. Meghatározottság & determinisztikus – sztochasztikus – fuzzy – minőségi\\
+3. Térbeli homogenitás & koncentrált paraméterű – elosztott paraméterű – inhomogén (diszkrét elemű)\\
+4. Időbeli homogenitás & homogén – diszkrét idejű események (absztrakt automaták, Petri-hálók, vezérlőtáblák, létradiagramok)\\
+5. Időbeli összefüggés & időben folytonos – időben diszkrét\\
+6. Időbeli viselkedés & statikus – dinamikus – instacionárius – kvázistacionárius – stacionárius\\
+7. Matematikai sajátosság & lineáris – nemlineáris\\
+8. Leírási tartomány & időtartomány – Laplace-, ill. $Z$-transzformált (átviteli függvény) – Fourier-transzformált – differenciál- és differenciaoperátorok\\
+9. Rendszertechnika & bemenet–kimenet modell – állapottér-modell – konvolúciós modell – neurális hálózat – genetikus modell\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Néhány szempont magyarázatra szorul.
+\begin{itemize}
+  \item Az \textbf{a priori} modell a jelenségek ismert törvényszerűségeiből
+    (mérlegegyenletek, állapotegyenletek, kinetika, transzportegyenletek)
+    épül fel; paraméterei fizikai jelentésűek. Az \textbf{a posteriori}
+    modell mérési adatokból, a belső mechanizmus ismerete nélkül írja le
+    a bemenet és a kimenet kapcsolatát (regresszió, átviteli függvény,
+    neurális háló). A két megközelítés nem zárja ki egymást: az a priori
+    modell paramétereit is mérésekből becsüljük, és egy a posteriori modell
+    szerkezetének megválasztását is segíti a folyamat ismerete. Az I.\ kötet
+    főleg a priori, a II.\ kötet a posteriori modellekkel foglalkozik.
+  \item \textbf{Koncentrált paraméterű} a modell, ha az állapotváltozók nem
+    függenek a helytől (pl.\ tökéletesen kevert tartály): közönséges
+    differenciálegyenletekre vezet. \textbf{Elosztott paraméterű}, ha a
+    helytől is függenek (pl.\ csőreaktor, hővezetés): parciális
+    differenciálegyenletekre vezet.
+  \item A \textbf{statikus} modellben nincs időderivált; a \textbf{dinamikus}
+    modell az időbeli változást is leírja. A \textbf{stacionárius} állapot a
+    dinamikus modell időben állandó megoldása; \textbf{kvázistacionárius}
+    közelítést akkor alkalmazunk, ha egyes változók a többiekhez képest
+    gyorsan állnak be (lásd a 3.\ fejezetet).
+\end{itemize}
+
+\begin{pelda}{Egy reaktormodell besorolása}{sz-besorolas}
+Soroljuk be a \ref{ch:redukalt}.\ fejezet \eqref{eq:red-M} modelljét
+(szakaszos, tökéletesen kevert reaktor elsőrendű reakciókkal)!
+
+\Modell
+Három közönséges, lineáris differenciálegyenlet a $\cB,\cC,\cD$
+koncentrációkra, ismert kezdeti értékekkel; a paraméterek sebességi állandók.
+
+\Szamitas
+Végigmegyünk a \cref{tab:sz-osztalyozas} sorain: a modell mérlegegyenletekből
+és kinetikai törvényből épül fel (1); a változók egyértelműen meghatározottak (2);
+a koncentrációk nem függenek a helytől (3); az idő folytonos (5), a modell
+időderiváltakat tartalmaz (6); a jobb oldalak lineárisak (7); időtartományban
+írtuk fel (8), Kalman-alakban (9).
+
+\Eredmeny
+A priori, determinisztikus, koncentrált paraméterű, időben folytonos,
+dinamikus, lineáris, időtartománybeli állapottér-modell.
+
+\Ertelmezes
+Ha a reakciók másodrendűek lennének, a modell nemlineárissá válna; ha
+csőreaktorban játszódnának le, elosztott paraméterűvé. A besorolás
+tehát közvetlenül megmutatja, milyen matematikai eszköz és milyen
+numerikus módszer kell a megoldáshoz.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Hierarchikus modellezés}\label{sec:sz-hierarchia}
+% ---------------------------------------------------------------------
+
+\subsection{A hierarchikus modellalkotás posztulátumai}
+
+A kémiai technológiai objektumok (KTO) modellezésének alapja a
+\emph{hierarchikus szemlélet}. Ennek posztulátumai (Szeifert–Németh):
+\begin{enumerate}
+  \item A KTO sorozatosan felbontható úgy részekre, hogy egy (rész)objektum
+    sajátosságai autonóm módon feltárhatók azoktól az objektumoktól
+    függetlenül, amelyeknek része, ill.\ amelyek az ő részei.
+  \item A sorozatos felbontásnál a \emph{céloksági} viszonyok (a modellezési
+    cél) szabják meg azt a legalacsonyabb szintet, ahol a felbontás
+    befejezhető; az ezen a szinten lévő objektumokat ismertnek tételezzük fel.
+  \item A felbontással kapott objektumokat ok-okozati (alulról felfelé ható)
+    és céloksági (felülről lefelé ható) kapcsolatok szervezik egésszé; az
+    ok-okozati viszonyok feltárásában közvetetten céloksági szempontok is
+    érvényesülnek (a modellezés relativizmusa).
+  \item Bármely (rész)objektum a közvetlen felbontásából adódó alacsonyabb
+    szintű részobjektumok és azok kölcsönhatásainak elemzésén keresztül
+    ismerhető meg.
+  \item A felbontás eredendően diszkrét rendszerekhez vezet, bizonyos feltételek
+    mellett azonban a diszkrét részekből összetett objektumot
+    \emph{folytonos} rendszerként kezelhetjük.
+  \item Két hierarchikusan egymáshoz rendelt rendszer kapcsolata egy
+    \emph{hierarchiaparadoxonon} nyugszik: a felsőbb szint elvileg nem
+    függetleníthető az alsótól, a szintek autonómiáját feltételezve
+    mégis a felsőbb szint zárt modelljével számolunk.
+  \item Egy (rész)objektum megismerésénél érvényesül az \emph{addíció elve}:
+    a korábbi ismeretekhez újak tehetők hozzá, ill.\ vehetők el.
+\end{enumerate}
+
+\subsection{A modellalkotás lépései}
+
+A posztulátumokból a modellalkotás négy lépése következik:
+\begin{enumerate}[nosep]
+  \item \textbf{Dekomponálás:} a bonyolult objektumot egyszerűbb elemek
+    rendszerére bontjuk – térben (a technológiai rendszertől a molekuláig)
+    és időben (gyors és lassú folyamatok).
+  \item \textbf{Kódolás:} a részeket és kapcsolataikat egyértelműen
+    azonosítjuk; nagy elemszám és bonyolult kapcsolatok esetén ez önmagában is feladat.
+  \item \textbf{Az atomi pozíciójú elemek modelljeinek megalkotása:} a
+    legalsó, már kellően egyszerű objektumok modelljei.
+  \item \textbf{A rendszer pozíciójú objektumok modelljeinek generálása:}
+    az elemek és kapcsolataik modelljéből a magasabb szint modellje.
+\end{enumerate}
+A dekomponálás akkor helyes, ha a részek \emph{lefedik} az egészet,
+\emph{diszjunktak} (nincs közös részük), és egy szinten belül
+\emph{homogének} (azonos típusúak).
+
+\subsection{Tipikus hierarchiaszintek}
+
+\Cref{fig:sz-szintek} a kémiai technológiai rendszerek tipikus
+hierarchiaszintjeit mutatja, a hozzájuk tartozó ismeretekkel. Egy PVC-gyártó
+üzem esetében például: a technológiai rendszer elemei az összetett
+műveleti egységek (polimerizáció, VCM-mentesítés és -tisztítás, PVC-szárítás,
+kiszerelés); a polimerizációs alrendszer elemei a berendezések (reaktor,
+adagolótartály, hőcserélő, kondenzátor, szivattyúk); a reaktor elemei a
+berendezéselemek (belső tér, köpeny); a belső tér elemei a fázisok (gőz,
+vizes folyadék, szerves folyadék, szilárd); a szerves–vizes fázis elemei
+a fáziselemek (folytonos fázis, monomercseppek); a csepp elemei pedig a
+kémiai komponensek (monomer, iniciátor, polimer, láncátadó szer).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  szint/.style={draw,fill=pekek!6,minimum width=52mm,minimum height=6.5mm,align=center},
+  tud/.style={font=\footnotesize,align=left,anchor=west,text width=52mm},
+  nyil/.style={-{Stealth[length=2mm]},thick}]
+  \foreach \s/\n/\t [count=\i] in {
+    Működő technológiai rendszer/L1/{közgazdaságtan, környezetvédelem, irányítás},
+    Technológiai rendszer/L2/{folyamatszintézis, gyártási eljárás},
+    Összetett műveleti egység/L3/{műveletek, irányítórendszerek},
+    Berendezés/L4/{berendezéstervezés},
+    Berendezéselem/L5/{áramlástan, hő- és anyagátadás},
+    Fázis/L6/{termodinamika, transzportfolyamatok},
+    Fáziselem/L7/{anyagtudomány, kolloidika},
+    Kémiai komponens/L8/{kémia, biológia}}{
+    \node[szint] (\n) at (0,-0.85*\i) {\s};
+    \node[tud] at (3.0,-0.85*\i) {\t};}
+  \foreach \a/\b in {L1/L2,L2/L3,L3/L4,L4/L5,L5/L6,L6/L7,L7/L8}{\draw[nyil] (\a) -- (\b);}
+  \draw[nyil,pebordo] (-3.0,-6.8) -- node[left,font=\footnotesize,align=center]{ok-okozati\\(alulról)} (-3.0,-0.85);
+  \draw[nyil,pezold] (-5.2,-0.85) -- node[left,font=\footnotesize,align=center]{céloksági\\(felülről)} (-5.2,-6.8);
+\end{tikzpicture}
+\caption{A kémiai technológiai rendszerek tipikus hierarchiaszintjei és
+az egyes szintek modellezéséhez felhasznált ismeretek.}
+\label{fig:sz-szintek}
+\end{figure}
+
+A tárgy további fejezetei ezt a hierarchiát követik alulról felfelé:
+a komponensek és fázisok szintjén a mérlegegyenletek és a források
+modelljei (2–6.\ fejezet), a fáziselemek szintjén az áramlási és
+szemcsemodellek (7–13.\ fejezet), majd a többfázisú berendezések és
+reaktorok (14–21.\ fejezet).
+
+% ---------------------------------------------------------------------
+\section{A dekompozíció–koordináció elve}\label{sec:sz-dekompozicio}
+% ---------------------------------------------------------------------
+
+Összetett rendszerek számításában a \emph{dekompozíció–koordináció} elvét
+alkalmazzuk: az összetett feladatot könnyebben megoldható részfeladatokra
+bontjuk, és ezeket összehangoltan oldjuk meg. Ha a részfeladatok
+kölcsönösen függenek egymástól (például recirkuláció miatt), a
+kölcsönhatást \emph{koordináló paraméterekkel} ideiglenesen megszüntetjük:
+becslést adunk rájuk, a részfeladatokat sorban megoldjuk, majd a
+megoldások alapján pontosítjuk a becslést. Ezt addig ismételjük, amíg két
+egymás utáni megoldás eltérése egy előre megadott hibahatáron belül nem marad.
+
+A technológiai folyamatábrák számításában ez a \emph{szakítás} (tear)
+módszere: a recirkulációs kört egy áramnál „felvágjuk”, erre az áramra
+becslést adunk, és a kör egységeit sorban kiszámítva új értéket kapunk
+rá. Ha a szakított áram értéke $x$, a kör számítása egy
+\begin{equation}\label{eq:sz-fixpont}
+  x = g(x)
+\end{equation}
+fixpont-egyenletet jelent. A \emph{direkt iteráció} $x_{k+1}=g(x_k)$ akkor
+konvergál, ha $|g'(x)|<1$ a megoldás környezetében, és a hiba minden
+lépésben kb.\ $|g'|$-szeresére csökken – ha $|g'|$ közel van 1-hez, ez
+lassú. A \emph{Wegstein-módszer} a $g$ meredekségét az utolsó két
+pontból becsli ($s$), és a lépést ennek megfelelően nagyítja:
+\begin{equation}\label{eq:sz-wegstein}
+  s = \frac{g(x_k)-g(x_{k-1})}{x_k-x_{k-1}},\qquad
+  q = \frac{s}{s-1},\qquad
+  x_{k+1} = q\,x_k + (1-q)\,g(x_k).
+\end{equation}
+Lineáris $g$ esetén ez a lépés azonnal a pontos megoldást adja; a
+folyamatszimulátorok (pl.\ Aspen Plus) alapértelmezett konvergencia-módszere is ez.
+
+\begin{pelda}{Reaktor–szeparátor kör recirkulációval}{sz-recirk}
+Egy reaktorba $F_0=\SI{100}{kmol/h}$ tiszta A komponenst táplálunk; a
+reaktorban $\mathrm{A}\to\mathrm{B}$ reakció játszódik le, az egyszeri
+átmenetre vett konverzió $X=0{,}25$. A szeparátor a B-t teljes egészében
+terméknek választja le, az el nem reagált A $r=0{,}98$ hányadát
+visszavezeti a reaktor elé, a többi veszteségként távozik (\cref{fig:sz-recirk}).
+Mekkora a recirkuláltatott áram, és hány iteráció kell a kiszámításához?
+
+\Modell
+Szakított áram: a recirkuláció A-tartalma, $R$ [\si{kmol/h}]. A kör egységei sorban:
+keverő ($F_0+R$), reaktor (el nem reagált A: $(1-X)(F_0+R)$), szeparátor
+(visszavezetett A: $r(1-X)(F_0+R)$). A fixpont-egyenlet
+\[
+  R = g(R) = r(1-X)(F_0+R),\qquad g'(R) = r(1-X) = 0{,}735 .
+\]
+Zárt alakban $R^* = r(1-X)F_0/\bigl(1-r(1-X)\bigr)$. Leállási feltétel:
+$|R_{k+1}-R_k|<\SI{e-6}{kmol/h}$, kezdőérték $R_0=0$.
+
+\Szamitas
+A kör függvénye és a két iterációs eljárás:
+\matlabkod{ch01/recirkulacio.m}
+\matlabkod{ch01/wegstein.m}
+A \texttt{direkt\_iteracio.m} függvény az $x_{k+1}=g(x_k)$ lépést ismétli.
+A példa megoldása és a kimenet:
+\matlabresz{ch01/fejezet01_peldak.m}{pelda3}
+\begin{kimenet}
+R (zárt alak) = 277.3585 kmol/h
+direkt iteráció: R = 277.3585, 60 iteráció
+Wegstein:        R = 277.3585, 3 függvényhívás
+reaktorba: 377.36, B termék: 94.34, A veszteség: 5.66 kmol/h, teljes konverzió: 0.9434
+\end{kimenet}
+
+\Eredmeny
+$R^*=\SI{277.36}{kmol/h}$; a reaktorba \SI{377.36}{kmol/h} A lép, a termék
+\SI{94.34}{kmol/h} B, a veszteség \SI{5.66}{kmol/h} A, a teljes konverzió \SI{94.3}{\percent}.
+A direkt iterációnak 60 lépés kell, a Wegstein-módszernek 3 függvényhívás (\cref{fig:sz-recirk-konv}).
+
+\Ertelmezes
+A recirkuláció a \SI{25}{\percent}-os egyszeri konverzióból \SI{94}{\percent}-os
+teljes konverziót csinál, ennek ára a közel négyszeres reaktorterhelés.
+A direkt iteráció hibája lépésenként $0{,}735$-szörösére csökken
+($0{,}735^{60}\approx\num{9.5e-9}$), ezért lassú; a Wegstein-módszer a
+lineáris kör meredekségét két pontból pontosan megbecsli, és egy
+gyorsított lépéssel a megoldásra ugrik. Nemlineáris körnél több lépés kell,
+de a gyorsulás ott is jelentős.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  egys/.style={draw,thick,fill=pekek!6,minimum width=18mm,minimum height=10mm,align=center},
+  nyil/.style={-{Stealth[length=2.5mm]},thick}]
+  \node[circle,draw,thick,inner sep=2pt] (K) at (1.5,0) {};
+  \node[egys] (R) at (4,0) {Reaktor\\$X$};
+  \node[egys] (S) at (7,0) {Szeparátor\\$r$};
+  \draw[nyil] (0,0) node[left]{$F_0$} -- (K);
+  \draw[nyil] (K) -- node[above]{$F_0+R$} (R);
+  \draw[nyil] (R) -- (S);
+  \draw[nyil] (S) -- (9,0) node[right]{B termék};
+  \draw[nyil] (S.south) -- ++(0,-0.6) -- (9,-0.6) node[right]{A veszteség};
+  \draw[nyil,pebordo] (S.north) -- ++(0,0.9) -| node[pos=0.25,above]{$R$ (szakított áram)} (K.north);
+  \draw[pebordo,thick] (5.4,1.15) -- (5.6,1.55) (5.6,1.15) -- (5.8,1.55);
+\end{tikzpicture}
+\caption{A reaktor–szeparátor kör; a recirkulációs áramot ($R$) szakítjuk.}
+\label{fig:sz-recirk}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ch01_recirkulacio.pdf}
+\caption{A szakított áram hibája az iterációk során: a direkt iteráció
+lineárisan (lépésenként $0{,}735$-szörösére) konvergál, a Wegstein-módszer
+a harmadik függvényhívás után a pontos megoldást adja.}
+\label{fig:sz-recirk-konv}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Modellek megoldása}\label{sec:sz-megoldas}
+% ---------------------------------------------------------------------
+
+A modell felírása után a matematikai összefüggéseket meg kell oldani.
+Ez három kérdést vet fel: milyen típusú egyenletekről van szó, milyen
+numerikus módszerrel és milyen pontossággal oldjuk meg őket, és milyen
+\emph{számítási algoritmussal} (mit miből, milyen sorrendben számolunk).
+\Cref{tab:sz-numerika} a modellekben előforduló feladattípusokat és a
+legfontosabb numerikus módszereket foglalja össze, a MATLAB megfelelő
+függvényeivel.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Feladattípusok, numerikus módszerek és MATLAB-függvények.}
+\label{tab:sz-numerika}
+\begin{tabular}{@{}p{0.25\textwidth}p{0.42\textwidth}p{0.25\textwidth}@{}}
+\toprule
+Feladat & Módszerek & MATLAB\\
+\midrule
+Lineáris egyenletrendszer & Gauss-elimináció, LU-felbontás, visszahelyettesítés & \texttt{A\textbackslash b}, \texttt{lu}\\
+Nemlineáris egyenlet(rendszer) & direkt és csillapított iteráció, Wegstein, Newton–Raphson, Broyden & \texttt{fzero}, \texttt{fsolve}\\
+Közönséges differenciálegyenlet & Euler, Runge–Kutta (nem merev), Gear/BDF, Rosenbrock (merev) & \texttt{ode45}; \texttt{ode15s}, \texttt{ode23s}\\
+Parciális differenciálegyenlet & véges differenciák, véges térfogatok, véges elemek, vonalak módszere & \texttt{pdepe}, saját diszkretizálás\\
+Szélsőérték-feladat & szimplex, SQP, Gauss–Newton, Levenberg–Marquardt, egészértékű programozás & \texttt{fminsearch}, \texttt{fmincon}, \texttt{lsqnonlin}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A differenciálegyenlet-megoldó kiválasztásában a legfontosabb szempont a
+\emph{merevség}: ha a modellben nagyon különböző sebességű folyamatok
+vannak, az explicit módszerek lépésközét a leggyorsabb folyamat korlátozza
+(részletesen: \cref{sec:red-numerika}). Ezt mutatja be a következő példa.
+
+\begin{pelda}{Oszcilláló reakció: az oregonátor}{sz-orego}
+A Belouszov–Zsabotyinszkij-reakció egyszerűsített mechanizmusát a
+Field–Noyes-féle \emph{oregonátor} modell írja le. Dimenziótlan alakja
+(Hairer és Wanner paramétereivel):
+\[
+\begin{aligned}
+  \ddt{y_1} &= 77{,}27\,\bigl(y_2 + y_1(1 - \num{8.375e-6}\,y_1 - y_2)\bigr),\\
+  \ddt{y_2} &= \bigl(y_3 - (1+y_1)\,y_2\bigr)/77{,}27,\\
+  \ddt{y_3} &= 0{,}161\,(y_1 - y_3),
+\end{aligned}
+\qquad \vect{y}(0) = (1,\,2,\,3)^\mathsf{T}.
+\]
+Hasonlítsuk össze egy explicit (\texttt{ode45}) és egy merev rendszerekre
+való (\texttt{ode15s}) megoldó lépésszámát a $[0,\,25]$ intervallumon, majd
+határozzuk meg az oszcilláció periódusidejét!
+
+\Modell
+Három csatolt, nemlineáris közönséges differenciálegyenlet; a változók
+($y_1$: HBrO$_2$, $y_2$: Br$^-$, $y_3$: Ce$^{4+}$ jellegű köztitermék)
+dimenziótlan koncentrációk, a független változó dimenziótlan idő.
+Mindkét megoldót alapbeállítással futtatjuk; a periódushoz az \texttt{ode23s}
+megoldót használjuk $10^{-6}$-os tűréssel a $[0,\,1000]$ intervallumon, a
+periódus a $y_1>10^4$ csúcsok távolsága.
+
+\Szamitas
+\matlabkod{ch01/oregonator.m}
+\matlabresz{ch01/fejezet01_peldak.m}{pelda4}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+[0, 25]:  ode45 62748 lépés (0.10 s),  ode15s 217 lépés (0.06 s)
+y(25): ode45 [1.0019 632.02 23167], ode15s [1.0017 634.15 23130]
+y1 csúcsai: t = [20.502 323.36 626.22 929.08]
+periódus: [302.86 302.86 302.86],  max y1 = 1.178e+05
+\end{kimenet}
+
+\Eredmeny
+Az explicit megoldó a $[0,\,25]$ intervallumon kb.\ 290-szer annyi lépést
+tesz, mint a merev megoldó (\num{62748}, ill.\ 217), közel azonos eredménnyel. Az oszcilláció
+periódusa $T\approx 302{,}9$ (dimenziótlan idő), $y_1$ csúcsértéke kb.\
+$\num{1.18e5}$, minimuma 1 körüli (\cref{fig:sz-orego}).
+
+\Ertelmezes
+Az első csúcs ($t\approx 20{,}5$) előtt a két megoldó lépésszáma még
+hasonló; a csúcs után a rendszer egy lassan változó szakaszba kerül,
+ahol a gyors módusok már lecsengtek, de stabilitási okból továbbra is
+korlátozzák az explicit módszer lépésközét. A koncentrációk öt
+nagyságrendet fognak át, ezért az ábra logaritmikus. A merevség
+felismerése tehát nem elméleti finomság: egy rossz megoldóválasztás
+nagyságrendekkel növeli a számítási időt.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ch01_oregonator.pdf}
+\caption{Az oregonátor modell megoldása: relaxációs oszcilláció, a
+koncentrációk több nagyságrendet fognak át.}
+\label{fig:sz-orego}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:sz-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A matematikai modell a változók és összefüggések halmazainak párja,
+        $M=\langle V,F\rangle$; a megismerés, az irányítás és a tervezés
+        egyaránt erre épül. A modell egy ciklus eredménye: elképzelés,
+        felírás, megoldás, kísérleti érvényesítés.
+  \item A Kalman-rendszer (állapottér-modell) a dinamikus modellek általános
+        alakja: $\dot{\vect{x}}=\vect{f}(\vect{x},\vect{u},\vect{p})$,
+        $\vect{y}=\vect{g}(\vect{x},\vect{u},\vect{p})$. Lineáris esetben az
+        irányíthatóság és a megfigyelhetőség rangfeltétellel ellenőrizhető.
+  \item A modelltípusokat kilenc szempont szerint soroljuk be (a priori/a posteriori,
+        koncentrált/elosztott, statikus/dinamikus, lineáris/nemlineáris stb.);
+        a besorolás megmutatja a szükséges matematikai eszközt.
+  \item A kémiai technológiai rendszereket hierarchikusan, a komponensektől a
+        működő üzemig terjedő szinteken modellezzük; a felbontás mélységét a
+        modellezési cél szabja meg.
+  \item Összetett, visszacsatolt rendszereket a dekompozíció–koordináció
+        elvével, szakítással és iterációval számítunk; a Wegstein-módszer a
+        direkt iterációnál sokkal gyorsabb.
+  \item A megoldót a modell jellegéhez kell választani: merev modellre implicit megoldót.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch01} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet01\_peldak.m} -- az 1.2--1.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet01\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{ket\_tartaly.m}, \texttt{recirkulacio.m}, \texttt{direkt\_iteracio.m},
+        \texttt{wegstein.m}, \texttt{oregonator.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven
+(Jupyter notebookként) is elérhetők a tárgy GitHub-repójában
+(\url{\repourl}): \texttt{python/01\_modellezesi\_szemlelet.ipynb} és
+\texttt{python/01\_modellezesi\_szemlelet\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:sz-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Modellek besorolása}{sz-f1}
+Sorolja be a \cref{tab:sz-osztalyozas} szempontjai szerint az alábbi modelleket!
+\begin{enumerate}[label=(\alph*),nosep]
+  \item Folyamatos, tökéletesen kevert reaktor (CSTR) komponensmérlege másodrendű
+        reakcióval: $V\,\dd c/\dd t = q(c_\mathrm{be}-c) - Vkc^2$.
+  \item Stacionárius, dugattyúszerű áramlású csőreaktor: $v\,\dd c/\dd z = -kc$.
+  \item Mérési adatokból illesztett diszkrét idejű modell:
+        $y_k = 0{,}8\,y_{k-1} + 0{,}3\,u_{k-1}$.
+  \item Debutanizer-kolonna butántartalmát hét mért hőmérsékletből és
+        nyomásból becslő, előrecsatolt neurális háló (soft sensor).
+\end{enumerate}
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:sz-f1}]
+\Modell
+A négy modell egyenlete a feladatban adott; a \cref{tab:sz-osztalyozas} kilenc
+szempontját egyenként alkalmazzuk rájuk.
+
+\Szamitas
+A döntő kérdések: honnan származik az összefüggés (törvényszerűség vagy
+adat); van-e helykoordináta; van-e időderivált vagy időindex; lineáris-e
+a jobb oldal; milyen alakban adott.
+
+\Eredmeny
+\begin{center}\small
+\begin{tabular}{@{}lp{0.78\textwidth}@{}}
+\toprule
+(a) & a priori, determinisztikus, koncentrált paraméterű, időben folytonos, dinamikus, \emph{nemlineáris}, időtartomány, állapottér-modell\\
+(b) & a priori, determinisztikus, \emph{elosztott} paraméterű (a független változó a hely), stacionárius, lineáris, állapottér-modell a $z$ koordináta szerint\\
+(c) & \emph{a posteriori}, determinisztikus, koncentrált, \emph{időben diszkrét}, dinamikus, lineáris, differenciaegyenlet, bemenet–kimenet modell\\
+(d) & \emph{a posteriori}, determinisztikus, koncentrált, \emph{statikus}, nemlineáris, neurális hálózat\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Ertelmezes
+Az (a) és (b) modell paraméterei ($k$, $V$, $q$, $v$) fizikai jelentésűek,
+más üzemállapotra is átvihetők; a (c) és (d) modell paraméterei csak az
+illesztési adatok tartományában érvényesek. A (d) modell statikus,
+ezért a kolonna dinamikáját (pl.\ egy betáplálás-változás utáni
+átmenetet) nem követi – ezt dinamikus soft sensorral lehet pótolni (II.\ kötet).
+\end{megoldas}
+
+\begin{feladat}{A tartályok ugrásválasza}{sz-f2}
+Az \ref{pel:sz-tartaly}.\ példa tartályai kezdetben üresek; $t=0$-tól
+$q_\mathrm{be}=\SI{0.01}{m^3/s}$ áram folyik az első tartályba. Mekkora a
+két tartály stacionárius szintje, és mennyi idő alatt éri el a szint a
+stacionárius érték \SI{95}{\percent}-át az egyes tartályokban?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:sz-f2}]
+\Modell
+Az \ref{pel:sz-tartaly}.\ példa modellje, $u=q_\mathrm{be}=\SI{0.01}{m^3/s}$ állandó,
+$\vect{x}(0)=\vect{0}$. Stacionárius állapotban $\mat{A}\vect{x}+\mat{B}u=\vect{0}$.
+
+\Szamitas
+Stacionárius szintek: $\vect{x}_\mathrm{s}=-\mat{A}^{-1}\mat{B}u$, azaz
+$h_{1,\mathrm{s}}=R_1q=\SI{0.5}{m}$, $h_{2,\mathrm{s}}=R_2q=\SI{1.5}{m}$.
+Az első tartály elsőrendű tag: $h_1(t)=h_{1,\mathrm{s}}(1-e^{-t/\tau_1})$,
+$\tau_1=A_1R_1=\SI{100}{s}$, a \SI{95}{\percent} eléréséhez $t=\tau_1\ln 20=\SI{299.6}{s}$.
+A második tartály két elsőrendű tag soros kapcsolása ($\tau_2=A_2R_2=\SI{150}{s}$);
+ennek \SI{95}{\percent}-os idejét numerikusan határozzuk meg (\texttt{ode45}, majd \texttt{fzero}).
+
+\Eredmeny
+$h_{1,\mathrm{s}}=\SI{0.5}{m}$, $h_{2,\mathrm{s}}=\SI{1.5}{m}$; a \SI{95}{\percent}-os
+szintet az első tartály \SI{299.6}{s}, a második \SI{600.0}{s} alatt éri el
+(\cref{fig:sz-tartalyok}).
+
+\Ertelmezes
+A második tartály válasza S alakú: kezdetben lassan indul, mert előbb
+az első tartálynak kell feltöltődnie. A két időállandó összegződik, ezért a
+második tartály kétszer annyi ideig áll be, mint az első. A stacionárius
+szint független a keresztmetszettől, csak az ellenállástól függ.
+\end{megoldas}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ch01_tartalyok.pdf}
+\caption{A két tartály szintjének alakulása $q_\mathrm{be}=\SI{0.01}{m^3/s}$ betáplálás mellett.}
+\label{fig:sz-tartalyok}
+\end{figure}
+
+\begin{feladat}{Recirkuláció gyengébb szeparációval}{sz-f3}
+Ismételje meg az \ref{pel:sz-recirk}.\ példa számítását $r=0{,}95$
+visszanyeréssel! Hogyan változik a recirkuláltatott áram, a teljes konverzió
+és az iterációk száma?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:sz-f3}]
+\Modell
+$R=g(R)=r(1-X)(F_0+R)$, $F_0=\SI{100}{kmol/h}$, $X=0{,}25$, $r=0{,}95$;
+$g'=r(1-X)=0{,}7125$. Leállási feltétel és kezdőérték, mint a példában.
+
+\Szamitas
+$R^*=0{,}7125\cdot100/(1-0{,}7125)=\SI{247.83}{kmol/h}$; a reaktorba
+$\SI{347.83}{kmol/h}$ lép, a teljes konverzió $X(F_0+R^*)/F_0=0{,}25\cdot347{,}83/100$.
+A direkt iteráció lépésszáma a $0{,}7125^k R^*\lesssim10^{-6}$ feltételből becsülhető,
+a pontos számot a szkript adja.
+
+\Eredmeny
+$R^*=\SI{247.83}{kmol/h}$, a teljes konverzió \SI{87.0}{\percent}; a direkt
+iterációnak 55 lépés, a Wegstein-módszernek ismét 3 függvényhívás kell.
+
+\Ertelmezes
+A szeparátor visszanyerése a teljes konverziót jobban befolyásolja, mint
+a reaktor egyszeri konverziója: \SI{3}{\percent}-ponttal rosszabb
+visszanyerés \SI{7}{\percent}-ponttal kisebb teljes konverziót ad, mert
+az el nem reagált A többször halad át a szeparátoron. A kisebb $g'$ miatt
+a direkt iteráció kissé gyorsabb.
+\end{megoldas}
+
+\begin{feladat}{Az oregonátor periódusideje}{sz-f4}
+Az \ref{pel:sz-orego}.\ példa eredménye alapján adja meg az oszcilláció
+periódusidejét és az első csúcs idejét! Miért nem az $y_1(0)=1$ körüli
+értékből indul azonnal az első csúcs?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:sz-f4}]
+\Modell
+Az oregonátor modell, $\vect{y}(0)=(1,2,3)^\mathsf{T}$; a csúcsok helyét a
+megoldás lokális maximumai adják, ahol $y_1>10^4$.
+
+\Szamitas
+Az \texttt{ode23s} megoldásából ($t\in[0,1000]$) a csúcsok: $t=20{,}50$;
+$323{,}36$; $626{,}22$; $929{,}08$; a különbségek $302{,}86$.
+
+\Eredmeny
+Az első csúcs $t\approx20{,}5$-nél van, a periódusidő $T\approx302{,}9$ (dimenziótlan idő).
+
+\Ertelmezes
+Az első csúcs előtt $y_2$ (a bromidion) gátolja az autokatalitikus
+$y_1$-termelést; amíg $y_2$ le nem csökken, $y_1$ kicsi marad. Ezért az
+első „indulási” szakasz rövidebb a periódusnál (más kezdeti állapotból
+indul), utána viszont a rendszer egy határciklusra áll be, és az
+oszcilláció szabályos. A periódus a kezdeti feltételektől független, csak
+a paraméterektől függ.
+\end{megoldas}
+
+\begin{feladat}{Bemenet–kimenet modell Kalman-alakban}{sz-f5}
+Egy folyamat bemenet–kimenet modellje
+$\ddot{y} + 2\zeta\omega_0\dot{y} + \omega_0^2 y = K\omega_0^2 u$, ahol
+$\zeta=0{,}3$, $\omega_0=\SI{0.5}{rad/s}$, $K=2$. Írja fel Kalman-alakban,
+határozza meg a sajátértékeket, és számítsa ki egységugrás-bemenetre
+($u=1$, nyugalmi kezdőállapot) a túllendülést és a csúcsidőt!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:sz-f5}]
+\Modell
+Állapotváltozók $x_1=y$, $x_2=\dot{y}$, így
+\[
+  \ddt{}\begin{pmatrix}x_1\\x_2\end{pmatrix}
+  = \begin{pmatrix}0 & 1\\ -\omega_0^2 & -2\zeta\omega_0\end{pmatrix}
+    \begin{pmatrix}x_1\\x_2\end{pmatrix}
+  + \begin{pmatrix}0\\ K\omega_0^2\end{pmatrix}u,\qquad y = x_1 .
+\]
+
+\Szamitas
+A sajátértékek $\lambda_{1,2}=-\zeta\omega_0\pm i\,\omega_0\sqrt{1-\zeta^2}
+=-0{,}15\pm 0{,}477i$ [\si{s^{-1}}]. Alulcsillapított másodrendű tagra a
+túllendülés $\exp\bigl(-\pi\zeta/\sqrt{1-\zeta^2}\bigr)=e^{-0{,}988}=0{,}372$,
+a csúcsidő $t_\mathrm{p}=\pi/(\omega_0\sqrt{1-\zeta^2})=\SI{6.587}{s}$.
+A numerikus ellenőrzés (\texttt{ode45}) csúcsa $t=\SI{6.587}{s}$-nál
+$y=2{,}7447$, azaz $(2{,}7447-2)/2=\SI{37.2}{\percent}$.
+
+\Eredmeny
+A rendszer stabil (a sajátértékek valós része $-0{,}15$), a túllendülés
+\SI{37.2}{\percent}, a csúcsidő \SI{6.59}{s}, a végérték $y=K=2$.
+
+\Ertelmezes
+A komplex sajátértékek csillapított lengést jelentenek: a valós rész a
+lecsengés sebességét ($1/0{,}15\approx\SI{6.7}{s}$ időállandó), a képzetes
+rész a lengés frekvenciáját adja. A Kalman-alak előnye, hogy közvetlenül
+átadható a MATLAB megoldóinak, és több bemenetre, kimenetre is kiterjeszthető.
+\end{megoldas}
