@@ -672,15 +672,15 @@ periódus a $y_1>10^4$ csúcsok távolsága.
 \matlabkod{ch01/oregonator.m}
 \matlabresz{ch01/fejezet01_peldak.m}{pelda4}
 \begin{kimenet}[basicstyle=\ttfamily\scriptsize]
-[0, 25]:  ode45 62732 lépés (7.91 s),  ode15s 259 lépés (0.03 s)
-y(25): ode45 [1.0017 632.07 23167], ode15s [1.0016 635.41 23113]
-y1 csúcsai: t = [20.502 323.36 626.22 929.07]
+[0, 25]:  ode45 62748 lépés (0.10 s),  ode15s 217 lépés (0.06 s)
+y(25): ode45 [1.0019 632.02 23167], ode15s [1.0017 634.15 23130]
+y1 csúcsai: t = [20.502 323.36 626.22 929.08]
 periódus: [302.86 302.86 302.86],  max y1 = 1.178e+05
 \end{kimenet}
 
 \Eredmeny
-Az explicit megoldó a $[0,\,25]$ intervallumon kb.\ 240-szer annyi lépést
-tesz, mint a merev megoldó, közel azonos eredménnyel. Az oszcilláció
+Az explicit megoldó a $[0,\,25]$ intervallumon kb.\ 290-szer annyi lépést
+tesz, mint a merev megoldó (\num{62748}, ill.\ 217), közel azonos eredménnyel. Az oszcilláció
 periódusa $T\approx 302{,}9$ (dimenziótlan idő), $y_1$ csúcsértéke kb.\
 $\num{1.18e5}$, minimuma 1 körüli (\cref{fig:sz-orego}).
 
@@ -872,7 +872,7 @@ megoldás lokális maximumai adják, ahol $y_1>10^4$.
 
 \Szamitas
 Az \texttt{ode23s} megoldásából ($t\in[0,1000]$) a csúcsok: $t=20{,}50$;
-$323{,}36$; $626{,}22$; $929{,}07$; a különbségek $302{,}86$.
+$323{,}36$; $626{,}22$; $929{,}08$; a különbségek $302{,}86$.
 
 \Eredmeny
 Az első csúcs $t\approx20{,}5$-nél van, a periódusidő $T\approx302{,}9$ (dimenziótlan idő).
