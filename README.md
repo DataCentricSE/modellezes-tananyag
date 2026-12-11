@@ -10,7 +10,7 @@ elmélet, kidolgozott példák, megoldott feladatok. A könyvben a **MATLAB**-k�
 | Mappa | Tartalom |
 |---|---|
 | `main.tex` | a könyv fő fájlja (Overleafen is ez a fő dokumentum) |
-| `konyv/` | LaTeX forrás (`preambulum.tex`, `fejezetek/`, `abrak/` – az ábrákat a MATLAB-szkriptek készítik) |
+| `konyv/` | LaTeX forrás (`preambulum.tex`, `fejezetek/`, `abrak/` – az ábrákat a MATLAB-szkriptek készítik, MATLAB-ban futtatva; a CI Octave-val csak ellenőriz, az ábrákat nem írja felül) |
 | `python/` | fejezetenként `NN_nev.ipynb` (példák, ábrák) és `NN_nev_exercises.ipynb` (feladatok); a `.py` fájlok a notebookok jupytext-párjai |
 | `matlab/chNN/` | fejezetenként `fejezetNN_peldak.m`, `fejezetNN_feladatok.m` és a függvényfájlok |
 | `docs/` | tervezési dokumentumok (fejezetszerkezet, leltár) |
