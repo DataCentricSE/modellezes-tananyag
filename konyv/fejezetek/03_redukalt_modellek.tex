@@ -1,0 +1,1054 @@
+% =====================================================================
+%  3. fejezet – Részletes és redukált modellek
+%  Forrás: VEMKFOM458M_1.pdf (Modell redukció – I), VEMKFOM458M_2.pdf
+%  (Modell redukció – II), dr. Németh Sándor diasorai alapján.
+% =====================================================================
+\chapter{Részletes és redukált modellek}\label{ch:redukalt}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Megmutatjuk, hogyan lehet egy kémiai rendszer
+\emph{részletes} (minden elemi lépést tartalmazó) modelljéből a gyors és a
+lassú folyamatok időskálájának szétválasztásával egyszerűbb, \emph{redukált}
+modelleket levezetni; mikor és milyen hibával érvényesek ezek; és miért
+okoz a két időskála együttese numerikus nehézséget (merevség).
+A fejezet végére az olvasó képes lesz
+\begin{itemize}[nosep]
+  \item mérlegegyenletekkel felírni egy szakaszos, kevert reaktor részletes modelljét;
+  \item dimenziótlanítással megkeresni a modell kis paraméterét és a gyors, ill.\ lassú változókat;
+  \item levezetni a gyors (RM1) és a lassú (RM2) redukált modellt, és számszerűen összevetni a részletes modellel;
+  \item a Michaelis--Menten-kinetikát kvázistacionárius közelítésként értelmezni és érvényességét ellenőrizni.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Miért redukálunk modellt?}\label{sec:red-miert}
+% ---------------------------------------------------------------------
+
+A modellezés során mindig egy konkrét kérdésre keresünk választ: mekkora
+legyen a reaktor térfogata, mennyi idő alatt éri el a konverzió a kívánt
+értéket, hogyan reagál a rendszer egy zavarásra. A rendszer
+\emph{részletes modellje} – amely minden ismert elemi folyamatot
+(reakciólépést, anyagátadást, áramlást) külön tagként tartalmaz – elvben
+minden ilyen kérdésre választ ad, a gyakorlatban azonban gyakran
+\emph{túl sokat} tartalmaz. Sok paramétere van, amelyeket mérésekből kellene
+meghatározni; sok állapotváltozója van, amelyek közül nem mindegyik
+érdekes; és – ez a fejezet fő témája – a benne lezajló folyamatok
+nagyon különböző sebességűek lehetnek.
+
+Ha egy rendszerben gyors és lassú folyamatok együtt zajlanak, a
+modellezőnek döntenie kell: \emph{a gyors vagy a lassú folyamatok
+érdeklik-e?} Egy reakciókinetikai mérés első másodperceiben a gyors
+egyensúlyra jutás a lényeg; egy több órás szakaszos gyártás tervezésénél
+viszont a gyors lépések már régen egyensúlyban vannak, és csak a lassú
+átalakulás határozza meg a termelést. Mindkét esetben felírható egy
+egyszerűbb, kevesebb változót és paramétert tartalmazó \emph{redukált modell},
+amely a kérdéses időtartományban jó közelítést ad.
+
+A redukciónak három haszna van:
+\begin{enumerate}[nosep]
+  \item \textbf{Értelmezhetőség:} a redukált modell zárt alakban
+        gyakran megoldható, és a paraméterek összevont hatása
+        (pl.\ egy látszólagos sebességi állandó) közvetlenül látszik.
+  \item \textbf{Identifikálhatóság:} a lassú időskálán mért adatokból a gyors
+        lépések paraméterei külön-külön nem határozhatók meg, csak
+        bizonyos kombinációik – a redukált modell pontosan ezeket a kombinációkat tartalmazza.
+  \item \textbf{Numerika:} a gyors és lassú folyamatokat egyszerre
+        tartalmazó modell \emph{merev} (angolul \emph{stiff}), ami
+        egyszerű integrálási módszereknél nagyon kis lépésközt követel
+        (\cref{sec:red-numerika}).
+\end{enumerate}
+
+\Cref{fig:red-folyamat} a fejezetben követett gondolatmenetet foglalja össze.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  doboz/.style={draw,rounded corners,align=center,fill=pekek!6,minimum height=10mm,text width=33mm,font=\small},
+  dontes/.style={draw,diamond,aspect=2.4,align=center,fill=pebordo!6,font=\small,inner sep=1pt},
+  nyil/.style={-{Stealth[length=2.5mm]},thick}]
+  \node[doboz] (M) {Részletes modell (M)\\ mérlegegyenletek};
+  \node[doboz,right=8mm of M] (D) {Dimenziótlanítás,\\ kis paraméter $h$};
+  \node[dontes,right=8mm of D] (Q) {Mi érdekel?};
+  \node[doboz,above right=2mm and 8mm of Q] (R1) {RM1: gyors\\ (lassú változó befagyasztva)};
+  \node[doboz,below right=2mm and 8mm of Q] (R2) {RM2: lassú\\ (gyors változó kvázistacioner)};
+  \draw[nyil] (M) -- (D);
+  \draw[nyil] (D) -- (Q);
+  \draw[nyil] (Q.north) |- node[pos=0.75,above,font=\footnotesize]{gyors} (R1.west);
+  \draw[nyil] (Q.south) |- node[pos=0.75,below,font=\footnotesize]{lassú} (R2.west);
+\end{tikzpicture}
+\caption{A modellredukció lépései: a részletes modellből a dimenziótlanítás
+során megjelenő kis paraméter jelzi az időskálák szétválását, a modellezési
+cél pedig eldönti, melyik redukált modellt használjuk.}
+\label{fig:red-folyamat}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Mintarendszer: reverzibilis és párhuzamos reakció}\label{sec:red-minta}
+% ---------------------------------------------------------------------
+
+\subsection{A rendszer és a feltételezések}
+
+Vizsgáljuk a következő reakciórendszert:
+\begin{equation}\label{eq:red-reakciok}
+  \mathrm{B} \underset{k_2}{\overset{k_1}{\rightleftharpoons}} \mathrm{C},
+  \qquad
+  \mathrm{B} \xrightarrow{\;k_3\;} \mathrm{D}.
+\end{equation}
+A B komponens tehát reverzibilisen átalakul C-vé, és ezzel párhuzamosan
+irreverzibilisen D-vé is. A reakciók egy szakaszos, kevert tartályban
+játszódnak le (\cref{fig:red-reaktor}). A modell felírásához a
+következőket tételezzük fel:
+\begin{itemize}[nosep]
+  \item \textbf{izoterm} körülmények – a sebességi állandók nem függenek az időtől;
+  \item \textbf{híg oldat} – a térfogat a reakció során állandó, a sebességek elsőrendűek;
+  \item egyetlen \textbf{folyadékfázis} – nincs fázisok közötti anyagátadás;
+  \item \textbf{nincs betáplálás és elvétel} – szakaszos üzem;
+  \item \textbf{tökéletes keveredés} (TKE) – a koncentrációk nem függenek a helytől.
+\end{itemize}
+Az utolsó feltételezés az áramlási modell megválasztása: a tartályt
+egyetlen tökéletesen kevert egységnek (TKE) tekintjük, így a
+modell \emph{koncentrált paraméterű}, és közönséges differenciálegyenletekre vezet.
+(Az áramlási modellekkel egy későbbi fejezet foglalkozik részletesen.)
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  % tartály
+  \draw[thick] (0,0) -- (0,2.6) (2.4,0) -- (2.4,2.6);
+  \draw[thick] (0,0) arc[start angle=180,end angle=360,x radius=1.2,y radius=0.35];
+  \fill[pekek!12] (0.02,0) -- (0.02,2.0) -- (2.38,2.0) -- (2.38,0)
+       arc[start angle=360,end angle=180,x radius=1.18,y radius=0.33];
+  \draw[pekek!60] (0.02,2.0) -- (2.38,2.0);
+  % keverő
+  \draw[thick] (1.2,3.0) -- (1.2,0.6);
+  \draw[thick,fill=black!30] (0.75,0.55) rectangle (1.65,0.7);
+  \draw[thick,fill=white] (1.2,3.15) circle (0.15) node[right=3pt]{M};
+  \node at (1.2,1.4) {$\cB,\ \cC,\ \cD$};
+  \node[align=left,anchor=west] at (3.0,1.6)
+    {$\mathrm{B}\rightleftharpoons\mathrm{C}$ \quad ($k_1$, $k_2$)\\[2pt]
+     $\mathrm{B}\to\mathrm{D}$ \quad ($k_3$)\\[4pt]
+     $V=\text{állandó},\ T=\text{állandó}$\\
+     $t=0:\ \cB=c_\mathrm{B}^0,\ \cC=\cD=0$};
+\end{tikzpicture}
+\caption{Szakaszos, tökéletesen kevert reaktor a \eqref{eq:red-reakciok} reakciókkal.}
+\label{fig:red-reaktor}
+\end{figure}
+
+\subsection{Reakciósebességek és komponensforrások}
+
+Az elsőrendű reakciók sebességei (\si{mol/(l.s)}):
+\begin{equation}\label{eq:red-sebessegek}
+  r_1 = k_1\,\cB, \qquad r_2 = k_2\,\cC, \qquad r_3 = k_3\,\cB .
+\end{equation}
+Egy komponens \emph{forrása} ($R_i$) a komponenst képző és fogyasztó
+reakciók sebességének előjeles összege, azaz a sztöchiometriai együtthatókkal súlyozott összeg:
+\begin{equation}\label{eq:red-forrasok}
+\begin{aligned}
+  R_\mathrm{B} &= -r_1 + r_2 - r_3 = -k_1\cB + k_2\cC - k_3\cB,\\
+  R_\mathrm{C} &= \phantom{-}r_1 - r_2 = \phantom{-}k_1\cB - k_2\cC,\\
+  R_\mathrm{D} &= \phantom{-}r_3 = \phantom{-}k_3\cB .
+\end{aligned}
+\end{equation}
+A források összege nulla, $R_\mathrm{B}+R_\mathrm{C}+R_\mathrm{D}=0$: a
+reakciók csak átrendezik az anyagot, a teljes (móltömegre vetített) anyagmennyiség megmarad.
+
+\subsection{A részletes modell (M)}
+
+A tökéletesen kevert, szakaszos reaktorban egy komponens mérlege
+\[
+  \underbrace{\frac{\dd (V c_i)}{\dd t}}_{\text{felhalmozódás}}
+  = \underbrace{0}_{\text{be}} - \underbrace{0}_{\text{ki}} + \underbrace{V R_i}_{\text{forrás}} ,
+\]
+amiből állandó térfogatnál $\dd c_i/\dd t = R_i$. A rendszer részletes modellje így
+\begin{equation}\label{eq:red-M}
+\boxed{\;
+\begin{aligned}
+  \ddt{\cB} &= -k_1\cB + k_2\cC - k_3\cB, \\
+  \ddt{\cC} &= \phantom{-}k_1\cB - k_2\cC, \\
+  \ddt{\cD} &= \phantom{-}k_3\cB,
+\end{aligned}
+\qquad
+t=0:\ \cB=c_\mathrm{B}^0,\ \cC=\cD=0 .\;}
+\end{equation}
+A három egyenletet összeadva $\dd(\cB+\cC+\cD)/\dd t=0$, tehát
+\begin{equation}\label{eq:red-megmaradas}
+  \cB(t)+\cC(t)+\cD(t) = c_\mathrm{B}^0 \qquad \text{minden } t\text{-re}.
+\end{equation}
+Ez a \emph{megmaradási összefüggés} két dologra is jó: a harmadik
+differenciálegyenlet helyettesíthető vele ($\cD = c_\mathrm{B}^0-\cB-\cC$), és a
+numerikus megoldás pontosságának ellenőrzésére is használható.
+
+\subsection{Zárt alakú megoldás}
+
+A \eqref{eq:red-M} modell lineáris, ezért mátrixos alakban
+$\dd\vect{c}/\dd t = \mat{A}\vect{c}$ írható, ahol $\vect{c}=(\cB,\cC,\cD)^\mathsf{T}$ és
+\begin{equation}\label{eq:red-A}
+  \mat{A} = \begin{pmatrix}
+    -(k_1+k_3) & k_2 & 0\\
+     k_1 & -k_2 & 0\\
+     k_3 & 0 & 0
+  \end{pmatrix}.
+\end{equation}
+Mivel $\cD$ nem hat vissza a többi változóra, a dinamikát a bal felső
+$2\times2$-es blokk sajátértékei határozzák meg:
+\begin{equation}\label{eq:red-sajatertek}
+  \lambda_{1,2} = \frac{-(k_1+k_2+k_3) \pm \sqrt{(k_1+k_2+k_3)^2 - 4k_2k_3}}{2}.
+\end{equation}
+Mindkét sajátérték valós és negatív, ezért a megoldás exponenciális
+függvények összege, oszcilláció nélkül:
+\begin{equation}\label{eq:red-zartalak}
+\begin{aligned}
+  \cB(t) &= \frac{c_\mathrm{B}^0}{\lambda_1-\lambda_2}
+            \Bigl[(\lambda_1+k_2)\,e^{\lambda_1 t} - (\lambda_2+k_2)\,e^{\lambda_2 t}\Bigr],\\
+  \cC(t) &= \frac{k_1 c_\mathrm{B}^0}{\lambda_1-\lambda_2}
+            \Bigl[e^{\lambda_1 t} - e^{\lambda_2 t}\Bigr], \qquad
+  \cD(t) = c_\mathrm{B}^0 - \cB(t) - \cC(t).
+\end{aligned}
+\end{equation}
+(A kezdeti feltételek behelyettesítésével ellenőrizhető, hogy
+$\cB(0)=c_\mathrm{B}^0$, $\cC(0)=0$ és $\dd\cC/\dd t\,(0)=k_1c_\mathrm{B}^0$.)
+Számítógéppel kényelmesebb a mátrixexponenciális:
+$\vect{c}(t)=e^{\mat{A}t}\vect{c}_0$ (\texttt{expm} MATLAB-ban és a \texttt{scipy.linalg} csomagban).
+
+A két sajátérték abszolút értékének reciproka a rendszer két
+\emph{időállandója}. Ha ezek nagyságrendekkel eltérnek, a rendszerben
+gyors és lassú folyamat zajlik – a modellredukció kiindulópontja éppen ez lesz.
+
+\begin{pelda}{A részletes modell megoldása}{red-alap}
+Legyen $k_1=k_2=\SI{0.01}{s^{-1}}$, $k_3=\SI{0.02}{s^{-1}}$ (a diasor
+alapesete) és $c_\mathrm{B}^0=\SI{1}{mol/l}$; oldjuk meg a modellt a $[0,\,500]$\,s intervallumon.
+
+\Modell
+A \eqref{eq:red-M} egyenletrendszer a megadott paraméterekkel; állapotváltozók
+$\cB,\cC,\cD$ (\si{mol/l}), független változó $t$ (\si{s}).
+
+\Szamitas
+A \eqref{eq:red-sajatertek} képlettel: $k_1+k_2+k_3=\num{0.04}$,
+$4k_2k_3=\num{0.0008}$, a gyök $\sqrt{\num{0.0016}-\num{0.0008}}=\num{0.02828}$, így
+$\lambda_1=\SI{-0.00586}{s^{-1}}$ és $\lambda_2=\SI{-0.03414}{s^{-1}}$.
+A modell jobb oldalát egy MATLAB-függvény számolja; a megoldó
+szkript ezt adja át az \texttt{ode45} integrátornak, majd a zárt alakú
+megoldást a mátrixexponenciálissal (\texttt{expm}) is kiértékeli.
+A fejezet szkriptjének elején a közös beállítások:
+\matlabresz{ch03/fejezet03_peldak.m}{beallitas}
+A részletes modell függvénye (\texttt{merleg\_reszletes.m}):
+\matlabkod{ch03/merleg_reszletes.m}
+A rendszermátrixot a \texttt{rendszermatrix.m} függvény állítja elő
+\eqref{eq:red-A} szerint. A példa megoldása:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda1}
+A program kimenete:
+\begin{kimenet}
+sajátértékek [1/s]: [-0.03414 -0.005858]
+t =   50 s   c = [0.2641 0.1997 0.5363]
+t =  100 s   c = [0.1096 0.1852 0.7052]
+t =  200 s   c = [0.0463 0.1092 0.8445]
+t =  500 s   c = [0.007828 0.0189 0.9733]
+\end{kimenet}
+Az \texttt{ode45} megoldása és a mátrixexponenciális \SI{100}{s}-nál
+\num{e-11}\,\si{mol/l}-nél kevesebbel tér el egymástól.
+
+\Eredmeny
+A koncentrációk néhány időpontban (\si{mol/l}):
+\begin{center}
+\begin{tabular}{rccc}
+\toprule
+$t$ [\si{s}] & $\cB$ & $\cC$ & $\cD$\\
+\midrule
+50  & \num{0.2641} & \num{0.1997} & \num{0.5363}\\
+100 & \num{0.1096} & \num{0.1852} & \num{0.7052}\\
+200 & \num{0.0463} & \num{0.1092} & \num{0.8445}\\
+500 & \num{0.0078} & \num{0.0189} & \num{0.9733}\\
+\bottomrule
+\end{tabular}
+\end{center}
+A teljes időbeli lefutást, a reakciósebességeket és a komponensforrásokat
+\cref{fig:red-alapeset} mutatja.
+
+\Ertelmezes
+A két időállandó ($1/|\lambda_1|\approx\SI{171}{s}$, $1/|\lambda_2|\approx\SI{29}{s}$)
+csak hatszoros arányban tér el, a rendszer tehát \emph{nem} bontható
+gyors és lassú részre. A C koncentrációja maximumon megy át: kezdetben
+a $\mathrm{B}\to\mathrm{C}$ reakció dominál, később – ahogy B elfogy – a
+visszaalakulás ($\mathrm{C}\to\mathrm{B}\to\mathrm{D}$) miatt C is fogy.
+Végül minden anyag D-vé alakul ($R_\mathrm{D}\to 0$, de $\cD\to c_\mathrm{B}^0$).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{ch03_alapeset.pdf}
+\caption{A részletes modell megoldása az alapesetben ($k_1=k_2=\SI{0.01}{s^{-1}}$,
+$k_3=\SI{0.02}{s^{-1}}$): koncentrációk, reakciósebességek és komponensforrások.}
+\label{fig:red-alapeset}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Numerikus megoldás és merevség}\label{sec:red-numerika}
+% ---------------------------------------------------------------------
+
+\subsection{Az explicit Euler-módszer}
+
+Bonyolultabb (nemlineáris) modelleknek nincs zárt alakú megoldása, ezért
+numerikusan integráljuk őket. A legegyszerűbb eljárás az explicit
+Euler-módszer: a deriváltat véges differenciával közelítjük,
+\[
+  \ddt{\cB} = \lim_{\Delta t\to 0}\frac{c_{\mathrm{B},i+1}-c_{\mathrm{B},i}}{\Delta t}
+  \approx \frac{c_{\mathrm{B},i+1}-c_{\mathrm{B},i}}{\Delta t},
+\]
+és a jobb oldalt az ismert $i$-edik időpontban értékeljük ki. Az így kapott
+\emph{megoldó képletek} lépésről lépésre számolhatók:
+\begin{equation}\label{eq:red-euler}
+\begin{aligned}
+  c_{\mathrm{B},i+1} &= c_{\mathrm{B},i} + \Delta t\,\bigl(-k_1c_{\mathrm{B},i} + k_2c_{\mathrm{C},i} - k_3c_{\mathrm{B},i}\bigr),\\
+  c_{\mathrm{C},i+1} &= c_{\mathrm{C},i} + \Delta t\,\bigl(\phantom{-}k_1c_{\mathrm{B},i} - k_2c_{\mathrm{C},i}\bigr),\\
+  c_{\mathrm{D},i+1} &= c_{\mathrm{D},i} + \Delta t\,k_3c_{\mathrm{B},i}.
+\end{aligned}
+\end{equation}
+
+\subsection{Stabilitás}
+
+Lineáris rendszeren az Euler-lépés $\vect{c}_{i+1}=(\mat{I}+\Delta t\,\mat{A})\vect{c}_i$
+alakú. A $\lambda$ sajátértékhez tartozó komponens minden lépésben
+$(1+\Delta t\,\lambda)$-szorosára változik, ezért a módszer csak akkor
+stabil, ha minden sajátértékre $|1+\Delta t\,\lambda|<1$. Valós, negatív
+sajátértékekre ez a
+\begin{equation}\label{eq:red-dtmax}
+  \Delta t < \Delta t_{\max} = \frac{2}{\max_j |\lambda_j|}
+\end{equation}
+feltételt jelenti. A lépésközt tehát a \emph{leggyorsabb} folyamat
+korlátozza – akkor is, ha az a folyamat már rég lecsengett, és minket
+csak a lassú változás érdekel.
+
+\begin{definicio}{Merev rendszer}{red-merev}
+Egy stabil, lineáris (vagy linearizált) differenciálegyenlet-rendszert
+\emph{merevnek} nevezünk, ha sajátértékeinek abszolút értékei
+nagyságrendekkel eltérnek egymástól. A \emph{merevségi arány}
+$S=\max_j|\lambda_j|\,/\,\min_j|\lambda_j|$; $S\gtrsim 100$ esetén
+az explicit módszerek lépésközét a stabilitás, nem a pontosság szabja meg.
+\end{definicio}
+
+Merev rendszerekre implicit (pl.\ implicit Euler, BDF, Radau) vagy
+Rosenbrock-típusú módszereket érdemes használni, amelyek tetszőleges
+lépésköz mellett stabilak. MATLAB-ban ilyen az \texttt{ode15s} és az
+\texttt{ode23s} (a diasor példája is ez utóbbit használja); a nem merev
+feladatok általános megoldója az \texttt{ode45}.
+
+\begin{pelda}{Explicit Euler merev rendszeren}{red-euler}
+Legyen $k_1=k_2=\SI{1}{s^{-1}}$, $k_3=\SI{0.01}{s^{-1}}$, $c_\mathrm{B}^0=\SI{1}{mol/l}$.
+Integráljuk a modellt explicit Euler-módszerrel \SI{20}{s}-ig különböző lépésközökkel!
+
+\Modell
+A \eqref{eq:red-euler} megoldó képletek, a \eqref{eq:red-dtmax} stabilitási feltétellel.
+
+\Szamitas
+A sajátértékek \eqref{eq:red-sajatertek} alapján
+$\lambda_1=\SI{-0.00499}{s^{-1}}$, $\lambda_2=\SI{-2.0050}{s^{-1}}$; a merevségi arány
+$S\approx 402$, a stabilitási határ $\Delta t_{\max}=2/\num{2.0050}=\SI{0.9975}{s}$.
+
+Az explicit Euler-módszer általános (tetszőleges jobb oldalú) megvalósítása:
+\matlabkod{ch03/explicit_euler.m}
+A példa megoldása és a program kimenete:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda2}
+\begin{kimenet}
+merevségi arány: 402.0   dt_max = 0.9975 s
+dt = 0.5 s   c(20 s) = [0.4502 0.4525 0.09732]
+dt = 0.9 s   c(20 s) = [0.4548 0.4487 0.09648]
+dt = 1.0 s   c(20 s) = [1.006 -0.1002 0.09466]
+dt = 1.1 s   c(20 s) = [14.98 -14 0.02409]
+pontos:         c(20 s) = [0.4503 0.4525 0.0972]
+\end{kimenet}
+
+\Eredmeny
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+$\Delta t$ [\si{s}] & $\cB(\SI{20}{s})$ & $\cC(\SI{20}{s})$ & $\cD(\SI{20}{s})$\\
+\midrule
+0,5 & \num{0.4502} & \num{0.4525} & \num{0.0973}\\
+0,9 & \num{0.4548} & \num{0.4487} & \num{0.0965}\\
+1,0 & \num{1.0055} & \num{-0.1002} & \num{0.0947}\\
+1,1 & \num{14.98}  & \num{-14.00}  & \num{0.0241}\\
+\midrule
+pontos & \num{0.4503} & \num{0.4525} & \num{0.0972}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Ertelmezes
+A gyors folyamat ($\mathrm{B}\rightleftharpoons\mathrm{C}$ egyensúlyra jutása,
+időállandó $\approx\SI{0.5}{s}$) néhány másodperc alatt lezajlik, a 20.\ másodpercben
+már csak a lassú $\mathrm{B}\to\mathrm{D}$ átalakulás folyik. Ennek ellenére
+$\Delta t=\SI{1}{s}$-nál a megoldás nem csillapodik (negatív koncentráció!),
+$\Delta t=\SI{1.1}{s}$-nál pedig felrobban (\cref{fig:red-euler}). A
+$\Delta t=\SI{0.9}{s}$ stabil, de a gyors komponens minden lépésben előjelet
+vált ($1+\Delta t\lambda_2=\num{-0.80}$), ezért a görbe eleje oszcillál.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{ch03_euler.pdf}
+\caption{Az explicit Euler-módszer viselkedése merev rendszeren
+($k_1=k_2=\SI{1}{s^{-1}}$, $k_3=\SI{0.01}{s^{-1}}$). A stabilitási határ
+$\Delta t_{\max}\approx\SI{1}{s}$.}
+\label{fig:red-euler}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Az időskálák szétválasztása}\label{sec:red-idoskala}
+% ---------------------------------------------------------------------
+
+\subsection{Gyors és lassú reakciók}
+
+Tegyük fel, hogy a reverzibilis lépés sokkal gyorsabb a párhuzamos
+reakciónál:
+\begin{equation}\label{eq:red-feltetel}
+  k_1 \approx k_2 \gg k_3 .
+\end{equation}
+Ekkor a modell két jól elkülönülő időskálán változik: a B és C között
+gyorsan beáll egy (kvázi)egyensúly, amely aztán lassan, a D képződésével
+„ürül ki”. A szétválasztást úgy tehetjük pontossá, hogy a modellt
+dimenziótlan alakra hozzuk, és megkeressük benne a kis paramétert.
+
+\subsection{Dimenziótlanítás}
+
+Vezessünk be a lassú folyamathoz illeszkedő dimenziótlan időt:
+\begin{equation}\label{eq:red-tau}
+  \tau = k_3\,t, \qquad \dd\tau = k_3\,\dd t .
+\end{equation}
+A \eqref{eq:red-M} egyenleteket $k_3$-mal osztva:
+\begin{equation}\label{eq:red-M-tau}
+\begin{aligned}
+  \frac{\dd\cB}{\dd\tau} &= -\frac{k_1}{k_3}\cB + \frac{k_2}{k_3}\cC - \cB, \\
+  \frac{\dd\cC}{\dd\tau} &= \phantom{-}\frac{k_1}{k_3}\cB - \frac{k_2}{k_3}\cC, \\
+  \frac{\dd\cD}{\dd\tau} &= \phantom{-}\cB \qquad\text{vagy}\qquad \cD = c_\mathrm{B}^0-\cB-\cC .
+\end{aligned}
+\end{equation}
+A jobb oldalakon $k_1/k_3$ és $k_2/k_3$ nagy számok – ezek mutatják,
+hogy egyes tagok sokkal gyorsabban változnak, mint a lassú időskála.
+Két átalakítás teszi láthatóvá a szerkezetet:
+
+\begin{enumerate}
+\item Az első két egyenletet \emph{összeadva} a nagy tagok kiesnek:
+\begin{equation}\label{eq:red-s}
+  \frac{\dd(\cB+\cC)}{\dd\tau} = -\cB .
+\end{equation}
+Az $s=\cB+\cC$ összeg tehát a lassú időskálán, $\mathcal{O}(1)$ sebességgel változik:
+ez a \emph{lassú változó}.
+\item A második egyenletet $k_3/k_1$-gyel szorozva:
+\begin{equation}\label{eq:red-eps}
+  \varepsilon\,\frac{\dd\cC}{\dd\tau} = \cB - \frac{k_2}{k_1}\cC,
+  \qquad \varepsilon = \frac{k_3}{k_1} \ll 1 .
+\end{equation}
+A jobb oldal két tagja azonos nagyságrendű (mert $k_1\approx k_2$), a bal
+oldalon viszont kicsi az együttható: $\cC$ \emph{gyorsan változik},
+$\varepsilon$ a modell kis paramétere.
+\end{enumerate}
+
+\subsection{Redukált modell gyors változásra (RM1)}
+
+Ha a folyamat elejére vagyunk kíváncsiak – az első néhány $1/k_1$
+nagyságrendű időtartamra –, a lassú változó még nem tudott
+megváltozni. Az $s$-t „befagyasztjuk” a kezdeti értékén:
+\[
+  \frac{\dd(\cB+\cC)}{\dd\tau}\approx 0 \;\Rightarrow\; \cB+\cC = c_\mathrm{B}^0,
+  \qquad \cD \approx 0 ,
+\]
+és a gyors egyenletet ezzel a megkötéssel oldjuk meg. Visszatérve a valódi időre:
+\begin{equation}\label{eq:red-RM1}
+\boxed{\;
+\text{RM1:}\quad
+\ddt{\cC} = k_1\bigl(c_\mathrm{B}^0-\cC\bigr) - k_2\cC, \qquad
+\cB = c_\mathrm{B}^0 - \cC, \qquad \cD = 0 .\;}
+\end{equation}
+Ez egyetlen lineáris egyenlet, megoldása
+\begin{equation}\label{eq:red-RM1-megoldas}
+  \cC(t) = c_\mathrm{B}^0\,\frac{k_1}{k_1+k_2}\Bigl(1-e^{-(k_1+k_2)t}\Bigr),
+\end{equation}
+vagyis C koncentrációja $1/(k_1+k_2)$ időállandóval a $\mathrm{B}\rightleftharpoons\mathrm{C}$
+egyensúlynak megfelelő értékre áll be. Az RM1 a D képződését elhanyagolja,
+ezért hosszú időre hamis (a koncentrációk nem csökkennek tovább).
+
+\subsection{Redukált modell lassú változásra (RM2)}
+
+Ha a lassú átalakulás érdekel, a gyors egyenletben $\varepsilon\to 0$
+határátmenetet veszünk: \eqref{eq:red-eps} bal oldala eltűnik, a
+differenciálegyenletből algebrai egyenlet lesz:
+\begin{equation}\label{eq:red-kvaziegyensuly}
+  0 = k_1\cB - k_2\cC
+  \quad\Rightarrow\quad
+  \frac{\cC}{\cB} = \frac{k_1}{k_2} = K .
+\end{equation}
+Ez a \emph{kvázi-egyensúlyi} feltétel: a gyors reakció minden pillanatban
+egyensúlyban van, $K$ az egyensúlyi állandó. Helyettesítsük be $\cC=K\cB$-t
+\eqref{eq:red-s}-be (valódi időben):
+\[
+  \ddt{}\bigl[(1+K)\cB\bigr] = -k_3\cB
+  \quad\Rightarrow\quad
+  \ddt{\cB} = -\frac{k_3}{1+K}\,\cB = -\frac{k_2k_3}{k_1+k_2}\,\cB .
+\]
+A lassú redukált modell tehát
+\begin{equation}\label{eq:red-RM2}
+\boxed{\;
+\text{RM2:}\quad
+\ddt{\cB} = -\keff\,\cB, \quad \keff=\frac{k_2k_3}{k_1+k_2}, \qquad
+\cC = K\cB, \qquad \cD = c_\mathrm{B}^0-\cB-\cC .\;}
+\end{equation}
+A kezdeti feltételt is át kell gondolni. A gyors szakasz végén – a lassú
+időskálán nézve „azonnal” – $\cB+\cC=c_\mathrm{B}^0$ és $\cC=K\cB$, ezért az
+RM2 kezdeti értéke $\cB(0^+)=c_\mathrm{B}^0/(1+K)=c_\mathrm{B}^0k_2/(k_1+k_2)$, nem $c_\mathrm{B}^0$.
+Megoldása
+\begin{equation}\label{eq:red-RM2-megoldas}
+  \cB(t)+\cC(t) = c_\mathrm{B}^0\,e^{-\keff t},\qquad
+  \cB = \frac{k_2}{k_1+k_2}\,c_\mathrm{B}^0\,e^{-\keff t},\qquad
+  \cD(t) = c_\mathrm{B}^0\bigl(1-e^{-\keff t}\bigr).
+\end{equation}
+
+\begin{megjegyzes}
+\textbf{Mit nyertünk?} A lassú időskálán mért $\cD(t)$ görbéből csak $\keff$
+határozható meg – a három sebességi állandó külön-külön nem. A
+redukált modell egyetlen paramétere pontosan az a kombináció, amely
+a mérésből kiolvasható. Ez a gyakorlatban gyakran a „látszólagos”
+reakciórend és sebességi állandó eredete. Vegyük észre azt is, hogy
+$\keff$ a részletes modell \emph{lassú sajátértékének} közelítése:
+$\lambda_1\approx -k_2k_3/(k_1+k_2)$, ha $k_3\ll k_1,k_2$.
+\end{megjegyzes}
+
+\begin{pelda}{Gyors és lassú redukált modell}{red-redukalt}
+Legyen $k_1=\SI{0.04}{s^{-1}}$, $k_2=\SI{0.05}{s^{-1}}$, $k_3=\SI{0.0005}{s^{-1}}$
+(saját választás, amely teljesíti a \eqref{eq:red-feltetel} feltételt),
+$c_\mathrm{B}^0=\SI{1}{mol/l}$. Hasonlítsuk össze a részletes modellt a két redukált modellel!
+
+\Modell
+Részletes modell: \eqref{eq:red-M}; gyors redukált modell: \eqref{eq:red-RM1}; lassú redukált modell: \eqref{eq:red-RM2}.
+
+\Szamitas
+A kis paraméter $\varepsilon=k_3/k_1=\num{0.0125}$, az egyensúlyi állandó $K=k_1/k_2=\num{0.8}$.
+A látszólagos sebességi állandó
+$\keff = \num{0.05}\cdot\num{0.0005}/\num{0.09} = \SI{2.778e-4}{s^{-1}}$,
+a felezési idő $t_{1/2}=\ln 2/\keff=\SI{2495}{s}$. A részletes modell
+sajátértékei $\lambda_1=\SI{-2.771e-4}{s^{-1}}$ és $\lambda_2=\SI{-0.0902}{s^{-1}}$:
+a lassú sajátérték \SI{0.25}{\percent}-kal tér el $-\keff$-től, a gyors pedig
+közel van az RM1 $-(k_1+k_2)=\SI{-0.09}{s^{-1}}$ értékéhez.
+
+A két redukált modell zárt alakú megoldása \eqref{eq:red-RM1-megoldas}
+és \eqref{eq:red-RM2-megoldas} alapján:
+\matlabkod{ch03/rm1_gyors.m}
+\matlabkod{ch03/rm2_lassu.m}
+Az összehasonlítás és a program kimenete:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda3}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+eps = 0.0125   K = 0.80   keff = 2.7778e-04 1/s   t_1/2 = 2495 s
+sajátértékek [1/s]: [-0.09022 -0.0002771]
+t =   10 s  M: [0.7327 0.2631 0.004233]  RM1: [0.7363 0.2637 0]  RM2: [0.554 0.4432 0.002774]
+t =   50 s  M: [0.5501 0.4337 0.01618]  RM1: [0.5605 0.4395 0]  RM2: [0.5479 0.4383 0.01379]
+t = 1000 s  M: [0.419 0.3371 0.2439]  RM1: [0.5556 0.4444 0]  RM2: [0.4208 0.3367 0.2425]
+t = 2000 s  M: [0.3176 0.2555 0.4269]  RM1: [0.5556 0.4444 0]  RM2: [0.3188 0.255 0.4262]
+\end{kimenet}
+
+\Eredmeny
+\begin{center}
+\begin{tabular}{r ccc ccc}
+\toprule
+& \multicolumn{3}{c}{$\cB$ [\si{mol/l}]} & \multicolumn{3}{c}{$\cD$ [\si{mol/l}]}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$t$ [\si{s}] & M & RM1 & RM2 & M & RM1 & RM2\\
+\midrule
+10   & \num{0.7327} & \num{0.7363} & \num{0.5540} & \num{0.0042} & 0 & \num{0.0028}\\
+50   & \num{0.5501} & \num{0.5605} & \num{0.5479} & \num{0.0162} & 0 & \num{0.0138}\\
+1000 & \num{0.4190} & \num{0.5556} & \num{0.4208} & \num{0.2439} & 0 & \num{0.2425}\\
+2000 & \num{0.3176} & \num{0.5556} & \num{0.3188} & \num{0.4269} & 0 & \num{0.4262}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Ertelmezes
+\Cref{fig:red-redukalt} logaritmikus időtengelyen mutatja a három modellt.
+Az első néhány tíz másodpercben az RM1 követi jól a részletes modellt,
+az RM2 itt használhatatlan (rögtön az egyensúlyi $\cB=\num{0.556}$ értékről indul).
+Kb.\ \SI{50}{s} után – azaz néhány gyors időállandó ($1/(k_1+k_2)\approx\SI{11}{s}$)
+elteltével – a helyzet megfordul: az RM2 hibája $\cB$-ben \SI{1000}{s}-nál
+\SI{0.4}{\percent}, az RM1 pedig nem írja le a D képződését. A két
+redukált modell együtt („belső” és „külső” megoldás) a teljes időtartományt lefedi.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{ch03_redukalt.pdf}
+\caption{A részletes modell (M), a gyors (RM1) és a lassú (RM2) redukált
+modell $k_1=\SI{0.04}{s^{-1}}$, $k_2=\SI{0.05}{s^{-1}}$, $k_3=\SI{0.0005}{s^{-1}}$
+esetén. Logaritmikus időtengely: balra a gyors, jobbra a lassú szakasz.}
+\label{fig:red-redukalt}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Az általános eljárás}\label{sec:red-altalanos}
+% ---------------------------------------------------------------------
+
+Az előző gondolatmenet tetszőleges modellre általánosítható. Legyen a
+rendszer állapotvektora $\vect{S}$, a részletes modell
+$\dd\vect{S}/\dd t=\vect{f}(\vect{S},\vect{p})$, ahol $\vect{p}$ a paraméterek vektora.
+Bontsuk az állapotvektort lassan ($\vect{x}$) és gyorsan ($\vect{y}$) változó részre,
+$\vect{S}=(\vect{x},\vect{y})$. Megfelelő skálázás után a modell
+\begin{equation}\label{eq:red-szingularis}
+  \frac{\dd\vect{x}}{\dd t} = \vect{g}(\vect{x},\vect{y},\vect{p}), \qquad
+  h\,\frac{\dd\vect{y}}{\dd t} = \vect{G}(\vect{x},\vect{y},\vect{p}),
+  \qquad 0<h\ll 1
+\end{equation}
+alakú, ahol $\vect{g}$ és $\vect{G}$ azonos nagyságrendű. Az ilyen modellt a
+matematikában \emph{szingulárisan perturbált} rendszernek nevezik.
+
+\paragraph{A kis paraméter meghatározása.} A $h$ megtalálásához két lépés kell:
+\begin{enumerate}[nosep]
+  \item \textbf{Koncentrációk normálása:} minden függő változót a saját
+        jellemző értékével osztunk, hogy azonos (egységnyi) nagyságrendűek legyenek;
+  \item \textbf{Időskála normálása:} a független változót a vizsgálni kívánt
+        folyamat jellemző idejével tesszük dimenziótlanná.
+\end{enumerate}
+Ezután a jobb oldalak együtthatóinak arányából leolvasható, melyik
+változó gyors és mekkora a kis paraméter.
+
+\paragraph{A két redukált modell.} A modellezési céltól függően:
+\begin{equation}\label{eq:red-RM-altalanos}
+\begin{aligned}
+  \text{RM1 (gyors):}\quad & \frac{\dd\vect{x}}{\dd t}\approx 0\ \ (\vect{x}=\vect{x}_0),
+     & h\,\frac{\dd\vect{y}}{\dd t} &= \vect{G}(\vect{x}_0,\vect{y},\vect{p});\\
+  \text{RM2 (lassú):}\quad & \frac{\dd\vect{x}}{\dd t} = \vect{g}(\vect{x},\vect{y},\vect{p}),
+     & 0 &= \vect{G}(\vect{x},\vect{y},\vect{p}).
+\end{aligned}
+\end{equation}
+Az RM2 differenciál-algebrai egyenletrendszer: az algebrai rész a
+\emph{lassú sokaságot} (angolul \emph{slow manifold}) írja le, amelyre a
+gyors dinamika a rendszert „ráhúzza” (\cref{fig:red-sokasag}). Tyihonov
+tétele szerint az RM2 akkor jó közelítés, ha a gyors alrendszer a
+lassú sokaság környezetében stabil, azaz $\partial\vect{G}/\partial\vect{y}$
+minden sajátértékének valós része negatív. A mintapéldában
+$\partial G/\partial\cC = -(1+1/K)<0$, a feltétel teljesül.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0,font=\small]
+  \draw[-{Stealth}] (0,0) -- (6.2,0) node[below]{lassú változó $x$};
+  \draw[-{Stealth}] (0,0) -- (0,4.2) node[left]{gyors változó $y$};
+  % lassú sokaság
+  \draw[very thick,pebordo] plot[domain=0.3:5.8,smooth] (\x,{0.45*\x+0.4})
+     node[right,align=left]{$G(x,y)=0$\\(lassú sokaság)};
+  % gyors trajektóriák
+  \foreach \xx/\yy in {1/3.8,2.2/0.1,3.4/3.9,4.6/0.3}{
+    \pgfmathsetmacro{\ye}{0.45*\xx+0.4+(\yy-0.45*\xx-0.4)*0.08}
+    \pgfmathsetmacro{\xe}{\xx+0.12}
+    \draw[pekek,thick,-{Stealth[length=2mm]}] (\xx,\yy) -- (\xe,\ye);
+    \fill[pekek] (\xx,\yy) circle (1.5pt);
+  }
+  % lassú mozgás a sokaságon
+  \draw[pekek,thick,dashed,-{Stealth[length=2mm]}] (4.75,2.55) -- (1.2,0.94);
+  \node[pekek,align=center] at (2.2,3.0) {gyors szakasz\\(RM1)};
+  \node[pekek,align=center] at (4.0,1.0) {lassú szakasz\\(RM2)};
+\end{tikzpicture}
+\caption{A szingulárisan perturbált rendszer geometriája. A gyors dinamika
+(függőleges nyilak) a lassú sokaságra viszi az állapotot; ezután a rendszer
+a sokaság mentén, a lassú időskálán mozog.}
+\label{fig:red-sokasag}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Második példa: enzimkatalizált reakció}\label{sec:red-enzim}
+% ---------------------------------------------------------------------
+
+\subsection{A részletes modell}
+
+Az enzimkatalizált reakciók legegyszerűbb mechanizmusa:
+\begin{equation}\label{eq:red-enzimreakcio}
+  \mathrm{E} + \mathrm{S}
+  \underset{k_2}{\overset{k_1}{\rightleftharpoons}} \mathrm{ES}
+  \xrightarrow{\;k_3\;} \mathrm{E} + \mathrm{P},
+\end{equation}
+ahol E az enzim, S a szubsztrát, ES az enzim–szubsztrát komplex, P a termék.
+A feltételezések ugyanazok, mint az előző példában (izoterm, híg oldat, egy
+folyadékfázis, szakaszos, tökéletesen kevert). A reakciósebességek
+\[
+  r_1 = k_1\,c_\mathrm{S}\,c_\mathrm{E}, \qquad r_2 = k_2\,c_\mathrm{ES}, \qquad r_3 = k_3\,c_\mathrm{ES},
+\]
+az első lépés tehát másodrendű – a modell nemlineáris. A komponensforrások
+\begin{align*}
+  R_\mathrm{E} &= -r_1 + r_2 + r_3, & R_\mathrm{S} &= -r_1 + r_2,\\
+  R_\mathrm{ES} &= \phantom{-}r_1 - r_2 - r_3, & R_\mathrm{P} &= \phantom{-}r_3 .
+\end{align*}
+Két megmaradási összefüggés van: az enzim teljes mennyisége
+($c_\mathrm{E}+c_\mathrm{ES}=c_\mathrm{E}^0$) és a szubsztrátból származó anyag
+($c_\mathrm{S}+c_\mathrm{ES}+c_\mathrm{P}=c_\mathrm{S}^0$) állandó. Ezekkel két változó
+kiküszöbölhető, és a részletes modell két differenciálegyenletre egyszerűsödik:
+\begin{equation}\label{eq:red-enzim-M}
+\boxed{\;
+\begin{aligned}
+  \ddt{c_\mathrm{S}} &= -k_1c_\mathrm{S}\bigl(c_\mathrm{E}^0-c_\mathrm{ES}\bigr) + k_2c_\mathrm{ES},\\
+  \ddt{c_\mathrm{ES}} &= \phantom{-}k_1c_\mathrm{S}\bigl(c_\mathrm{E}^0-c_\mathrm{ES}\bigr) - (k_2+k_3)\,c_\mathrm{ES},
+\end{aligned}
+\qquad
+t=0:\ c_\mathrm{S}=c_\mathrm{S}^0,\ c_\mathrm{ES}=0 .\;}
+\end{equation}
+
+\subsection{Dimenziótlanítás}
+
+Az enzim rendszerint sokkal kisebb koncentrációban van jelen, mint a
+szubsztrát: egy enzimmolekula sok szubsztrátmolekulát alakít át.
+A kis paraméter ezért
+\begin{equation}\label{eq:red-enzim-eps}
+  \varepsilon = \frac{c_\mathrm{E}^0}{c_\mathrm{S}^0} \ll 1 .
+\end{equation}
+Normáljuk a koncentrációkat a saját kezdeti, ill.\ maximális értékükkel:
+$s=c_\mathrm{S}/c_\mathrm{S}^0$, $e=c_\mathrm{E}/c_\mathrm{E}^0$,
+$[es]=c_\mathrm{ES}/c_\mathrm{E}^0$ (mindhárom 0 és 1 közé esik, $e=1-[es]$).
+Behelyettesítve:
+\begin{equation}\label{eq:red-enzim-dimtlan}
+\begin{aligned}
+  \frac{\dd s}{\dd t} &= -k_1c_\mathrm{E}^0\,s\,e + k_2\frac{c_\mathrm{E}^0}{c_\mathrm{S}^0}\,[es],\\
+  \frac{c_\mathrm{E}^0}{c_\mathrm{S}^0}\,\frac{\dd[es]}{\dd t} &=
+     \frac{c_\mathrm{E}^0}{c_\mathrm{S}^0}\Bigl(k_1c_\mathrm{S}^0\,s\,e - (k_2+k_3)\,[es]\Bigr).
+\end{aligned}
+\end{equation}
+Az első egyenlet jobb oldalán minden tag $c_\mathrm{E}^0$-lal arányos – $s$
+tehát lassan változik, hiszen kevés enzim dolgozik sok szubsztráton.
+A második egyenlet sebessége $k_1c_\mathrm{S}^0$ nagyságrendű:
+a komplex koncentrációja gyorsan áll be. A \emph{lassú változók} $s$ és
+a termék, a \emph{gyors változók} $[es]$ és $e$.
+
+\subsection{Gyors redukált modell (RM1)}
+
+A folyamat legelején a szubsztrát még alig fogyott: $s\approx 1$,
+$c_\mathrm{S}\approx c_\mathrm{S}^0$, $c_\mathrm{P}\approx0$. A gyors egyenlet ekkor lineáris:
+\begin{equation}\label{eq:red-enzim-RM1}
+  \ddt{c_\mathrm{ES}} = k_1c_\mathrm{S}^0\bigl(c_\mathrm{E}^0-c_\mathrm{ES}\bigr) - (k_2+k_3)\,c_\mathrm{ES},
+  \qquad c_\mathrm{ES}(0)=0,
+\end{equation}
+amelynek megoldása
+\begin{equation}\label{eq:red-enzim-RM1-meg}
+  c_\mathrm{ES}(t) = c_\mathrm{E}^0\,\frac{k_1c_\mathrm{S}^0}{k_1c_\mathrm{S}^0+k_2+k_3}
+     \Bigl(1-e^{-t/\tau_\mathrm{gy}}\Bigr),\qquad
+  \tau_\mathrm{gy} = \frac{1}{k_1c_\mathrm{S}^0+k_2+k_3}.
+\end{equation}
+A komplex koncentrációja tehát $\tau_\mathrm{gy}$ időállandóval telítődik.
+
+\subsection{Lassú redukált modell (RM2): a Michaelis--Menten-egyenlet}
+
+A lassú időskálán a gyors egyenlet bal oldalát nullának vesszük
+(\emph{kvázistacionárius közelítés}, angolul QSSA):
+\[
+  0 = k_1c_\mathrm{S}\bigl(c_\mathrm{E}^0-c_\mathrm{ES}\bigr) - (k_2+k_3)\,c_\mathrm{ES}
+  \quad\Rightarrow\quad
+  c_\mathrm{ES} = \frac{c_\mathrm{E}^0\,c_\mathrm{S}}{\KM + c_\mathrm{S}},
+  \qquad \KM = \frac{k_2+k_3}{k_1}.
+\]
+Ugyanekkor \eqref{eq:red-enzim-M} első egyenletében
+$-k_1c_\mathrm{S}c_\mathrm{E}+k_2c_\mathrm{ES} = -k_3c_\mathrm{ES}$, így
+\begin{equation}\label{eq:red-MM}
+\boxed{\;
+\text{RM2:}\quad
+\ddt{c_\mathrm{S}} = -\frac{\vmax\,c_\mathrm{S}}{\KM + c_\mathrm{S}},\qquad
+\vmax = k_3c_\mathrm{E}^0,\quad \KM=\frac{k_2+k_3}{k_1}. \;}
+\end{equation}
+Ez a jól ismert \emph{Michaelis--Menten-kinetika}: kis szubsztrátkoncentrációnál
+($c_\mathrm{S}\ll\KM$) elsőrendű, nagynál ($c_\mathrm{S}\gg\KM$) nulladrendű, $\vmax$
+határsebességgel. A modell változókat szétválasztva integrálható:
+\begin{equation}\label{eq:red-MM-integralt}
+  \KM\ln\frac{c_\mathrm{S}^0}{c_\mathrm{S}} + \bigl(c_\mathrm{S}^0-c_\mathrm{S}\bigr) = \vmax\,t .
+\end{equation}
+Ha $X$ a konverzió ($c_\mathrm{S}=(1-X)c_\mathrm{S}^0$), akkor az $X$ eléréséhez
+szükséges idő
+\begin{equation}\label{eq:red-MM-ido}
+  t_X = \frac{\KM\ln\frac{1}{1-X} + c_\mathrm{S}^0X}{\vmax}.
+\end{equation}
+
+\paragraph{Érvényesség.} A közelítés feltétele a szakirodalomban
+(Segel és Slemrod, 1989) a következő pontosabb formában ismert:
+\begin{equation}\label{eq:red-segel}
+  \varepsilon_\mathrm{SS} = \frac{c_\mathrm{E}^0}{c_\mathrm{S}^0+\KM} \ll 1 .
+\end{equation}
+Ez akkor is teljesülhet, ha az enzim nem elhanyagolható mennyiségű, de
+$\KM$ nagy (a komplex gyorsan bomlik).
+
+\begin{pelda}{Michaelis--Menten-közelítés}{red-enzim}
+Legyen $c_\mathrm{E}^0=\SI{0.02}{mol/l}$, $c_\mathrm{S}^0=\SI{1}{mol/l}$, és
+vizsgáljunk két paraméterkészletet (saját választás):
+A eset: $k_1=\SI{100}{l/(mol.s)}$, $k_2=\SI{20}{s^{-1}}$, $k_3=\SI{10}{s^{-1}}$;
+B eset: $k_1=\SI{10}{l/(mol.s)}$, $k_2=\SI{80}{s^{-1}}$, $k_3=\SI{10}{s^{-1}}$.
+
+\Modell
+Részletes modell: \eqref{eq:red-enzim-M}; lassú redukált modell: \eqref{eq:red-MM},
+a komplex koncentrációja $c_\mathrm{ES}=c_\mathrm{E}^0c_\mathrm{S}/(\KM+c_\mathrm{S})$.
+
+\Szamitas
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+eset & $\KM$ [\si{mol/l}] & $\vmax$ [\si{mol/(l.s)}] & $\tau_\mathrm{gy}$ [\si{s}] & $\varepsilon_\mathrm{SS}$\\
+\midrule
+A & \num{0.3} & \num{0.2} & \num{0.0077} & \num{0.0154}\\
+B & \num{9}   & \num{0.2} & \num{0.0100} & \num{0.0020}\\
+\bottomrule
+\end{tabular}
+\end{center}
+A részletes modell merev ($\tau_\mathrm{gy}\approx\SI{0.01}{s}$, míg a szubsztrát
+néhány–néhány tíz másodperc alatt fogy el), ezért merev rendszerekre alkalmas megoldót (\texttt{ode23s}) használunk.
+A két modell függvénye:
+\matlabkod{ch03/enzim_reszletes.m}
+\matlabkod{ch03/michaelis_menten.m}
+A paraméterkészleteket struktúrában adjuk át; a megoldás és a kimenet:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda4}
+\begin{kimenet}
+KM = 0.3 mol/l  vmax = 0.2 mol/(l s)  tau_gy = 0.00769 s  eps_SS = 0.0154
+   cS(10 s) = 0.0334   cS(20 s) = 0.0001 mol/l
+KM = 9 mol/l  vmax = 0.2 mol/(l s)  tau_gy = 0.01 s  eps_SS = 0.002
+   cS(10 s) = 0.8159   cS(20 s) = 0.6647 mol/l
+\end{kimenet}
+
+\Eredmeny
+\Cref{fig:red-enzim} mutatja a két eset részletes és redukált megoldását.
+Az A esetben \SI{10}{s} alatt a szubsztrát \SI{97}{\percent}-a átalakul
+($c_\mathrm{S}=\SI{0.033}{mol/l}$), a B esetben \SI{20}{s} után is csak \SI{34}{\percent}-a
+($c_\mathrm{S}=\SI{0.665}{mol/l}$).
+
+\Ertelmezes
+A két esetben azonos a határsebesség, a különbség oka $\KM$: a B esetben
+a komplex főként visszabomlik ($k_2\gg k_1c_\mathrm{S}^0$), így az enzimnek
+csak kis része kötött ($c_\mathrm{ES}\approx\SI{0.002}{mol/l}$), és a reakció
+gyakorlatilag elsőrendű. Mindkét esetben $\varepsilon_\mathrm{SS}\ll1$, a
+Michaelis--Menten-görbe a gyors kezdeti szakasz (néhány század másodperc) után
+szemmel nem különböztethető meg a részletes megoldástól.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{ch03_enzim.pdf}
+\caption{Az enzimkatalizált reakció részletes modellje (folytonos vonal) és a
+Michaelis--Menten-közelítés (pontozott vonal) a két paraméterkészletre.}
+\label{fig:red-enzim}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:red-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A \textbf{részletes modell} minden elemi folyamatot tartalmaz;
+        ha a folyamatok sebessége nagyságrendekkel eltér, a modell
+        \textbf{merev}, és explicit módszerrel csak a leggyorsabb
+        folyamat időállandójánál kisebb lépésközzel integrálható.
+  \item A \textbf{dimenziótlanítás} (koncentrációk és idő normálása) után
+        megjelenő kis paraméter ($h$, $\varepsilon$) jelzi a gyors és lassú
+        változók szétválását.
+  \item \textbf{RM1 (gyors):} a lassú változókat befagyasztjuk; a folyamat
+        elejét írja le. \textbf{RM2 (lassú):} a gyors egyenletek
+        algebraivá válnak (kvázi-egyensúly vagy kvázistacionárius állapot);
+        a folyamat hosszú távú viselkedését írja le, kevesebb paraméterrel.
+  \item A redukált modell paraméterei (pl.\ $\keff$, $\KM$, $\vmax$) a
+        részletes modell paramétereinek kombinációi – éppen azok, amelyek
+        lassú időskálájú mérésekből meghatározhatók.
+  \item A redukció érvényességét mindig ellenőrizni kell: a kis paraméter
+        értékével és a részletes modellel való számszerű összevetéssel.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch03} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet03\_peldak.m} -- a 3.1--3.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet03\_feladatok.m} -- a feladatok kiindulási szkriptje (önálló megoldáshoz);
+  \item függvények: \texttt{merleg\_reszletes.m}, \texttt{rendszermatrix.m}, \texttt{explicit\_euler.m},
+        \texttt{rm1\_gyors.m}, \texttt{rm2\_lassu.m}, \texttt{enzim\_reszletes.m}, \texttt{michaelis\_menten.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet összes példája és feladata Python nyelven
+(Jupyter notebookként) is elérhető a tárgy GitHub-repójában
+(\url{\repourl}), a \texttt{python/03\_redukalt\_modellek.ipynb} és
+\texttt{python/03\_redukalt\_modellek\_exercises.ipynb} fájlokban; ezek
+ugyanazokat az eredményeket adják.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:red-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Zárt alakú megoldás}{red-f1}
+A \eqref{eq:red-reakciok} rendszerben $k_1=k_2=\SI{0.01}{s^{-1}}$,
+$k_3=\SI{0.02}{s^{-1}}$, $c_\mathrm{B}^0=\SI{1}{mol/l}$. Számítsa ki a
+koncentrációkat $t=\SI{100}{s}$-ban a \eqref{eq:red-zartalak} képletekkel,
+és ellenőrizze a megmaradási összefüggést!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:red-f1}]
+\Modell
+Állapotváltozók $\cB,\cC,\cD$ [\si{mol/l}]; a \eqref{eq:red-M} lineáris
+modell zárt alakú megoldása \eqref{eq:red-zartalak}, a sajátértékek
+\eqref{eq:red-sajatertek} szerint; adatok: $k_1=k_2=\SI{0.01}{s^{-1}}$,
+$k_3=\SI{0.02}{s^{-1}}$, $c_\mathrm{B}^0=\SI{1}{mol/l}$, $t=\SI{100}{s}$.
+
+\Szamitas
+$\lambda_1=\SI{-0.005858}{s^{-1}}$, $\lambda_2=\SI{-0.034142}{s^{-1}}$,
+$\lambda_1-\lambda_2=\SI{0.028284}{s^{-1}}$.
+Az exponenciálisok: $e^{100\lambda_1}=\num{0.55667}$, $e^{100\lambda_2}=\num{0.03290}$.
+\begin{align*}
+  \cB &= \frac{(\num{-0.005858}+\num{0.01})\cdot\num{0.55667}
+            -(\num{-0.034142}+\num{0.01})\cdot\num{0.03290}}{\num{0.028284}}\\
+      &= \num{0.08152}+\num{0.02808} = \SI{0.1096}{mol/l},\\
+  \cC &= \frac{\num{0.01}}{\num{0.028284}}\,(\num{0.55667}-\num{0.03290}) = \SI{0.1852}{mol/l},\\
+  \cD &= 1-\num{0.1096}-\num{0.1852} = \SI{0.7052}{mol/l}.
+\end{align*}
+
+\Eredmeny
+$\cB(\SI{100}{s})=\SI{0.1096}{mol/l}$, $\cC(\SI{100}{s})=\SI{0.1852}{mol/l}$,
+$\cD(\SI{100}{s})=\SI{0.7052}{mol/l}$; a mátrixexponenciálissal
+számolt érték ugyanez (összegük \num{1.0000}).
+
+\Ertelmezes
+\SI{100}{s} alatt B közel \SI{90}{\percent}-a elreagált, ennek nagyobbik része
+(\SI{70.5}{\percent}) már D-vé alakult. Mivel C-ből közvetlenül nem lesz D,
+a C-ben „tárolt” anyag csak a B-n keresztül, lassabban alakul tovább – ez
+okozza, hogy $\cC>\cB$ ebben az időpontban.
+\end{megoldas}
+
+\begin{feladat}{Stabil lépésköz}{red-f2}
+Legyen $k_1=k_2=\SI{1}{s^{-1}}$, $k_3=\SI{0.01}{s^{-1}}$. Mekkora lehet
+legfeljebb az explicit Euler-módszer lépésköze? Hány lépés kell
+\SI{1000}{s} szimulálásához explicit módszerrel, és mit nyerünk, ha csak a
+lassú folyamat érdekel?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:red-f2}]
+\Modell
+Az Euler-lépés erősítési tényezője $1+\Delta t\lambda$; stabilitás:
+$\Delta t<2/\max|\lambda|$ \eqref{eq:red-dtmax}. A sajátértékek \eqref{eq:red-sajatertek}
+szerint, $k_1=k_2=\SI{1}{s^{-1}}$, $k_3=\SI{0.01}{s^{-1}}$.
+
+\Szamitas
+$k_1+k_2+k_3=\num{2.01}$, $\sqrt{\num{2.01}^2-4\cdot1\cdot\num{0.01}}=\sqrt{\num{4.0001}}=\num{2.000025}$, így
+$\lambda_1=\SI{-0.0049875}{s^{-1}}$, $\lambda_2=\SI{-2.0050125}{s^{-1}}$.
+$\Delta t_{\max}=2/\num{2.0050125}=\SI{0.9975}{s}$; \SI{1000}{s}-hoz legalább
+$1000/\num{0.9975}\approx 1003$ lépés kell (pontos eredményhez inkább
+$\Delta t\approx\SI{0.1}{s}$, azaz $10^4$ lépés). A lassú redukált modell
+\eqref{eq:red-RM2} egyetlen sajátértéke $-\keff=-k_2k_3/(k_1+k_2)=\SI{-0.005}{s^{-1}}$,
+amelyre $\Delta t_{\max}=\SI{400}{s}$.
+
+\Eredmeny
+$\Delta t_{\max}=\SI{0.9975}{s}$; a merevségi arány $S=402$. Az RM2-vel a
+stabilitási korlát \SI{400}{s}-ra nő, \SI{1000}{s} szimulálásához pontosság
+szempontjából néhány tíz lépés elegendő.
+
+\Ertelmezes
+A részletes modellnél a lépésközt a $\mathrm{B}\rightleftharpoons\mathrm{C}$
+egyensúlyra jutás (időállandó $\approx\SI{0.5}{s}$) korlátozza, holott ez az
+első néhány másodperc után már semmilyen látható változást nem okoz.
+A redukció a merevséget megszünteti – ugyanezt az implicit módszerek a
+modell megváltoztatása nélkül érik el.
+\end{megoldas}
+
+\begin{feladat}{Látszólagos sebességi állandó}{red-f3}
+$k_1=\SI{0.04}{s^{-1}}$, $k_2=\SI{0.05}{s^{-1}}$, $k_3=\SI{0.0005}{s^{-1}}$,
+$c_\mathrm{B}^0=\SI{1}{mol/l}$. Adja meg a lassú redukált modell
+paraméterét és a D képződésének felezési idejét! Mekkora a relatív hiba
+$\cD$-ben $t=\SI{1000}{s}$-nál a részletes modellhez képest?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:red-f3}]
+\Modell
+Lassú redukált modell: \eqref{eq:red-RM2} és \eqref{eq:red-RM2-megoldas},
+$\cD(t)=c_\mathrm{B}^0(1-e^{-\keff t})$; részletes modell: $\vect{c}(t)=e^{\mat{A}t}\vect{c}_0$, $\mat{A}$
+\eqref{eq:red-A} szerint. Adatok: $k_1=\SI{0.04}{s^{-1}}$, $k_2=\SI{0.05}{s^{-1}}$,
+$k_3=\SI{0.0005}{s^{-1}}$, $t=\SI{1000}{s}$.
+
+\Szamitas
+$\keff=\num{0.05}\cdot\num{0.0005}/(\num{0.04}+\num{0.05})=\SI{2.778e-4}{s^{-1}}$;
+$t_{1/2}=\ln2/\keff=\SI{2495}{s}$.
+RM2: $\cD(\SI{1000}{s})=1-e^{-\num{0.2778}}=\SI{0.2425}{mol/l}$.
+Részletes modell: $\cD(\SI{1000}{s})=\SI{0.2439}{mol/l}$.
+Relatív hiba: $(\num{0.2425}-\num{0.2439})/\num{0.2439}=\SI{-0.56}{\percent}$.
+
+\Eredmeny
+$\keff=\SI{2.78e-4}{s^{-1}}$, $t_{1/2}\approx\SI{2500}{s}$, az RM2 hibája
+$\cD$-ben \SI{1000}{s}-nál \SI{-0.56}{\percent}.
+
+\Ertelmezes
+Az RM2 kissé alábecsüli a D mennyiségét, mert a gyors szakaszban – amikor
+B koncentrációja még nagyobb az egyensúlyinál – több D képződik, mint a
+kvázi-egyensúlyi modell szerint. Az eltérés abszolút értéke is,
+relatív értéke is csökken az idővel (\SI{50}{s}-nál \SI{-15}{\percent},
+\SI{2000}{s}-nál már csak \SI{-0.15}{\percent}), mert a gyors szakasz
+hatása a lassú időskálán egyre kevésbé számít.
+\end{megoldas}
+
+\begin{feladat}{Konverziós idő Michaelis--Menten-kinetikával}{red-f4}
+A \cref{pel:red-enzim} A esetében ($k_1=\SI{100}{l/(mol.s)}$, $k_2=\SI{20}{s^{-1}}$,
+$k_3=\SI{10}{s^{-1}}$, $c_\mathrm{E}^0=\SI{0.02}{mol/l}$, $c_\mathrm{S}^0=\SI{1}{mol/l}$)
+mennyi idő alatt éri el a szubsztrát konverziója a \SI{90}{\percent}-ot?
+Hasonlítsa össze az eredményt a részletes modellel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:red-f4}]
+\Modell
+Az integrált Michaelis--Menten-egyenlet \eqref{eq:red-MM-ido}, $X=\num{0.9}$;
+$\KM=(k_2+k_3)/k_1$, $\vmax=k_3c_\mathrm{E}^0$. Összehasonlítás: a részletes modell
+\eqref{eq:red-enzim-M} numerikus megoldásából az a $t$, ahol $c_\mathrm{S}=\SI{0.1}{mol/l}$.
+
+\Szamitas
+$\KM=(20+10)/100=\SI{0.3}{mol/l}$, $\vmax=10\cdot\num{0.02}=\SI{0.2}{mol/(l.s)}$.
+\[
+  t_{90} = \frac{\num{0.3}\cdot\ln 10 + 1\cdot\num{0.9}}{\num{0.2}}
+         = \frac{\num{0.6908}+\num{0.9}}{\num{0.2}} = \SI{7.954}{s}.
+\]
+A részletes modellből (\texttt{ode23s}, majd \texttt{fzero} gyökkeresés a
+$c_\mathrm{S}=\SI{0.1}{mol/l}$ időpontra): $t_{90}=\SI{7.953}{s}$.
+
+\Eredmeny
+$t_{90}=\SI{7.95}{s}$ mindkét modell szerint (eltérés \SI{0.001}{s}).
+
+\Ertelmezes
+A $t_{90}$ két tagja jól mutatja a kinetika kettős jellegét: a
+$c_\mathrm{S}^0X/\vmax=\SI{4.5}{s}$ a nulladrendű (telített) szakasz, a
+$\KM\ln10/\vmax=\SI{3.45}{s}$ az elsőrendű „lecsengés” járuléka. Mivel
+$\varepsilon_\mathrm{SS}=\num{0.015}$, a kvázistacionárius közelítés kiváló.
+\end{megoldas}
+
+\begin{feladat}{Mikor nem érvényes a kvázistacionárius közelítés?}{red-f5}
+Ismételje meg a \cref{pel:red-enzim} A esetét $c_\mathrm{E}^0=\SI{0.5}{mol/l}$
+enzimkoncentrációval! Számítsa ki a Michaelis--Menten-modell szerinti
+felezési időt (amikor $c_\mathrm{S}=\SI{0.5}{mol/l}$), és nézze meg, mennyi a
+részletes modellben ekkor $c_\mathrm{S}$, $c_\mathrm{ES}$ és $c_\mathrm{P}$!
+Vesse össze az eredményt a $c_\mathrm{E}^0=\SI{0.02}{mol/l}$ esettel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:red-f5}]
+\Modell
+Felezési idő \eqref{eq:red-MM-ido} alapján $X=\num{0.5}$-re; érvényességi
+mérőszám $\varepsilon_\mathrm{SS}=c_\mathrm{E}^0/(c_\mathrm{S}^0+\KM)$ \eqref{eq:red-segel};
+a részletes modell \eqref{eq:red-enzim-M}, $c_\mathrm{P}=c_\mathrm{S}^0-c_\mathrm{S}-c_\mathrm{ES}$.
+Adatok: $\KM=\SI{0.3}{mol/l}$, $k_3=\SI{10}{s^{-1}}$, $c_\mathrm{S}^0=\SI{1}{mol/l}$.
+
+\Szamitas
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & $c_\mathrm{E}^0=\SI{0.02}{mol/l}$ & $c_\mathrm{E}^0=\SI{0.5}{mol/l}$\\
+\midrule
+$\vmax=k_3c_\mathrm{E}^0$ [\si{mol/(l.s)}] & \num{0.2} & \num{5}\\
+$\varepsilon_\mathrm{SS}$ & \num{0.0154} & \num{0.385}\\
+$t_{50}=(\KM\ln2+\num{0.5})/\vmax$ [\si{s}] & \num{3.540} & \num{0.1416}\\
+részletes: $c_\mathrm{S}(t_{50})$ [\si{mol/l}] & \num{0.4909} & \num{0.3168}\\
+részletes: $c_\mathrm{ES}(t_{50})$ [\si{mol/l}] & \num{0.0124} & \num{0.2684}\\
+részletes: $c_\mathrm{P}(t_{50})$ [\si{mol/l}] & \num{0.4967} & \num{0.4148}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Eredmeny
+Kis enzimkoncentrációnál a Michaelis--Menten-modell \SI{0.5}{mol/l}-t jósol,
+a részletes modell \SI{0.491}{mol/l}-t (\SI{1.8}{\percent} eltérés).
+Nagy enzimkoncentrációnál a részletes modellben ekkor csak
+\SI{0.317}{mol/l} szabad szubsztrát van (\SI{37}{\percent} eltérés), és a
+szubsztrát \SI{27}{\percent}-a a komplexben kötött.
+
+\Ertelmezes
+$c_\mathrm{E}^0=\SI{0.5}{mol/l}$ mellett $\varepsilon_\mathrm{SS}=\num{0.385}$ nem kicsi:
+a gyors szakaszban jelentős szubsztrátmennyiség kötődik meg a komplexben, amit
+a Michaelis--Menten-modell nem vesz figyelembe (benne $c_\mathrm{ES}\approx0$ az
+anyagmérlegben). A redukált modellt ezért mindig a kis paraméter
+ellenőrzésével együtt szabad használni.
+\end{megoldas}

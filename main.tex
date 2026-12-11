@@ -1,0 +1,36 @@
+% =====================================================================
+%  Modellezés (VEMKFOM458M) – egyetemi jegyzet
+%  Fordítás: latexmk -pdf main.tex   (a repó gyökeréből; Overleafen ez a fő fájl)
+% =====================================================================
+\documentclass[11pt,a4paper,twoside,openright]{book}
+\input{konyv/preambulum}
+
+\begin{document}
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{30mm}
+  {\Large Pannon Egyetem\\ Mérnöki Kar\par}
+  \vspace{25mm}
+  {\Huge\bfseries Modellezés\par}
+  \vspace{6mm}
+  {\Large Kémiai technológiai rendszerek modellezése\\ elmélet és gyakorlat MATLAB-bal\par}
+  \vspace{20mm}
+  {\large VEMKFOM458M\par}
+  \vfill
+  {\large Munkaváltozat – \today\par}
+\end{titlepage}
+
+\input{konyv/fejezetek/00_eloszo}
+\tableofcontents
+\input{konyv/fejezetek/00_jelolesek}
+
+\mainmatter
+% --- A fejezetek a jóváhagyott szerkezet szerint kerülnek ide. ---
+% Mintafejezet: a tervezett szerkezetben ez a 3. fejezet, ezért a
+% fejezetszámláló addig kézzel van beállítva, amíg az 1–2. fejezet elkészül.
+\setcounter{chapter}{2}
+\input{konyv/fejezetek/03_redukalt_modellek}
+
+\backmatter
+\end{document}

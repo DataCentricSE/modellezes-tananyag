@@ -1,0 +1,22 @@
+# LaTeX segédfájlok
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.lof
+*.lot
+*.bbl
+*.blg
+main.pdf
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+# MATLAB / Octave
+*.asv
+octave-workspace
+# Az eredeti Moodle-anyagok (szerzői jog, hallgatói adatok) nem kerülnek a repóba
+forras/
+python/abrak/

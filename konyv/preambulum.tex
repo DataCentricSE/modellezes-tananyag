@@ -1,0 +1,130 @@
+% =====================================================================
+%  Modellezés (VEMKFOM458M) – közös preambulum
+% =====================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[magyar]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,inner=30mm,outer=25mm,top=28mm,bottom=30mm]{geometry}
+
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage[output-decimal-marker={,},group-separator={\,},
+            per-mode=symbol,exponent-product=\cdot]{siunitx}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\graphicspath{{konyv/abrak/}}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\usepackage{listings}
+\usepackage[numbered,framed]{matlab-prettifier}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,
+            urlcolor=blue!60!black,pdfauthor={},pdftitle={Modellezés}}
+\usepackage[nameinlink,noabbrev]{cleveref}
+% Magyar hivatkozási formák: „3.2. ábra”, „(3.5)”, „3. fejezet”
+\newcommand{\magyarcref}[2]{\crefformat{#1}{##2##1.~#2##3}\Crefformat{#1}{##2##1.~#2##3}%
+  \crefrangeformat{#1}{##3##1.~##4–##5##2.~#2##6}\crefmultiformat{#1}{##2##1.~#2##3}{ és ##2##1.~#2##3}{, ##2##1.~#2##3}{ és ##2##1.~#2##3}}
+\magyarcref{figure}{ábra}
+\magyarcref{table}{táblázat}
+\magyarcref{chapter}{fejezet}
+\magyarcref{section}{szakasz}
+\magyarcref{subsection}{szakasz}
+\crefformat{equation}{##2(##1)##3}\Crefformat{equation}{##2(##1)##3}
+
+% ---------------------------------------------------------------------
+%  Színek
+% ---------------------------------------------------------------------
+\definecolor{pebordo}{HTML}{8C1D40}
+\definecolor{pekek}{HTML}{1F4E79}
+\definecolor{pezold}{HTML}{2E7D32}
+\definecolor{kodhatter}{HTML}{F6F8FA}
+
+% ---------------------------------------------------------------------
+%  Kódlisták
+% ---------------------------------------------------------------------
+\lstdefinestyle{python}{
+  language=Python, basicstyle=\ttfamily\small, keywordstyle=\color{pekek}\bfseries,
+  commentstyle=\color{pezold}\itshape, stringstyle=\color{pebordo},
+  backgroundcolor=\color{kodhatter}, frame=single, rulecolor=\color{black!15},
+  numbers=left, numberstyle=\tiny\color{black!50}, breaklines=true,
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ö}{{\"o}}1 {ü}{{\"u}}1 {ő}{{\H{o}}}1 {ű}{{\H{u}}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {Ö}{{\"O}}1 {Ü}{{\"U}}1 {Ő}{{\H{O}}}1 {Ű}{{\H{U}}}1 {–}{{--}}1,
+  rangeprefix=\#\ <<, rangesuffix=>>, includerangemarker=false}
+\lstdefinestyle{matlab}{
+  style=Matlab-editor, basicstyle=\ttfamily\small, backgroundcolor=\color{kodhatter},
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ö}{{\"o}}1 {ü}{{\"u}}1 {ő}{{\H{o}}}1 {ű}{{\H{u}}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {Ö}{{\"O}}1 {Ü}{{\"U}}1 {Ő}{{\H{O}}}1 {Ű}{{\H{U}}}1 {–}{{--}}1,
+  rangeprefix=\%\ <<, rangesuffix=>>, includerangemarker=false}
+
+% MATLAB-fájl (teljes) a matlab/ mappából
+\newcommand{\matlabkod}[1]{\lstinputlisting[style=matlab]{matlab/#1}}
+% MATLAB-részlet: a fájl „% <<név>>” és „% <<név_vege>>” sorai közötti rész
+\newcommand{\matlabresz}[2]{\lstinputlisting[style=matlab,linerange={#2-#2_vege}]{matlab/#1}}
+% A program kimenete (parancsablak)
+\lstnewenvironment{kimenet}[1][]{\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{black!4},
+  frame=leftline,rulecolor=\color{pekek},framerule=1.5pt,xleftmargin=6pt,columns=fullflexible,
+  keepspaces=true,extendedchars=true,inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ö}{{\"o}}1 {ü}{{\"u}}1 {ő}{{\H{o}}}1 {ű}{{\H{u}}}1 {–}{{--}}1,#1}}{}
+% A tárgy GitHub-repója (Python-változat)
+\newcommand{\repourl}{https://github.com/DataCentricSE/modellezes-tananyag}
+
+% ---------------------------------------------------------------------
+%  Dobozok
+% ---------------------------------------------------------------------
+\tcbset{konyvdoboz/.style={enhanced,breakable,sharp corners=south,
+  boxrule=0.6pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries}}
+
+\newtcbtheorem[number within=chapter]
+  {definicio}{Definíció}{konyvdoboz,colback=pekek!4,colframe=pekek}{def}
+\newtcbtheorem[number within=chapter]
+  {pelda}{Kidolgozott példa}{konyvdoboz,colback=pezold!4,colframe=pezold}{pel}
+\newtcbtheorem[number within=chapter]
+  {feladat}{Feladat}{konyvdoboz,colback=pebordo!3,colframe=pebordo}{fel}
+\newtcolorbox{megoldas}[1][]{konyvdoboz,colback=white,colframe=pebordo!60,
+  title={Megoldás #1},coltitle=white}
+\newtcolorbox{kodbox}{konyvdoboz,colback=kodhatter,colframe=black!40,
+  title={MATLAB-kód a fejezethez},coltitle=white}
+\newtcolorbox{osszefoglalo}{konyvdoboz,colback=black!3,colframe=black!60,
+  title={A fejezet legfontosabb gondolatai},coltitle=white}
+\newtcolorbox{megjegyzes}{enhanced,breakable,colback=yellow!6,colframe=yellow!50!black,
+  boxrule=0.4pt,left=6pt,right=6pt,fontupper=\small}
+
+\magyarcref{tcb@cnt@definicio}{definíció}
+\magyarcref{tcb@cnt@pelda}{példa}
+\magyarcref{tcb@cnt@feladat}{feladat}
+
+% Megoldás-lépések egységes fejléce: Modell → Számítás → Eredmény → Értelmezés
+\newcommand{\mlepes}[1]{\par\smallskip\noindent\textbf{\color{pebordo}#1.}\enspace}
+\newcommand{\Modell}{\mlepes{Modell}}
+\newcommand{\Szamitas}{\mlepes{Számítás}}
+\newcommand{\Eredmeny}{\mlepes{Eredmény}}
+\newcommand{\Ertelmezes}{\mlepes{Értelmezés}}
+
+% ---------------------------------------------------------------------
+%  Jelölések
+% ---------------------------------------------------------------------
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ddt}[1]{\frac{\dd #1}{\dd t}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+\newcommand{\cB}{c_{\mathrm{B}}}
+\newcommand{\cC}{c_{\mathrm{C}}}
+\newcommand{\cD}{c_{\mathrm{D}}}
+\newcommand{\keff}{k_{\mathrm{eff}}}
+\newcommand{\KM}{K_{\mathrm{M}}}
+\newcommand{\vmax}{v_{\max}}
