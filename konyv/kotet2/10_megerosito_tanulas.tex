@@ -1,0 +1,382 @@
+% =====================================================================
+%  II. kötet, 10. fejezet – Megerősítéses tanulás
+%  Forrás: RL_04_1 (Kummer A.)
+% =====================================================================
+\chapter{Megerősítéses tanulás}\label{ch:megerosites}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A megerősítéses tanulás (reinforcement learning, RL) a gépi tanulás harmadik nagy ága: egy ágens
+a környezetével kölcsönhatva, próbálgatással tanulja meg, milyen döntéssorozat maximalizálja a hosszú távú jutalmat. A
+folyamatmérnökségben szabályozási, ütemezési és optimalizálási feladatokra használják. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item el tudja helyezni az RL-t a gépi tanulásban, és ismeri alapfogalmait (ágens, környezet, állapot, akció, jutalom, stratégia,
+        értékfüggvény, modell);
+  \item ismeri a Markov-döntési folyamatot, a diszkontált hozamot és a Bellman-egyenletet;
+  \item dinamikus programozással (stratégiaértékelés, értékiteráció) meg tud oldani kis feladatokat;
+  \item érti a modellmentes módszereket (Monte-Carlo, időbeli különbség, Q-tanulás), a felfedezés--kihasználás dilemmát és az
+        $\varepsilon$-mohó stratégiát;
+  \item egyszerű Q-tanulásos szabályozót tud tanítani egy szimulált reaktorra, és össze tudja vetni egy klasszikus szabályozóval.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{A megerősítéses tanulás helye}\label{sec:rl-hely}
+% ---------------------------------------------------------------------
+
+A mesterséges intelligencia olyan számítógépes rendszereket jelent, amelyek az emberi intelligenciát utánozzák (alterületei a gépi
+tanulás, a robotika, a gépi látás). A gépi tanulás algoritmusai tapasztalat alapján fejlődnek: a \emph{felügyelt} tanulás előre
+címkézett bemenet--kimenet párokból tanul (,,tudom, mit akarok''), a \emph{felügyelet nélküli} tanulás címkézetlen adatok rejtett
+mintázatait tárja fel, a \emph{megerősítéses} tanulás pedig a kumulált jutalmat maximalizálja (,,sakk''). Az RL-t az különbözteti
+meg a többitől, hogy nincs felügyelő, csak jutalomjel; a visszajelzés késleltetett, nem azonnali; az idő számít (az adatok
+sorrendiek, nem függetlenek); és az ágens akciói befolyásolják, milyen adatokat kap a későbbiekben. Látványos eredményei: járni,
+bokszolni, parkolni tanuló ágensek, sávváltási döntések az önvezető autókban, és a mélytanulással kombinálva az AlphaGo, az AlphaZero
+(sakk, go) és a StarCraft-játékos ágensek. (Ajánlott irodalom: D.\ Silver RL-kurzusa és Sutton--Barto \emph{Reinforcement Learning}
+c.\ könyve.)
+
+% ---------------------------------------------------------------------
+\section{Alapfogalmak}\label{sec:rl-alapfogalmak}
+% ---------------------------------------------------------------------
+
+\paragraph{Ágens és környezet.} Az \emph{ágens} minden $t$ lépésben megfigyeli a környezet állapotát ($S_t$), választ egy akciót
+($A_t$), a környezet erre új állapotba kerül, és egy skalár \emph{jutalmat} ($R_{t+1}$) ad (\cref{fig:rl-agens}). A \emph{történet} a
+megfigyelések, akciók és jutalmak sorozata, \[H_t=O_1,R_1,A_1,\dots,A_t,O_t,R_t;\] az \emph{állapot} az az információ, amely meghatározza,
+mi történik ezután: a történet függvénye, $S_t=f(H_t)$. Teljesen megfigyelhető környezetben az ágens látja a környezet állapotát;
+részlegesen megfigyelhetőben (kamerás robot, amely nem tudja az abszolút helyzetét; csak az árakat látó kereskedő ágens; a nyilvános
+lapokat látó pókerjátékos) az ágens állapota eltér a környezetétől. Egy \emph{epizód} állapot--akció--jutalom sorozat a kezdeti
+állapottól a végállapotig: $s_1,a_1,r_1,s_2,a_2,r_2,\dots,s_T$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,b/.style={draw,rounded corners,fill=pekek!10,minimum width=2.8cm,minimum height=1cm,align=center}]
+  \node[b] (a) at (0,1.4) {ágens\\ (stratégia $\pi$)};
+  \node[b,fill=pezold!12] (k) at (0,-1.4) {környezet\\ (pl.\ reaktor)};
+  \draw[->,thick] (a.east) -- ++(1.6,0) |- node[pos=0.25,right] {akció $A_t$} (k.east);
+  \draw[->,thick] (k.west) -- ++(-1.9,0) |- node[pos=0.25,left,align=right] {állapot $S_{t+1}$\\ jutalom $R_{t+1}$} (a.west);
+\end{tikzpicture}
+\caption{Az ágens és a környezet kölcsönhatása.}
+\label{fig:rl-agens}
+\end{figure}
+
+\paragraph{Jutalom.} A jutalom $R_t$ skalár visszajelzés arról, mennyire jól teljesít az ágens a $t$-edik lépésben; az ágens feladata a
+\emph{kumulált} jutalom maximalizálása. Az RL a \emph{jutalomhipotézisre} épül: minden cél leírható a várható kumulált jutalom
+maximalizálásaként. Példák: helikopteres műrepülésnél pozitív jutalom a kívánt pálya követéséért, negatív a lezuhanásért; befektetési
+portfólió kezelésénél minden dollár a bankban; erőmű irányításánál pozitív jutalom a termelt energiáért, negatív a biztonsági határok
+túllépéséért; járó robotnál az előrehaladásért, illetve az elesésért. A döntések sorrendiek: egy akciónak hosszú távú következményei lehetnek,
+a jutalom késhet, és jobb lehet az azonnali jutalomról lemondani a nagyobb hosszú távú jutalomért (pénzügyi befektetés, a helikopter
+időben történő tankolása, az ellenfél lépéseinek blokkolása).
+
+\paragraph{Az ágens összetevői.} A \emph{stratégia} (policy) az ágens viselkedése, az állapotokból az akciókra képező függvény:
+determinisztikus, $a=\pi(s)$, vagy sztochasztikus, $\pi(a\mid s)=P[A_t=a\mid S_t=s]$. Az \emph{értékfüggvény} a jövőbeli jutalom
+előrejelzése, amely az állapotok jóságát méri, és ezzel az akciók közötti választást segíti. A \emph{modell} az ágens elképzelése arról,
+mit fog tenni a környezet. Az ágensek ezek szerint \emph{értékalapúak} (értékfüggvény, implicit stratégia), \emph{stratégiaalapúak}
+(stratégia értékfüggvény nélkül) vagy \emph{aktor--kritikus} típusúak (mindkettő).
+
+\paragraph{Markov-döntési folyamat.} Az állapotátmenet az egyik állapotból a másikba lépés, az átmenet valószínűsége annak
+valószínűsége, hogy az ágens adott állapotból adott állapotba kerül. A \emph{Markov-tulajdonság}: a jövő a jelen ismeretében független a
+múlttól. Az akciók állapotátmeneteket okoznak; a dinamikát a $p(s',r\mid s,a)$ valószínűségek adják ($\sum_{s',r}p(s',r\mid s,a)=1$), a
+várható jutalom $r(s,a)=\sum_rr\sum_{s'}p(s',r\mid s,a)$.
+
+\paragraph{Hozam és diszkontálás.} A cél nem az azonnali, hanem a kumulált jutalom, a \emph{hozam} maximalizálása:
+$G_t=R_{t+1}+R_{t+2}+\dots+R_T$. Epizodikus feladatoknál van végállapot (pl.\ a ,,Frozen Lake'' játék), az epizódok függetlenek, és a hozam
+jól értelmezhető. Folytonos feladatoknál nincs végállapot, a hozam végtelenhez tarthat – ezért \emph{diszkontálunk}:
+\begin{equation}
+  G_t=R_{t+1}+\gamma R_{t+2}+\gamma^2R_{t+3}+\dots=\sum_{k=0}^\infty\gamma^kR_{t+k+1}=R_{t+1}+\gamma G_{t+1},\qquad 0\le\gamma\le1;
+  \label{eq:rl-hozam}
+\end{equation}
+$\gamma\to0$: ,,rövidlátó'' ágens (csak az azonnali jutalom számít), $\gamma\to1$: ,,előrelátó'' ágens.
+
+\paragraph{Értékfüggvények.} Az \emph{állapotérték-függvény} a $\pi$ stratégia követése mellett az $s$ állapotból várható hozam, az
+\emph{akcióérték-függvény} (Q-függvény) azt méri, mennyire jó az $s$ állapotban az $a$ akciót választani, majd $\pi$-t követni:
+\begin{equation}
+  v_\pi(s)=\mathbb E_\pi\Bigl[\sum_{k=0}^\infty\gamma^kR_{t+k+1}\Bigm|S_t=s\Bigr],\qquad
+  q_\pi(s,a)=\mathbb E_\pi\Bigl[\sum_{k=0}^\infty\gamma^kR_{t+k+1}\Bigm|S_t=s,A_t=a\Bigr].
+  \label{eq:rl-ertek}
+\end{equation}
+Az útvesztő-példában (lépésenként $-1$ jutalom, akciók: É, K, D, Ny, állapot: az ágens helye) az optimális értékfüggvény minden mezőben a
+céltól mért lépésszám ellentettje, a stratégia pedig mindig a nagyobb értékű szomszéd felé lép.
+
+\paragraph{Bellman-egyenlet.} Az értékfüggvények rekurzív összefüggést teljesítenek:
+\begin{equation}
+  \begin{gathered}
+  v_\pi(s)=\mathbb E_\pi\bigl[R_{t+1}+\gamma v_\pi(S_{t+1})\bigm|S_t=s\bigr],\\
+  q_\pi(s,a)=\mathbb E_\pi\bigl[R_{t+1}+\gamma q_\pi(S_{t+1},A_{t+1})\bigm|S_t=s,A_t=a\bigr].
+  \end{gathered}
+  \label{eq:rl-bellman}
+\end{equation}
+Az optimális értékfüggvények $v_*(s)=\max_\pi v_\pi(s)$, $q_*(s,a)=\max_\pi q_\pi(s,a)$, és $v_*(s)=\max_aq_*(s,a)$; az optimális stratégia
+mohó a $q_*$-ra nézve: $\pi_*(s)=\arg\max_aq_*(s,a)$.
+
+\paragraph{Modellalapú és modellmentes tanulás.} Ha a környezet teljesen ismert és matematikailag leírható, a várható értékeket
+kiszámíthatjuk: ez a \emph{modellalapú} tanulás (dinamikus programozás). Ha nem, \emph{modellmentes} próbálgatással tanulunk: különböző
+állapotokban különböző akciókat próbálunk ki, és rögzítjük a jutalmakat (Monte-Carlo, időbeli különbség). A tanulás közben dönteni kell
+a \emph{felfedezés} (több információ gyűjtése a környezetről – új étterem kipróbálása, kísérleti lépés a játékban) és a
+\emph{kihasználás} (a meglévő tudás alapján a legjobb akció – a kedvenc étterem, a legjobbnak hitt lépés) között.
+
+% ---------------------------------------------------------------------
+\section{Dinamikus programozás}\label{sec:rl-dp}
+% ---------------------------------------------------------------------
+
+Ismert modellnél a Bellman-egyenlet iterációval oldható meg. A \emph{stratégiaértékelés} (policy evaluation) adott $\pi$-hez a
+\begin{equation}
+  v_{k+1}(s)=\sum_a\pi(a\mid s)\bigl(R_s^a+\gamma\sum_{s'}P_{ss'}^av_k(s')\bigr)
+  \label{eq:rl-ertekeles}
+\end{equation}
+iterációval közelíti $v_\pi$-t, amíg az értékfüggvény már nem változik számottevően; a kapott értékekre mohó stratégiát választva
+javítjuk a stratégiát (stratégiaiteráció). Az \emph{értékiteráció} a két lépést összevonja: $v_{k+1}(s)=\max_a\bigl(R_s^a+\gamma\sum_{s'}P_{ss'}^av_k(s')\bigr)$.
+
+\begin{pelda}{A rácsvilág}{rl-racs}
+Egy $4\times4$-es rácson a bal felső és a jobb alsó mező a cél (végállapot). Minden lépés jutalma $-1$; a négy akció (fel, le, balra,
+jobbra) determinisztikus, a falnál az ágens helyben marad; $\gamma=1$. Értékeljük ki a véletlen stratégiát (minden akció 1/4
+valószínűséggel), és határozzuk meg az optimális értékfüggvényt értékiterációval!
+
+\Modell
+\eqref{eq:rl-ertekeles} $\pi(a\mid s)=1/4$-del, 1000 iteráció; értékiteráció 10 iterációval; a célállapotok értéke 0.
+
+\Szamitas
+\matlabkod{k2/ch10/racsvilag.m}
+\matlabresz{k2/ch10/fejezet10_peldak.m}{pelda1}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+véletlen stratégia, V1:   0.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00 -1.00  0.00
+véletlen stratégia, V2:   0.00 -1.75 -2.00 -2.00 -1.75 -2.00 -2.00 -2.00 -2.00 -2.00 -2.00 -1.75 -2.00 -2.00 -1.75  0.00
+véletlen stratégia, V3:   0.00 -2.44 -2.94 -3.00 -2.44 -2.88 -3.00 -2.94 -2.94 -3.00 -2.88 -2.44 -3.00 -2.94 -2.44  0.00
+véletlen stratégia, konvergált V:
+     0.0 -14.0 -20.0 -22.0
+   -14.0 -18.0 -20.0 -20.0
+   -20.0 -20.0 -18.0 -14.0
+   -22.0 -20.0 -14.0   0.0
+értékiteráció, optimális V:
+     0.0  -1.0  -2.0  -3.0
+    -1.0  -2.0  -3.0  -2.0
+    -2.0  -3.0  -2.0  -1.0
+    -3.0  -2.0  -1.0   0.0
+\end{kimenet}
+
+\Eredmeny
+A véletlen stratégia értékfüggvénye $-14$ és $-22$ között van (ennyi lépés kell átlagosan a célig véletlen bolyongással); az optimális
+értékfüggvény a legközelebbi céltól mért lépésszám ellentettje (0, $-1$, $-2$, $-3$).
+
+\Ertelmezes
+Már a véletlen stratégia értékfüggvényére mohó stratégiát választva (mindig a nagyobb értékű szomszédra lépve) az optimális stratégiát
+kapjuk: a stratégiaértékelés és -javítás így vezet az optimumhoz. Az értékiteráció három lépésben konvergál – ennyi a leghosszabb
+optimális út. A modellalapú megoldás azonban a teljes átmeneti modellt igényli; ipari folyamatoknál ez ritkán áll rendelkezésre.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Modellmentes tanulás}\label{sec:rl-modellmentes}
+% ---------------------------------------------------------------------
+
+\paragraph{Monte-Carlo módszerek.} Az állapotértékeket teljes epizódok tapasztalt hozamainak átlagaként becsüljük – csak az epizód végén
+(nem minden lépés után) frissítünk.
+
+\paragraph{Időbeli különbség (TD) tanulás.} Közvetlenül a tapasztalatból tanul, modell nélkül, és befejezetlen epizódokból is: a becslést egy
+másik becslés felé módosítja (bootstrapping). A legegyszerűbb TD(0) algoritmus:
+\begin{equation}
+  V(S_t)\leftarrow V(S_t)+\alpha\bigl(R_{t+1}+\gamma V(S_{t+1})-V(S_t)\bigr),
+  \label{eq:rl-td}
+\end{equation}
+ahol $R_{t+1}+\gamma V(S_{t+1})$ a TD-cél, $\delta_t=R_{t+1}+\gamma V(S_{t+1})-V(S_t)$ a TD-hiba. Mivel a stratégia javításához az állapotértékből
+a modell is kellene, a modellmentes vezérléshez az akcióértéket tanuljuk: a \emph{Q-tanulás} (SARSAMAX)
+\begin{equation}
+  Q(s_t,a_t)\leftarrow Q(s_t,a_t)+\alpha\bigl(R_{t+1}+\gamma\max_aQ(s_{t+1},a)-Q(s_t,a_t)\bigr).
+  \label{eq:rl-q}
+\end{equation}
+
+\paragraph{$\varepsilon$-mohó felfedezés.} A legegyszerűbb módja annak, hogy minden akciót folyamatosan kipróbáljunk: $1-\varepsilon$
+valószínűséggel a mohó (legnagyobb $Q$-értékű) akciót választjuk, $\varepsilon$ valószínűséggel véletlenszerűt; így minden akció nem nulla
+valószínűséggel szerepel. Az iterációk során $\varepsilon$-t csökkentve fokozatosan a mohó stratégiára térünk át.
+
+\paragraph{Továbblépések.} A Q-tanulás hajlamos túlbecsülni az akcióértékeket (a zajos becslések maximuma torzított); a \emph{kettős
+Q-tanulás} (double Q-learning) két független becsléssel küszöböli ki ezt. A táblázatos Q-tanulás csak diszkrét állapot- és akcióterekre
+alkalmas; folytonos állapottérben a Q-függvényt neurális hálóval közelítjük: ez a \emph{mély Q-hálózat} (DQN), amely tapasztalat-visszajátszással
+és célhálózattal stabilizálja a tanulást (pl.\ a Lunar Lander környezetben). Folytonos akciókhoz stratégiagradiens és aktor--kritikus
+módszerek (DDPG, PPO, SAC) valók.
+
+\begin{pelda}{Q-tanulásos hőmérséklet-szabályozás egy tartályreaktorban}{rl-cstr}
+Az 5.\ fejezet CSTR-jének hőmérsékletét ($T_\text{sp}=\SI{344.1}{K}$) a hűtőközeg hőmérsékletével kell tartani, miközben a betáplálás
+hőmérséklete 12,5 percenként véletlenszerűen ugrik ($350\pm\SI{15}{K}$ tartományban). Tanítsunk Q-tanulással egy egyszerű szabályozót,
+és hasonlítsuk össze a szabályozás nélküli üzemmel és egy arányos (P) szabályozóval!
+
+\Modell
+Környezet: a CSTR dinamikus modellje ($\mathrm dc_A/\mathrm dt$, $\mathrm dT/\mathrm dt$, a \ref{pel:dr-monitor}.\ példa egyenletei időfüggő
+alakban), félimplicit Euler-módszer ($\Delta t=\SI{0.05}{min}$), 0,5 perces beavatkozási ütem, 100 lépéses (50 perces) epizódok. Állapot:
+a $T-T_\text{sp}$ eltérés 7 sávja ($-3$; $-1{,}5$; $-0{,}5$; $0{,}5$; $1{,}5$; \SI{3}{K} határokkal). Akció: $T_c=330+\{-4,-2,0,2,4\}$\,K. Jutalom:
+$-(T-T_\text{sp})^2$. Q-tanulás \eqref{eq:rl-q}, $\alpha=0{,}1$, $\gamma=0{,}9$, $\varepsilon=0{,}1$, 300 tanítóepizód; értékelés 20 tesztepizódon
+(azonos zavarásokkal) a mohó stratégiával. P-szabályozó: $T_c=330-0{,}5(T-T_\text{sp})$, $[324,336]$\,K korláttal.
+
+\Szamitas
+\matlabkod{k2/ch10/szabalyozas_epizod.m}
+\matlabresz{k2/ch10/fejezet10_peldak.m}{pelda2}
+\begin{kimenet}
+tanítás: átlagos J az első 20 epizódban 8.420, az utolsó 20-ban 6.866
+megtanult stratégia (T - Tsp sáv -> Tc - 330 K):
+  < -3         +2
+  -3..-1,5     +0
+  -1,5..-0,5   +0
+  -0,5..0,5    +0
+  0,5..1,5     -2
+  1,5..3       -2
+  > 3          -2
+nincs szabályozás          átlagos négyzetes eltérés 5.578 K^2
+P-szabályozó (Kp = 0,5)    átlagos négyzetes eltérés 1.684 K^2
+Q-tanulás (mohó)           átlagos négyzetes eltérés 3.294 K^2
+\end{kimenet}
+
+\Eredmeny
+A megtanult stratégia fizikailag értelmes: ha a reaktor melegebb a kelleténél, a hűtőközeget \SI{2}{K}-nel hidegebbre állítja, ha jóval
+hidegebb, melegebbre. A tesztepizódokon az átlagos négyzetes eltérés \SI{5.58}{K^2}-ről \SI{3.29}{K^2}-re csökken; a P-szabályozóé
+\SI{1.68}{K^2} (\cref{fig:rl-cstr}).
+
+\Ertelmezes
+Az ágens a reaktor modelljének ismerete nélkül, csupán próbálgatással megtanult egy működő szabályozási törvényt – ez a modellmentes
+RL ígérete. A jól hangolt klasszikus szabályozó azonban itt jobb: a P-szabályozó folytonos beavatkozást ad, és a hangolásához felhasználtuk a
+folyamatismeretet (az erősítést). A Q-táblázat durva (7 állapot, 5 akció), és nem tud a zavarásról (a betáplálás hőmérsékletéről), ezért
+maradó eltérést hagy. Finomabb állapotfelbontással, az előző beavatkozás és a zavarás állapotba vételével, több epizóddal vagy folytonos
+módszerekkel (DQN, aktor--kritikus) javítható. Ipari alkalmazásnál a tanulás szimulátorban (,,digitális ikerben'') történik, és a
+biztonsági korlátokat (pl.\ a reaktor megfutásának elkerülését) a jutalomban és az akciók korlátozásában kell rögzíteni – a tanítás közben
+a felfedező akciók a valós üzemben veszélyesek lennének.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch10_qtanulas.pdf}
+\caption{A Q-tanulás tanulási görbéje (pont: epizódonkénti átlagos négyzetes eltérés, vonal: 20 epizódos mozgóátlag) és egy tesztepizód
+szabályozás nélkül, P-szabályozóval és a megtanult stratégiával (MATLAB).}
+\label{fig:rl-cstr}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:rl-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Az RL-ágens jutalomjelből, késleltetett visszajelzéssel, sorrendi döntésekkel tanul; összetevői a stratégia, az értékfüggvény és a modell.
+  \item Markov-döntési folyamat; diszkontált hozam $G_t=\sum\gamma^kR_{t+k+1}$; értékfüggvények és a Bellman-egyenlet; optimális stratégia: mohó $q_*$-ra.
+  \item Ismert modellnél dinamikus programozás (stratégiaértékelés és -javítás, értékiteráció); modell nélkül Monte-Carlo és TD-tanulás,
+        Q-tanulás $\varepsilon$-mohó felfedezéssel; nagy állapottérben DQN.
+  \item A folyamatirányításban az RL ígéretes, de a jól hangolt klasszikus szabályozó és a folyamatismeret gyakran jobb; a tanítás szimulátorban,
+        biztonsági korlátokkal történik.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch10} mappában találhatók: \texttt{fejezet10\_peldak.m}, \texttt{racsvilag.m},
+\texttt{cstr\_dinamika.m}, \texttt{szabalyozas\_epizod.m}. A Reinforcement Learning Toolbox környezetei (\texttt{rlFunctionEnv},
+\texttt{rlSimulinkEnv}), ágensei (\texttt{rlQAgent}, \texttt{rlDQNAgent}, \texttt{rlPPOAgent}) és a \texttt{train} függvény ugyanezt általános
+formában adják; Pythonban a Gymnasium és a Stable-Baselines3 könyvtár.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/10\_megerosito\_tanulas.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:rl-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Diszkontált hozam}{rl-f1}
+Egy epizód jutalmai: $-1$, $-1$, $-1$, $+10$. Számítsa ki a hozamot $\gamma=1$; 0,9 és 0,5 mellett!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rl-f1}]
+\Modell
+\eqref{eq:rl-hozam}: $G_0=\sum_{k=0}^3\gamma^kR_{k+1}$.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+10.1: G (gamma = 1) = 7, G (gamma = 0.9) = 4.580, G (gamma = 0.5) = -0.500
+\end{kimenet}
+
+\Eredmeny
+7; 4,58; $-0{,}5$.
+
+\Ertelmezes
+Kis $\gamma$-nál a késleltetett nagy jutalom alig számít: a $\gamma=0{,}5$-ös ágens számára ez az epizód rossz, a $\gamma=1$-es számára jó. A
+diszkontálási tényező tehát a feladat része: azt fejezi ki, mennyire értékeljük a távoli jövőt.
+\end{megoldas}
+
+\begin{feladat}{Stratégiaértékelés kézzel}{rl-f2}
+Számítsa ki kézzel a \ref{pel:rl-racs}.\ példa véletlen stratégiájának második és harmadik iterációját az (1,2) és az (1,3) mezőre!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rl-f2}]
+\Modell
+$v_{k+1}(s)=\frac14\sum_a(-1+v_k(s'))$; az (1,2) mező szomszédai: fel – fal (marad), le (2,2), balra (1,1) cél, jobbra (1,3).
+
+\Szamitas
+$v_2(1,2)=\frac14[(-1-1)+(-1-1)+(-1+0)+(-1-1)]=-1{,}75$; $v_2(1,3)=-2$;
+$v_3(1,2)=\frac14[(-1-1{,}75)+(-1-2)+(-1+0)+(-1-2)]=-2{,}4375$.
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+10.2: V2(1,2) = -1.7500, V2(1,3) = -2.0000, V3(1,2) = -2.4375, V3(1,3) = -2.9375
+\end{kimenet}
+
+\Eredmeny
+$v_2=-1{,}75$ és $-2$; $v_3=-2{,}44$ és $-2{,}94$.
+
+\Ertelmezes
+A célhoz közeli mezők értéke lassabban csökken, mert egyes akciók a célba vezetnek. (Az előadás diáján a kerekített $-2{,}4$ és
+$-2{,}87$ szerepel; a helyes érték $-2{,}4375$, illetve a (2,2) mezőn $-2{,}875$.)
+\end{megoldas}
+
+\begin{feladat}{\texorpdfstring{$\varepsilon$}{Epszilon}-mohó stratégia}{rl-f3}
+Öt akció és $\varepsilon=0{,}1$ esetén mekkora valószínűséggel választja az ágens a mohó akciót, és mekkorával egy adott másikat?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rl-f3}]
+\Modell
+A véletlen választás a mohó akciót is kiválaszthatja: $P(\text{mohó})=1-\varepsilon+\varepsilon/m$, $P(\text{más})=\varepsilon/m$.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+10.3: epszilon = 0.1, 5 akció: a mohó akció valószínűsége 0.920, egy adott másiké 0.020
+\end{kimenet}
+
+\Eredmeny
+0,92 és 0,02.
+
+\Ertelmezes
+Minden akció pozitív valószínűséget kap, így a Q-táblázat minden eleme frissül; elég sok epizód után a Q-tanulás az optimális értékekhez
+konvergál. A tesztelésnél már tisztán mohó stratégiát használunk.
+\end{megoldas}
+
+\begin{feladat}{Egy Q-tanulási lépés}{rl-f4}
+Egy állapot--akció pár értéke $Q(s,a)=0$; az akció jutalma $-1$, a következő állapot legjobb akcióértéke $-2$. Mennyi az új $Q(s,a)$, ha
+$\alpha=0{,}5$, $\gamma=0{,}9$?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rl-f4}]
+\Modell
+\eqref{eq:rl-q}.
+
+\Szamitas
+\begin{kimenet}
+10.4: Q-frissítés: Q = 0 + 0.5*(-1 + 0.9*(-2) - 0) = -1.40
+\end{kimenet}
+
+\Eredmeny
+$Q(s,a)=-1{,}4$.
+
+\Ertelmezes
+A TD-cél $-1+0{,}9\cdot(-2)=-2{,}8$; a tanulási ráta miatt a becslés csak félútig mozdul felé. A sok kis lépés átlagolja a zajos
+tapasztalatokat – ugyanaz az elv, mint a gradiens módszernél.
+\end{megoldas}
+
+\begin{feladat}{A diszkontálás horizontja}{rl-f5}
+Mekkora a hozam, ha az ágens minden lépésben $-1$ jutalmat kap, és sosem ér célba, $\gamma=0{,}9$, illetve $0{,}99$ esetén?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:rl-f5}]
+\Modell
+Mértani sor: $G=\sum_{k=0}^\infty\gamma^k(-1)=-1/(1-\gamma)$.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+10.5: diszkontált végtelen sor: -1/(1 - gamma), gamma = 0.9: -10.0; gamma = 0.99: -100.0
+\end{kimenet}
+
+\Eredmeny
+$-10$, illetve $-100$.
+
+\Ertelmezes
+A diszkontálás a folytonos feladatoknál véges hozamot biztosít; az $1/(1-\gamma)$ mennyiség az ágens ,,tervezési horizontja'' lépésekben. A
+\ref{pel:rl-cstr}.\ példában $\gamma=0{,}9$, azaz kb.\ 10 lépés (5 perc) – ez a reaktor néhány tized perces időállandóihoz elegendő.
+\end{megoldas}

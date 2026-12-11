@@ -1,0 +1,376 @@
+% =====================================================================
+%  II. kötet, 8. fejezet – Neurális hálózatok
+%  Forrás: NN_v1 (Kummer A.), regression_nn.py, Regression.m
+% =====================================================================
+\chapter{Neurális hálózatok}\label{ch:neuralis}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A mesterséges neurális hálózatok rugalmas, nemlineáris függvényközelítők: ugyanaz a szerkezet tanulhat
+regressziót, osztályozást, képfelismerést vagy dinamikus modellt. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a mesterséges neuron felépítését és a szokásos aktivációs függvényeket;
+  \item kézzel ki tudja számítani egy előrecsatolt háló kimenetét, és meg tudja számolni a paramétereit;
+  \item érti a hiba-visszaterjesztés (backpropagation) elvét és a tanítás menetét (epoch, köteg, tanulási ráta, Adam);
+  \item felismeri a túltanulást, és védekezni tud ellene (validációs halmaz, korai leállítás, regularizáció);
+  \item neurális hálós regressziós modellt és dinamikus soft sensort tud építeni.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Miért neurális háló?}\label{sec:nn-miert}
+% ---------------------------------------------------------------------
+
+Egy kép a kamera számára csak számok mátrixa: mit illesszünk rá, melyik sor vagy oszlop a fontos? Annak eldöntésére, hogy a képen
+autó van-e, nem tudunk egyszerű képletet felírni – a gépet, mint a gyerekeket, példákkal kell megtanítani. A neurális hálózatok erre
+képesek, és ugyanez a képesség hasznos a folyamatmérnökségben is, ahol a bemenetek és a kimenet kapcsolata nemlineáris és nem ismert
+(soft sensorok, surrogate modellek, képalapú minőségellenőrzés). A módszer nem új: a mesterséges neuron (McCulloch és Pitts, 1943), a
+perceptron (Rosenblatt, 1958) és a hiba-visszaterjesztés (Rumelhart, Hinton és Williams, 1986) évtizedek óta ismert; az áttörést a nagy
+adatmennyiség és a számítási kapacitás hozta.
+
+% ---------------------------------------------------------------------
+\section{A mesterséges neuron és a hálózat}\label{sec:nn-neuron}
+% ---------------------------------------------------------------------
+
+\paragraph{A neuron.} A biológiai neuron mintájára (dendrit, sejtmag, axon) a mesterséges neuron bemenetei ($x_1,\dots,x_p$) más
+neuronokból vagy a környezetből érkeznek; ehhez jön egy konstans, $x_0=1$ értékű \emph{torzítás} (bias). A bemeneteket súlyozzuk
+($w_0,\dots,w_p$ – a súlyok a paraméterek, a kapcsolatok erősségei); a neuron bemenete a súlyozott összeg, kimenete ennek az
+\emph{aktivációs} (átviteli) függvénnyel transzformált értéke:
+\begin{equation}
+  I=w_0x_0+w_1x_1+\dots+w_px_p=\vect w^\mathsf T\vect x,\qquad V=f(I).
+  \label{eq:nn-neuron}
+\end{equation}
+A kimenet más neuronok bemenete lehet. A bemeneteket standardizáljuk, hogy a súlyozott összeg ne telítse az aktivációs függvényt.
+
+\paragraph{Aktivációs függvények.}
+\begin{equation}
+  f_\text{lépcső}(x)=\begin{cases}0,&x<0\\1,&x\ge0\end{cases},\quad
+  \tanh x=\frac{e^x-e^{-x}}{e^x+e^{-x}},\quad
+  \sigma(x)=\frac1{1+e^{-x}},\quad
+  \mathrm{ReLU}(x)=\max(0,x).
+  \label{eq:nn-aktivacio}
+\end{equation}
+A lépcsőfüggvény (a perceptroné) nem deriválható, ezért gradiensalapú tanításra nem alkalmas. A szigmoid a $(0,1)$, a tanh a $(-1,1)$
+tartományba képez (a tanh szimmetrikus, ezért a rejtett rétegekben gyakran jobb); mindkettő nagy $|x|$-nél telítődik, a deriváltjuk
+eltűnik. A ReLU egyszerű és nem telítődik pozitív irányban, ezért a mély hálókban ez a leggyakoribb. Regressziónál a kimeneti neuron
+többnyire lineáris ($f(x)=x$), osztályozásnál szigmoid vagy softmax.
+
+\paragraph{Előrecsatolt hálózat.} A neuronok \emph{rétegeket} alkotnak: a \emph{bemeneti} réteg csak a modell változóit tartalmazza,
+a \emph{rejtett} rétegek összekapcsolják a bemeneti és a kimeneti réteget, a \emph{kimeneti} réteg minden neuronjának kimenete a modell
+egy kimenete. Előrecsatolt hálóban (feed-forward network, FFN) egy rétegen belül nincs kapcsolat, minden neuron csak a következő réteggel
+áll kapcsolatban, és réteg nem ugorható át. A háló paraméterei: a bemeneti neuronok száma (= a bemenetek száma) és a kimeneti
+neuronok száma (= a kimenetek száma) – ezeket a feladat adja –, valamint a szabadon választható rejtett rétegek száma, rétegenkénti
+neuronszáma és a súlyok. Egy rejtett rétegű háló $p$ bemenettel, $h$ rejtett és egy kimeneti neuronnal
+\begin{equation}
+  \hat y=\vect w_2^\mathsf T\,f(\mat W_1\vect x+\vect b_1)+b_2,
+  \label{eq:nn-ffn}
+\end{equation}
+paramétereinek száma $ph+h+h+1$. Az \emph{univerzális approximációs tétel} szerint elegendően sok rejtett neuronnal egy rejtett réteg
+is tetszőleges folytonos függvényt tetszőleges pontossággal közelít egy korlátos tartományon – a kérdés az, hogy véges adatból mennyire
+jól tanulható meg.
+
+\begin{pelda}{Előreterjesztés kézzel}{nn-elore}
+Egy 3--2--1 felépítésű háló bemenete $\vect x=(1;-1;2)$, a rejtett réteg súlyai $\mat W_1=\begin{bmatrix}0{,}5&-0{,}1&-0{,}2\\0{,}6&0{,}1&0{,}7\end{bmatrix}$,
+a kimeneti súlyok $\vect w_2=(0{,}1;-0{,}2)$, torzítás nincs; az aktiváció $f(x)=e^x/(1+e^x)$. Mekkora a becslés, és mekkora a négyzetes
+hiba, ha a mért kimenet 2?
+
+\Modell
+$\vect I_1=\mat W_1\vect x$, $\vect O_1=f(\vect I_1)$, $I_2=\vect w_2^\mathsf T\vect O_1$, $\hat y=f(I_2)$, hiba $(2-\hat y)^2$.
+
+\Szamitas
+$I_{1,1}=0{,}5+0{,}1-0{,}4=0{,}2$, $I_{1,2}=0{,}6-0{,}1+1{,}4=1{,}9$; $O_1=(0{,}55;\,0{,}87)$; $I_2=0{,}055-0{,}174=-0{,}119$.
+\matlabresz{k2/ch08/fejezet08_peldak.m}{pelda1}
+\begin{kimenet}
+rejtett réteg: I1 = [0.200 1.900], O1 = [0.550 0.870]
+kimenet: I2 = -0.1190, y = 0.4703; hiba (2 - y)^2 = 2.3400
+\end{kimenet}
+
+\Eredmeny
+$\hat y=0{,}470$; a négyzetes hiba 2,34.
+
+\Ertelmezes
+A háló a szigmoid kimenet miatt legfeljebb 1-et adhat ki: a 2-es célérték elérhetetlen – a kimeneti aktivációt a célváltozó
+tartományához kell választani (regressziónál lineáris kimenet), vagy a célváltozót kell skálázni. A tanítás feladata, hogy a súlyokat
+úgy változtassa, hogy a hiba csökkenjen (\ref{fel:nn-f3}.\ feladat).
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{A háló tanítása}\label{sec:nn-tanitas}
+% ---------------------------------------------------------------------
+
+\paragraph{A szerkezet megválasztása.} Kis réteg- és neuronszámmal kezdünk (pl.\ egy rejtett réteg, kevés neuron); ha a modell nem elég
+pontos, előbb a neuronok, majd a rétegek számát növeljük – mindkettő bonyolultabbá teszi a modellt. A paramétereket úgy határozzuk
+meg, hogy a tanítómintákon ($Y_i,X_{1i},\dots,X_{pi}$, $i=1,\dots,n$) a becslések ($V_i$) hibája minimális legyen:
+$E=\sum_i(Y_i-V_i)^2$.
+
+\paragraph{Hiba-visszaterjesztés.} A tanítás menete: (1) véletlen kezdősúlyok; (2) előreterjesztés: a bemenetből kiszámítjuk a
+kimenetet és a hibát; (3) visszaterjesztés: a hiba gradiensét a láncszabállyal rétegről rétegre visszafelé számítjuk, és a súlyokat a
+gradienssel ellentétes irányba módosítjuk (\cref{sec:rg-gradiens}); (4) ugyanezt a többi mintára; az összes minta egyszeri feldolgozása
+egy \emph{epoch} (ciklus); annyi epochot futtatunk, amennyi a hiba minimalizálásához kell. A \eqref{eq:nn-ffn} hálónál, tanh rejtett
+aktivációval és $J=\frac1{2n}\sum(\hat y_i-y_i)^2$ célfüggvénnyel, $e_i=\hat y_i-y_i$ és $\vect h_i=\tanh(\mat W_1\vect x_i+\vect b_1)$
+jelöléssel:
+\begin{equation}
+  \frac{\partial J}{\partial\vect w_2}=\frac1n\sum_ie_i\vect h_i,\qquad
+  \boldsymbol\delta_i=e_i\,\vect w_2\odot(1-\vect h_i^2),\qquad
+  \frac{\partial J}{\partial\mat W_1}=\frac1n\sum_i\boldsymbol\delta_i\vect x_i^\mathsf T,\qquad
+  \frac{\partial J}{\partial\vect b_1}=\frac1n\sum_i\boldsymbol\delta_i ,
+  \label{eq:nn-backprop}
+\end{equation}
+ahol $\odot$ az elemenkénti szorzás és $\tanh'=1-\tanh^2$: a kimeneti hiba a súlyokon keresztül ,,visszaterjed'' a rejtett rétegre.
+
+\paragraph{Köteg, epoch, optimalizáló.} A gradienst számíthatjuk minden mintával (teljes köteg), egyenként (sztochasztikus) vagy
+csomagonként (mini-batch); egy epoch alatt minden mintát egyszer használunk. A tanulási ráta helyett ma többnyire adaptív optimalizálót
+használunk: az \emph{Adam} a gradiens mozgóátlagával (lendület, $m$) és a négyzetének mozgóátlagával ($v$) paraméterenként skálázza a
+lépést, $\theta\leftarrow\theta-\eta\,\hat m/(\sqrt{\hat v}+\epsilon)$ (a $\hat{}$ a kezdeti torzítás korrekcióját jelöli). A célfüggvény
+nem konvex: a kezdősúlyok különböző lokális minimumokba vezethetnek, ezért a véletlen kezdés miatt a tanítás eredménye futásról
+futásra kissé eltér (a könyvben determinisztikus kezdősúlyokat használunk).
+
+\paragraph{Túltanulás.} A modell bonyolultságával a pontosság nő, az értelmezhetőség csökken (lineáris regresszió $\to$ fa $\to$
+együttes $\to$ neurális háló), és nő a túltanulás veszélye: a sok paraméterű háló a tanítóadatok zaját is megtanulja. Védekezés: (1)
+\emph{validációs halmaz} és \emph{korai leállítás} – a tanítás közben figyeljük a validációs hibát, és a minimumánál vett súlyokat
+tartjuk meg; (2) \emph{regularizáció} – L2-büntetés a súlyokra (,,weight decay''), mint a ridge-regressziónál, vagy véletlen
+neuronkiejtés (dropout); (3) több adat, kisebb háló.
+
+\begin{pelda}{Az erőmű teljesítménye neurális hálóval}{nn-ccpp}
+Tanítsunk egy 4--10--1 felépítésű hálót (tanh rejtett réteg, lineáris kimenet) a CCPP adatokra! A 6426 tanítóminta ötödét validációra
+tartjuk vissza; a teszthalmaz a \cref{ch:regresszio} szerinti.
+
+\Modell
+\eqref{eq:nn-ffn}, standardizált bemenetek és kimenet; kezdősúlyok $\mathcal N(0,1/p)$, illetve $\mathcal N(0,1/h)$; hiba-visszaterjesztés
+\eqref{eq:nn-backprop} teljes köteggel, Adam ($\eta=0{,}03$), 5000 epoch, korai leállítás a validációs RMSE minimumánál.
+
+\Szamitas
+\matlabkod{k2/ch08/mlp_tanit.m}
+\matlabresz{k2/ch08/fejezet08_peldak.m}{pelda2}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+4-10-1 háló, 61 paraméter; legjobb validációs epoch: 4341
+RMSE [MW]: tanító 4.064, validációs 3.903, teszt 4.054 (lineáris regresszió: 4.542)
+\end{kimenet}
+
+\Eredmeny
+A háló teszthibája \SI{4.05}{MW} – 11\,\%-kal kisebb a lineáris modellénél, és jobb a harmadfokú polinoménál (4,17), de elmarad a
+bagging-együttesétől (3,44). A tanító- és a validációs hiba együtt csökken (\cref{fig:nn-ccpp}).
+
+\Ertelmezes
+A 61 paraméteres háló a hőmérséklet-függés görbületét megtanulja, és nem tanul túl: 5140 tanítóminta mellett a validációs hiba sem nő.
+(A Python-változat a 4535.\ epochnál áll meg, teszthibája 4,055: a hosszú, nemkonvex tanítás a kerekítési különbségeket kissé felnagyítja, az eredmény statisztikusan azonos.) Hogy itt a fa-együttes jobb, az táblázatos adatoknál gyakori: kevés bemenetnél a háló előnye kicsi, és a hiperparaméterek (neuronszám,
+tanulási ráta, epochok) hangolása több munkát igényel.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch08_ccpp_nn.pdf}
+\caption{A 4--10--1 háló tanulási görbéje és becslése a CCPP teszthalmazán (MATLAB).}
+\label{fig:nn-ccpp}
+\end{figure}
+
+\begin{pelda}{Túltanulás és korai leállítás}{nn-tultanulas}
+Tanítsunk egy jóval nagyobb, 4--30--1 felépítésű hálót (181 paraméter) mindössze 60 tanítómintán! Hasonlítsuk össze a 3000 epochig tartó
+tanítást, a korai leállítást (a validációs hiba minimumánál) és az L2-regularizációt ($\lambda=5$)!
+
+\Modell
+Mint az előző példában, $\eta=0{,}01$; a regularizált célfüggvény $J+\frac{\lambda}{2n}(\|\mat W_1\|^2+\|\vect w_2\|^2)$.
+
+\Szamitas
+\matlabresz{k2/ch08/fejezet08_peldak.m}{pelda3}
+\begin{kimenet}
+4-30-1 háló (181 paraméter), 60 tanítóminta; RMSE [MW] (tanító / teszt):
+  3000 epoch végén:            0.168 / 10.520
+  korai leállítás (epoch  119): 3.305 / 4.937
+  L2-regularizáció (lambda = 5): 4.377 / 5.250
+\end{kimenet}
+
+\Eredmeny
+3000 epoch után a háló szinte hibátlanul illeszti a 60 mintát (\SI{0.17}{MW}), de a teszthibája \SI{10.5}{MW}. A korai leállítás (119.\
+epoch) \SI{4.94}{MW}-os, a regularizáció \SI{5.25}{MW}-os teszthibát ad (\cref{fig:nn-tultanulas}).
+
+\Ertelmezes
+Több paraméter, mint minta: a háló ,,bemagolja'' a tanítóadatokat. A tanulási görbén jól látszik a túltanulás: a tanítóhiba tovább
+csökken, a validációs hiba egy minimum után nő. Mindkét védekezés hatásos – a korai leállítás itt jobb, mert a validációs hibát közvetlenül
+figyeli, a $\lambda$ értékét viszont külön kellene hangolni. A legjobb védekezés azonban a több adat: a teljes tanítóhalmazzal ugyanez a
+feladat 4,05-ös teszthibát adott.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{k2_ch08_tultanulas.pdf}
+\caption{A túltanulás képe: a tanító- és a validációs hiba 60 tanítóminta és 181 paraméter mellett (MATLAB).}
+\label{fig:nn-tultanulas}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Dinamikus modellek és további hálótípusok}\label{sec:nn-dinamikus}
+% ---------------------------------------------------------------------
+
+A statikus háló a késleltetett bemenetekkel (\cref{sec:rg-soft-sensor}) dinamikus modellé válik: ha a bemenetek csak a mért változók
+múltbeli értékei, nemlineáris FIR-modellt, ha a kimenet múltbeli értékei is, NARX-modellt (Nonlinear AutoRegressive with eXogenous
+inputs) kapunk. A \emph{rekurrens} hálók (RNN, LSTM, GRU) belső állapotot tartanak fenn, így a dinamikát maguk tanulják meg (9.\
+fejezet). A \emph{konvolúciós} hálók (CNN) képek és jelek helyi mintázatait ismerik fel súlymegosztással – a képalapú minőségellenőrzés
+eszközei. Az \emph{autoenkóder} (\cref{sec:dr-egyeb}) a dimenziócsökkentés nemlineáris változata. A képfelismerés klasszikus
+gyakorlópéldája a kézzel írt számjegyek osztályozása: 5000 darab $20\times20$-as szürkeárnyalatos kép, azaz egy $5000\times400$-as
+$\mat X$ mátrix és a számjegyek $5000$ elemű címkevektora.
+
+\begin{pelda}{Dinamikus neurális soft sensor a debutanizerhez}{nn-debutanizer}
+Tanítsunk egy 35--10--1 hálót a debutanizer késleltetett bemeneteire (\ref{pel:rg-debutanizer}.\ példa)! Az adatsor első felének első
+80\,\%-a a tanító-, a többi a validációs halmaz; a második fél a teszthalmaz.
+
+\Modell
+\eqref{eq:nn-ffn}, 371 paraméter; Adam ($\eta=0{,}003$), legfeljebb 2000 epoch, korai leállítás és L2-regularizáció ($\lambda=50$).
+
+\Szamitas
+\matlabresz{k2/ch08/fejezet08_peldak.m}{pelda4}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+35-10-1 háló (371 paraméter), legjobb epoch 279: tanító RMSE 0.0379, teszt RMSE 0.1191 (lineáris: 0.1277, PLS: 0.1247)
+\end{kimenet}
+
+\Eredmeny
+A háló teszthibája 0,119 – kisebb a lineáris (0,128) és a PLS-modellénél (0,125); a tanítóhiba azonban harmada a teszthibának.
+
+\Ertelmezes
+A nemlineáris dinamikus modell javít, de a tanító- és a teszthiba közötti nagy rés mutatja, hogy a korlát nem a modell rugalmassága,
+hanem az adatok: a két adatfél üzemállapota eltér, és a 2400 mintás idősor a kolonna összes viselkedését nem fedi le. Ipari
+alkalmazásban a soft sensort ezért rendszeresen újratanítjuk vagy adaptívan frissítjük, és a bizonytalanságát is becsüljük.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:nn-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A neuron a bemenetek súlyozott összegét (torzítással) aktivációs függvénnyel (lépcső, tanh, szigmoid, ReLU) alakítja kimenetté; az
+        előrecsatolt háló rétegekből áll.
+  \item A bemeneti és kimeneti neuronok számát a feladat adja; a rejtett rétegek és neuronok számát kicsiből kiindulva növeljük.
+  \item Tanítás: előreterjesztés, a hiba visszaterjesztése a láncszabállyal, gradiens alapú (pl.\ Adam) frissítés; epoch, köteg.
+  \item Túltanulás ellen: validációs halmaz és korai leállítás, L2-regularizáció, dropout, több adat.
+  \item Késleltetett bemenetekkel a háló dinamikus soft sensor; rekurrens és konvolúciós hálók idősorokhoz és képekhez.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch08} mappában találhatók: \texttt{fejezet08\_peldak.m}, \texttt{mlp\_init.m},
+\texttt{mlp\_elore.m}, \texttt{mlp\_tanit.m}. A hálót a jobb követhetőség és a Python-változattal való egyezés kedvéért saját kód
+tanítja; a MATLAB-ban erre a \texttt{fitrnet}, \texttt{fitcnet} (Statistics and Machine Learning Toolbox), illetve a Deep Learning Toolbox
+\texttt{trainnet}, \texttt{trainingOptions} függvényei és a \emph{Deep Network Designer} alkalmazás szolgál (a tárgy \texttt{Regression.m}
+mintakódja a \texttt{fitrnet}-et használja).
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/08\_neuralis\_halok.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:nn-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Két rejtett réteg kézzel}{nn-f1}
+Egy 4--2--2--1 háló aktivációja $f(x)=1/(1+e^{-x})$ minden rétegben, torzítás nincs. A súlyok:
+$\mat W_{I1}=\begin{bmatrix}0{,}4&0{,}1&0{,}3&-0{,}2\\0{,}2&-0{,}5&0{,}6&0{,}3\end{bmatrix}$,
+$\mat W_{I2}=\begin{bmatrix}0{,}5&0{,}3\\-0{,}1&0{,}2\end{bmatrix}$, $\vect w_{2O}=(0{,}2;\,0{,}25)$; a bemenet $\vect x=(-1;2;1;0{,}5)$.
+Mekkora a predikciós hiba, ha a mért kimenet 0,5?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nn-f1}]
+\Modell
+$\vect h_1=f(\mat W_{I1}\vect x)$, $\vect h_2=f(\mat W_{I2}\vect h_1)$, $\hat y=f(\vect w_{2O}^\mathsf T\vect h_2)$, hiba $(0{,}5-\hat y)^2$.
+
+\Szamitas
+$\mat W_{I1}\vect x=(-0{,}4+0{,}2+0{,}3-0{,}1;\ -0{,}2-1{,}0+0{,}6+0{,}15)=(0;\,-0{,}45)$.
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+8.1: h1 = [0.5000 0.3894], h2 = [0.5907 0.5070], y = 0.5609, hiba (0.5 - y)^2 = 0.003711
+\end{kimenet}
+
+\Eredmeny
+$\hat y=0{,}561$; a négyzetes hiba $0{,}0037$.
+
+\Ertelmezes
+A háló becslése már közel van a mért értékhez. Figyeljük meg, hogy a szigmoid kimenetű háló kimenete a $(0,1)$ intervallumba esik – ez itt
+megfelel, mert a célérték is ebben van.
+\end{megoldas}
+
+\begin{feladat}{Paraméterek száma}{nn-f2}
+Hány paramétere (súly és torzítás) van a 4--10--1, a 35--10--1, a számjegyfelismerő 400--25--10 és egy kétrejtett rétegű 4--30--30--1
+hálónak?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nn-f2}]
+\Modell
+Rétegenként (bemenetek + 1) $\times$ neuronok.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+8.2: paraméterek: 4-10-1: 61, 35-10-1: 371, 400-25-10: 10285, 4-30-30-1: 1111
+\end{kimenet}
+
+\Eredmeny
+61, 371, 10\,285 és 1111 paraméter.
+
+\Ertelmezes
+A paraméterek száma a bemenetek számával és a rétegek szélességével gyorsan nő. Ökölszabály, hogy a tanítóminták száma legyen jóval
+nagyobb a paraméterek számánál – a 371 paraméteres debutanizer-hálónál 949 tanítóminta kevés, ezért kellett erős regularizáció.
+\end{megoldas}
+
+\begin{feladat}{Egy gradienslépés}{nn-f3}
+Számítsa ki a \ref{pel:nn-elore}.\ példa négyzetes hibájának gradiensét a kimeneti súlyok szerint analitikusan és numerikusan
+(középponti differenciával)! Hogyan változik a becslés egy $\eta=0{,}5$-ös lépés után?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nn-f3}]
+\Modell
+$E=(2-\hat y)^2$, $\hat y=f(\vect w_2^\mathsf T\vect O_1)$, $f'=f(1-f)$: $\partial E/\partial\vect w_2=-2(2-\hat y)\,\hat y(1-\hat y)\,\vect O_1$.
+Numerikusan $[E(w+\delta)-E(w-\delta)]/(2\delta)$, $\delta=10^{-6}$.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+8.3: dE/dw2 analitikusan [-0.41906 -0.66299], numerikusan [-0.41906 -0.66299]; egy lépés (eta = 0.5) után y = 0.5707
+\end{kimenet}
+
+\Eredmeny
+A gradiens $(-0{,}419;\,-0{,}663)$, a két számítás egyezik; egy lépés után a becslés $0{,}470\to0{,}571$.
+
+\Ertelmezes
+A negatív gradiens mindkét súlyt növeli, így a kimenet a célérték felé mozdul. A numerikus gradiens a hiba-visszaterjesztés
+programjának ellenőrzésére (,,gradient check'') szokásos eljárás.
+\end{megoldas}
+
+\begin{feladat}{Aktivációs függvények}{nn-f4}
+Számítsa ki a lépcső-, a tanh, a szigmoid és a ReLU-függvény értékét $x=-1$, 0 és 2 helyen!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nn-f4}]
+\Modell
+\eqref{eq:nn-aktivacio}.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+8.4: x = -1, 0, 2: lépcső 0 1 1 ; tanh -0.7616 0.0000 0.9640 ; szigmoid 0.2689 0.5000 0.8808 ; ReLU 0 0 2
+\end{kimenet}
+
+\Eredmeny
+Lépcső: 0, 1, 1; tanh: $-0{,}762$; 0; 0,964; szigmoid: 0,269; 0,5; 0,881; ReLU: 0, 0, 2.
+
+\Ertelmezes
+A tanh és a szigmoid kapcsolata $\tanh x=2\sigma(2x)-1$; a tanh nulla körül szimmetrikus. Már $x=2$-nél a tanh 0,96 – a telítés közelében a
+derivált ($1-\tanh^2\approx0{,}07$) kicsi, ezért a nem standardizált bemenetek lassítják a tanítást.
+\end{megoldas}
+
+\begin{feladat}{A rejtett neuronok száma}{nn-f5}
+Tanítson 4--2--1, 4--5--1 és 4--20--1 hálót a CCPP adatokra ($\eta=0{,}01$, 1500 epoch, korai leállítás)! Hogyan függ a teszthiba a
+neuronszámtól?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nn-f5}]
+\Modell
+Mint a \ref{pel:nn-ccpp}.\ példában, más neuronszámmal és rövidebb tanítással.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+8.5: rejtett neuronok száma (1500 epoch): 2: teszt RMSE 4.200; 5: teszt RMSE 4.183; 20: teszt RMSE 4.097;
+\end{kimenet}
+
+\Eredmeny
+4,20; 4,18 és 4,10 MW.
+
+\Ertelmezes
+Már két rejtett neuron is jobb a lineáris modellnél (4,54): a nemlinearitás egyszerű. A neuronszám növelése kis javulást hoz; a sok
+mintának köszönhetően túltanulás nem jelentkezik. A szerkezet választásánál a validációs hiba dönt, és – azonos hiba mellett – a kisebb
+háló a jobb.
+\end{megoldas}

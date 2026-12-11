@@ -1,0 +1,453 @@
+% =====================================================================
+%  II. kötet, 9. fejezet – Idősorok elemzése és előrejelzése
+%  Forrás: Timeseries_MI_v0 (Kummer A.)
+% =====================================================================
+\chapter{Idősorok elemzése és előrejelzése}\label{ch:idosor}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Ha egy változó jövőbeli értékét a saját múltbeli értékeiből akarjuk megbecsülni – egy üzem
+energia- vagy gőzfogyasztását, a nyersanyagigényt, egy lassan változó minőségi jellemzőt –, idősor-elemzést végzünk. A fejezet
+végére az olvasó
+\begin{itemize}[nosep]
+  \item fel tudja ismerni az idősor összetevőit (trend, szezonalitás, ciklus, zaj), és el tudja végezni a klasszikus felbontást;
+  \item tud exponenciális simítást (egyszerű, Holt, Holt--Winters) illeszteni és előrejelzésre használni;
+  \item érti a stacionaritást, a differenciálást, az autokorrelációt és a parciális autokorrelációt;
+  \item ismeri az AR, MA, ARMA, ARIMA és SARIMA modelleket, és AR-modellt tud illeszteni, rendet választani (AIC, BIC);
+  \item időrendben bontja az adatokat, és helyesen értékeli az egy- és többlépéses előrejelzést.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Mikor idősor-elemzés?}\label{sec:ts-mikor}
+% ---------------------------------------------------------------------
+
+Egy kávézó tulajdonosa tudni szeretné, mennyi készlettel és személyzettel készüljön: hétfő reggel nagy a forgalom, pénteken és
+ünnepnapok előtt nyugalom van, hétvégén több sütemény fogy, nyáron a jegeskávé – a forgalom a naptártól függ. Az idősor-elemzést
+akkor alkalmazzuk, ha a függő változó jövőbeli értékeit a \emph{korábbi} értékei alapján, a múltban feltárt mintázatok
+(trend, szezonalitás) segítségével akarjuk előre jelezni; tipikusan keresletet, forgalmat, fogyasztást modellezünk.
+\emph{Figyelem:} attól, hogy az adatok időbélyeggel vannak rögzítve, még nem biztos, hogy idősor-módszer kell. Egy üzemi paraméter
+becslésénél (soft sensor, \cref{ch:regresszio}) általában más üzemi változók segítségével dolgozunk – a paraméter elsősorban nem
+attól függ, hogy vasárnap vagy nyár van-e, hanem a beállításoktól.
+
+A legegyszerűbb idősor-modell regresszió, amelynek prediktorai a változó saját, időben eltolt értékei: pl.\ $y_t$-t az $y_{t-1}$ és
+az $y_{t-2}$ értékéből becsüljük (\cref{sec:ts-ar}).
+
+% ---------------------------------------------------------------------
+\section{Az idősor összetevői és felbontása}\label{sec:ts-felbontas}
+% ---------------------------------------------------------------------
+
+\paragraph{Összetevők.} A \emph{trend} az adatok hosszú távú növekedése vagy csökkenése – nem kell lineárisnak lennie, és irányt is
+válthat. A \emph{szezonalitás} rögzített és ismert gyakoriságú ismétlődés, amelyet a naptár (évszak, a hét napja, napszak) okoz. A
+\emph{ciklus} nem rögzített gyakoriságú emelkedés és csökkenés (pl.\ gazdasági ciklusok, többnyire legalább kétéves időtartammal).
+Nem szabad összekeverni őket: ha az ingadozás frekvenciája változó, ciklikus, ha állandó és a naptárhoz kötött, szezonális; a ciklusok
+általában hosszabbak és változóbb nagyságúak a szezonális mintázatnál. A maradék a \emph{zaj} (hiba). Az elemzés első lépése, hogy
+felismerjük, miből áll az idősor (ehhez jó eszköz a szezononként külön görbékre bontott ábra), majd ehhez választunk módszert.
+
+\paragraph{Additív és multiplikatív felbontás.} Ha a szezonális ingadozás nagysága nem változik a szinttel, additív, ha azzal arányos
+(gazdasági adatoknál gyakori), multiplikatív felbontást használunk:
+\begin{equation}
+  y_t=S_t+T_t+R_t\qquad\text{vagy}\qquad y_t=S_t\cdot T_t\cdot R_t ,
+  \label{eq:ts-felbontas}
+\end{equation}
+ahol $S_t$ a szezonális, $T_t$ a trend--ciklus, $R_t$ a maradék összetevő. A multiplikatív felbontás logaritmálással additívvá
+alakítható: $\log y_t=\log S_t+\log T_t+\log R_t$. A \emph{szezonálisan kiigazított} adat $y_t-S_t$, illetve $y_t/S_t$.
+
+\paragraph{Mozgóátlag.} A trendet klasszikusan mozgóátlaggal választjuk le; az $m=2k+1$ ablakú mozgóátlag (,,$m$-MA'')
+\begin{equation}
+  \hat T_t=\frac1m\sum_{j=-k}^ka_jy_{t+j},
+  \label{eq:ts-ma}
+\end{equation}
+egyenlő súlyokkal $a_j=1$; súlyozott változatában a súlyok összege $m$ és többnyire szimmetrikusak ($a_{-j}=a_j$). A mozgóátlag a
+véletlen ingadozás egy részét kiszűri.
+
+\paragraph{Klasszikus felbontás.} A szezonális periódus $m$ ($m=4$ negyedéves, 12 havi adatnál, $m=7$ napi adatnál heti
+szezonalitással). (1) A trend $\hat T_t$: páratlan $m$-nél $m$-MA, párosnál $2\times m$-MA. (2) A trendmentes sor: $y_t-\hat T_t$
+(multiplikatívnál $y_t/\hat T_t$). (3) A szezonális indexek: a trendmentes sor szezononkénti átlaga (pl.\ minden hétfőé), úgy
+igazítva, hogy összegük 0 legyen (multiplikatívnál átlaguk 1); ezt a mintát ismételjük az egész idősorra: $\hat S_t$. (4) A maradék:
+$\hat R_t=y_t-\hat T_t-\hat S_t$. Korlátai: az idősor elején és végén $m/2$ pont elvész; a hirtelen változásokat elsimítja; a
+szezonális mintát állandónak tekinti; a szokatlan mintázatokat nem kezeli. Robusztusabb változata az STL (Seasonal-Trend
+decomposition using LOESS).
+
+\begin{pelda}{Egy üzem napi gőzfogyasztásának felbontása}{ts-felbontas}
+Egy vegyipari üzem napi gőzfogyasztása (szimulált adatsor, 26 hét) enyhe trendet, a munkarend miatt heti szezonalitást (hétvégén
+kisebb fogyasztás) és autokorrelált zajt tartalmaz. Végezzük el a klasszikus additív felbontást!
+
+\Modell
+$m=7$; trend 7-MA-val; szezonális indexek a trendmentes sor napok szerinti átlagaként, nulla összegre igazítva; maradék
+\eqref{eq:ts-felbontas} szerint.
+
+\Szamitas
+\matlabresz{k2/ch09/fejezet09_peldak.m}{pelda1}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+szezonális indexek (H K Sz Cs P Szo V): +8.58 +6.36 +3.60 +2.25 +0.90 -10.11 -11.57
+trend: 123.85 (4. nap) -> 126.43 (179. nap); maradék szórása 1.797
+a maradék autokorrelációja (1-3): 0.057 -0.302 -0.358
+\end{kimenet}
+
+\Eredmeny
+A szezonális indexek szerint hétfőn \SI{8.6}{t} gőzzel több, vasárnap \SI{11.6}{t}-val kevesebb fogy az átlagnál; a trend 26 hét alatt
+kb.\ \SI{2.6}{t/nap}-pal nő; a maradék szórása \SI{1.8}{t/nap} (\cref{fig:ts-felbontas}).
+
+\Ertelmezes
+A felbontás visszaadja a szimuláció szerkezetét (a valódi heti minta $+8$, $+6$, $+4$, $+3$, $+1$, $-10$, $-12$; a trend
+\SI{0.05}{t/nap} naponta). A maradék azonban nem fehérzaj: a 2.\ és 3.\ késleltetésnél negatív autokorrelációt mutat – részben a
+mozgóátlag ,,szivárgása'', részben a zaj saját autokorrelációja. A maradékot tehát még modellezhetjük (\cref{sec:ts-ar}).
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{k2_ch09_felbontas.pdf}
+\caption{A napi gőzfogyasztás klasszikus additív felbontása: idősor, trend (7-MA), szezonális összetevő és maradék (MATLAB).}
+\label{fig:ts-felbontas}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Exponenciális simítás}\label{sec:ts-simitas}
+% ---------------------------------------------------------------------
+
+Két szélsőséges előrejelzés: a \emph{naiv} becslés az utolsó megfigyelést másolja (minden súly az utolsón), $\hat y_{T+h|T}=y_T$; az
+\emph{átlag} minden múltbeli megfigyelést egyenlő súllyal vesz, $\hat y_{T+h|T}=\frac1T\sum_ty_t$. A kettő között: az időben közelebbi
+megfigyelések nagyobb súlyt kapjanak.
+
+\paragraph{Egyszerű exponenciális simítás (SES).} Az egylépéses előrejelzés a múltbeli értékek exponenciálisan csökkenő súlyú
+átlaga:
+\begin{equation}
+  \hat y_{T+1|T}=\alpha y_T+\alpha(1-\alpha)y_{T-1}+\alpha(1-\alpha)^2y_{T-2}+\dots,\qquad 0\le\alpha\le1,
+  \label{eq:ts-ses}
+\end{equation}
+ahol $\alpha$ a simítási paraméter: kis $\alpha$-nál a távolabbi múlt is számít, $\alpha\to1$-nél csak a közelmúlt. Rekurzívan, egy
+$\ell_0$ kezdőértékből: $\hat y_{t+1|t}=\alpha y_t+(1-\alpha)\hat y_{t|t-1}$; komponens alakban $\ell_t=\alpha y_t+(1-\alpha)\ell_{t-1}$,
+$\hat y_{t+h|t}=\ell_t$. Kifejtve $\hat y_{T+1|T}=\sum_{j=0}^{T-1}\alpha(1-\alpha)^jy_{T-j}+(1-\alpha)^T\ell_0$, az utolsó tag nagy $T$-nél
+elhanyagolható. Az előrejelzés ,,sík'': minden $h$-ra az utolsó simított érték – ez csak trend és szezonalitás nélküli adatnál reális.
+Az $\alpha$-t és $\ell_0$-t az egylépéses hibák négyzetösszegének ($\mathrm{SSE}=\sum_t(y_t-\hat y_{t|t-1})^2$) minimalizálásával
+becsüljük (nemlineáris optimalizálás).
+
+\paragraph{Holt lineáris trend módszere.} Szint ($\ell_t$) és trend ($b_t$) egyenlet:
+\begin{equation}
+  \begin{gathered}
+  \hat y_{t+h|t}=\ell_t+hb_t,\\
+  \ell_t=\alpha y_t+(1-\alpha)(\ell_{t-1}+b_{t-1}),\qquad
+  b_t=\beta^*(\ell_t-\ell_{t-1})+(1-\beta^*)b_{t-1};
+  \end{gathered}
+  \label{eq:ts-holt}
+\end{equation}
+az előrejelzés már nem sík, hanem a trend mentén halad. Csillapított változata a távoli jövőben vízszintes egyenesbe simítja a trendet.
+
+\paragraph{Holt--Winters-módszer.} A szezonalitással kiegészítve (additív alak, $m$ periódus, $k=\lfloor(h-1)/m\rfloor$):
+\begin{equation}
+  \begin{aligned}
+  \hat y_{t+h|t}&=\ell_t+hb_t+s_{t+h-m(k+1)},\\
+  \ell_t&=\alpha(y_t-s_{t-m})+(1-\alpha)(\ell_{t-1}+b_{t-1}),\\
+  b_t&=\beta^*(\ell_t-\ell_{t-1})+(1-\beta^*)b_{t-1},\\
+  s_t&=\gamma(y_t-\ell_{t-1}-b_{t-1})+(1-\gamma)s_{t-m}.
+  \end{aligned}
+  \label{eq:ts-hw}
+\end{equation}
+A szint a szezonálisan kiigazított érték és a szezonalitás nélküli becslés súlyozott átlaga, a szezonális index a mostani és az előző
+szezon azonos időszakának súlyozott átlaga; a szezonális értékek mindig az előző ,,idényből'' jönnek. Multiplikatív változatban
+$\hat y_{t+h|t}=(\ell_t+hb_t)s_{t+h-m(k+1)}$, és a szezonális tag osztással kerül a szint- és a szezonegyenletbe. Az ETS (Error, Trend,
+Seasonality) modellcsalád ezeket egységes, valószínűségi keretbe foglalja.
+
+\paragraph{Tanító--teszt felosztás és keresztvalidáció.} Idősornál a teszthalmaz mindig az időben legfrissebb rész, hiszen a jövő
+előrejelezhetőségét mérjük; mérete kb.\ 20\,\%, de legalább akkora, mint az előrejelzési horizont. A keresztvalidáció ,,gördülő
+ablakkal'' történik: a tanítóhalmaz mindig az adott időpontig tart, a validáció a következő pont (egylépéses), illetve a $h$-adik
+következő (többlépéses előrejelzés); az idősor eleje csak tanításra használható. A hibamértékek a regressziónál megismertek (MAE, MSE,
+RMSE; \cref{sec:rg-kiertekeles}).
+
+\begin{pelda}{A gőzfogyasztás négyhetes előrejelzése}{ts-hw}
+Illesszünk additív Holt--Winters-modellt a 26 hetes gőzfogyasztásra, és jelezzük előre a következő 4 hetet! Hasonlítsuk össze a naiv, a
+szezonális naiv (az utolsó hét ismétlése), az átlag- és az egyszerű exponenciális simítás előrejelzésével!
+
+\Modell
+\eqref{eq:ts-hw}, $m=7$; kezdőértékek az első két hétből; $\alpha\in\{0{,}05;\dots;0{,}95\}$, $\beta^*\in\{0;\,0{,}01;\,0{,}02;\,0{,}05;\,0{,}1\}$,
+$\gamma\in\{0;\,0{,}05;\,0{,}1;\,0{,}2;\,0{,}3\}$ rácson az egylépéses SSE minimuma; 28 napos előrejelzés; RMSE a 4 tesztheten.
+
+\Szamitas
+\matlabkod{k2/ch09/holt_winters.m}
+\matlabresz{k2/ch09/fejezet09_peldak.m}{pelda2}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+Holt-Winters (additív): alfa = 0.30, beta = 0.02, gamma = 0.10; egylépéses RMSE (tanító) = 2.525
+utolsó szint 125.72, trend -0.0042 t/nap/nap
+4 hetes előrejelzés RMSE: naiv 15.53, szezonális naiv 4.27, átlag 8.83, SES (alfa = 0.05) 8.00, Holt-Winters 4.05
+\end{kimenet}
+
+\Eredmeny
+A Holt--Winters-előrejelzés hibája \SI{4.05}{t/nap}, a szezonális naivé 4,27; a szezonalitást figyelmen kívül hagyó módszerek
+(naiv, átlag, SES) hibája kétszer-négyszer nagyobb (\cref{fig:ts-hw}).
+
+\Ertelmezes
+Erősen szezonális adatnál a szezonalitás kezelése a legfontosabb: már a ,,múlt heti ugyanazon nap'' is jó előrejelzés. A SES itt
+rossz választás: az optimális $\alpha=0{,}05$ a rács széle, vagyis a módszer a szezonális ingadozást átlagolni próbálja. A
+Holt--Winters-modell a szezonális naivnál csak kicsit jobb, mert a véletlen ingadozás (szórása kb.\ \SI{2.3}{t/nap}) ennél pontosabb
+előrejelzést nem enged; a becsült trend közel nulla – a 26 hét alatti kis növekedést a módszer a szinthez sorolja.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{k2_ch09_holtwinters.pdf}
+\caption{A gőzfogyasztás utolsó hetei, a Holt--Winters-modell egylépéses becslése és a 28 napos előrejelzés (MATLAB).}
+\label{fig:ts-hw}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Autokorreláción alapuló modellek}\label{sec:ts-ar}
+% ---------------------------------------------------------------------
+
+\paragraph{Stacionaritás.} Egy idősor \emph{stacioner}, ha tulajdonságai nem függnek attól, melyik időszakban vizsgáljuk: az átlaga, a
+varianciája és az autokovarianciája állandó. A trendet vagy szezonalitást tartalmazó idősor nem stacioner; a fehérzaj az. Zavarba ejtő
+eset: a trend és szezonalitás nélküli, ciklikus idősor stacioner (a ciklusok annyira szabálytalanok, hogy az időszak nem árulja el,
+hol járunk a ciklusban). A grafikus ellenőrzés mellett \emph{egységgyök-tesztekkel} dönthetünk a differenciálásról; a kiterjesztett
+Dickey--Fuller-teszt az $y_t=c+\phi_1y_{t-1}+\dots$ modellben a $H_0$: $\phi_1=1$ (nem stacioner) nullhipotézist teszteli a $H_1$:
+$\phi_1\ne1$ (stacioner) ellen. A különböző tesztek sajnos ellentmondó eredményt is adhatnak.
+
+\paragraph{Differenciálás.} A \emph{fehérzaj} bármely két időpontban statisztikailag független értékekből áll. Ha egy idősor
+differenciája fehérzaj, $y'_t=y_t-y_{t-1}=\varepsilon_t$, akkor átrendezve a \emph{véletlen bolyongás} (random walk) modelljét kapjuk:
+$y_t=y_{t-1}+\varepsilon_t$. A \emph{szezonális differencia} egy megfigyelés és az előző szezonbeli megfelelője különbsége:
+$y'_t=y_t-y_{t-m}$. Mindkettő alkalmazható, akár többször is. A \emph{késleltető} (lag, backshift) operátorral $By_t=y_{t-1}$,
+$B^2y_t=y_{t-2}$; az elsőrendű differencia $(1-B)y_t$, a másodrendű $(1-B)^2y_t=y_t-2y_{t-1}+y_{t-2}$, a $d$-szeres $(1-B)^dy_t$.
+
+\paragraph{Autokorreláció és parciális autokorreláció.} Az autokorrelációs függvény (ACF) az idősor korrelációja saját múltbeli
+értékeivel \eqref{eq:eda-autokorr}. Stacioner adatnál gyorsan lecseng; trendnél lassan, szezonalitásnál a periódusnál csúcsot mutat.
+Ha $y_t$ és $y_{t-1}$ korrelál, akkor könnyen korrelál $y_t$ és $y_{t-2}$ is – nem azért, mert $y_{t-2}$ új információt hordoz, hanem
+mert mindkettő $y_{t-1}$-gyel függ össze. A \emph{parciális autokorreláció} (PACF) ezért az $y_t$ és $y_{t-k}$ kapcsolatát a közbülső
+$1,\dots,k-1$ késleltetés hatásának kivonása után méri; az első értéke az ACF-é, a $k$-adik pedig az AR($k$) modell utolsó
+együtthatójának becslése. Kiszámítása a Durbin--Levinson-rekurzióval: $\phi_{11}=r_1$, és
+\begin{equation}
+  \phi_{kk}=\frac{r_k-\sum_{j=1}^{k-1}\phi_{k-1,j}r_{k-j}}{1-\sum_{j=1}^{k-1}\phi_{k-1,j}r_j},\qquad
+  \phi_{kj}=\phi_{k-1,j}-\phi_{kk}\phi_{k-1,k-j}.
+  \label{eq:ts-pacf}
+\end{equation}
+Fehérzajnál a minta-ACF és -PACF értékei kb.\ $\pm1{,}96/\sqrt n$ között vannak.
+
+\paragraph{Autoregresszív modell (AR).} A változó saját múltbeli értékeinek lineáris kombinációja:
+\begin{equation}
+  y_t=c+\phi_1y_{t-1}+\phi_2y_{t-2}+\dots+\phi_py_{t-p}+\varepsilon_t,
+  \label{eq:ts-ar}
+\end{equation}
+ahol $\varepsilon_t$ fehérzaj – mint egy többváltozós lineáris regresszió, amelynek bemenetei az $y_t$ eltolt értékei: AR($p$), $p$-ed
+rendű autoregresszív modell. Néhány eset: $\phi_1=0$: fehérzaj; $\phi_1=1$, $c=0$: véletlen bolyongás; $\phi_1=1$, $c\ne0$: bolyongás
+,,sodródással'' (drift); $\phi_1<0$: az átlag körül oszcillál. A modell stacioner, ha a $z^p-\phi_1z^{p-1}-\dots-\phi_p=0$ egyenlet minden gyöke
+az egységkörön belül van; ekkor az átlag $c/(1-\phi_1-\dots-\phi_p)$ (\ref{fel:ts-f4}.\ feladat).
+
+\paragraph{Mozgóátlag-modell (MA).} Nem a változó múltbeli értékeit, hanem a korábbi előrejelzések hibáit használja:
+$y_t=c+\varepsilon_t+\theta_1\varepsilon_{t-1}+\dots+\theta_q\varepsilon_{t-q}$ – MA($q$) modell. Mivel a hibatagokat nem látjuk, ez nem
+egyszerű regresszió. Nem keverendő össze a mozgóátlag-szűrővel: az a trend becslésére szolgál, az MA-modell előrejelzésre.
+
+\paragraph{ARIMA.} Az AR és az MA kombinációja (ARMA) csak stacioner idősort kezel; ezért az adatsort előbb (akár többször)
+differenciáljuk – erre utal az I (integrated). Az ARIMA($p,d,q$) modell
+\begin{equation}
+  \begin{gathered}
+  y'_t=c+\phi_1y'_{t-1}+\dots+\phi_py'_{t-p}+\theta_1\varepsilon_{t-1}+\dots+\theta_q\varepsilon_{t-q}+\varepsilon_t,\quad\text{azaz}\\
+  (1-\phi_1B-\dots-\phi_pB^p)(1-B)^dy_t=c+(1+\theta_1B+\dots+\theta_qB^q)\varepsilon_t,
+  \end{gathered}
+  \label{eq:ts-arima}
+\end{equation}
+ahol $y'_t$ a $d$-szer differenciált sor. Speciális esetek: fehérzaj ARIMA(0,0,0), véletlen bolyongás ARIMA(0,1,0) konstans nélkül,
+sodródással konstanssal, AR($p$) = ARIMA($p$,0,0), MA($q$) = ARIMA(0,0,$q$). A hosszú távú előrejelzés: $c=0$ és $d=0$ esetén nullához,
+$d=1$-nél nem nulla állandóhoz tart, $d=2$-nél egyenes; $c\ne0$-nál $d=0$ esetén az átlaghoz, $d=1$-nél egyeneshez, $d=2$-nél
+másodfokú trendhez. A \emph{SARIMA} szezonális AR-, MA- és differenciatagokkal bővít, a \emph{SARIMAX} exogén (külső) bemenetekkel,
+a \emph{VAR} több idősort modellez együtt. Ezeken túl neurális hálók (rekurrens hálók, LSTM; \cref{sec:nn-dinamikus}) és olyan
+eszközök is használatosak, mint a Facebook Prophet.
+
+\paragraph{Illesztés és rendválasztás.} A paramétereket ($\phi$, $\theta$) maximum likelihood becsléssel határozzuk meg (az AR modell
+legkisebb négyzetekkel is illeszthető). A $p$ és $q$ rendet az ACF és PACF ábrából (az AR($p$) PACF-je $p$ után levág, az MA($q$) ACF-je
+$q$ után), gyakrabban információs kritériumok minimumával választjuk, amelyek a pontosságot és a bonyolultságot mérlegelik:
+\begin{equation}
+  \begin{gathered}
+  \mathrm{AIC}=-2\log L+2(p+q+k+1),\qquad
+  \mathrm{BIC}=\mathrm{AIC}+[\log T-2](p+q+k+1),\\
+  \mathrm{AIC_c}=\mathrm{AIC}+\frac{2(p+q+k+1)(p+q+k+2)}{T-p-q-k-2},
+  \end{gathered}
+  \label{eq:ts-aic}
+\end{equation}
+ahol $L$ a likelihood, $k=1$, ha $c\ne0$. Normális hibáknál $-2\log L=T\log\hat\sigma^2+\text{állandó}$.
+
+\paragraph{Előrejelzés.} Az egyenletet úgy rendezzük, hogy bal oldalon csak $y_t$ álljon; $t$ helyére $T+h$-t írunk; a jobb oldalon a jövőbeli
+megfigyeléseket az előrejelzésükkel, a jövőbeli hibákat nullával, a múltbeli hibákat a maradékokkal helyettesítjük; és $h=1,2,\dots$-re
+rekurzívan haladunk. A többlépéses előrejelzés hibája a horizonttal nő.
+
+\begin{pelda}{AR-modell a debutanizer butántartalmára}{ts-ar}
+Vizsgáljuk meg a debutanizer butántartalmának autokorrelációs szerkezetét az adatsor első felén, válasszunk AR-rendet AIC szerint,
+és értékeljük az egy- és többlépéses előrejelzést a második felén!
+
+\Modell
+ACF és PACF \eqref{eq:ts-pacf}; AR($p$) legkisebb négyzetekkel \eqref{eq:ts-ar}, $p=1,\dots,10$, azonos mintán; $\mathrm{AIC}=N\log\hat\sigma^2+2(p+1)$,
+$\mathrm{BIC}=N\log\hat\sigma^2+\log N\,(p+1)$; rekurzív $h$ lépéses előrejelzés.
+
+\Szamitas
+\matlabkod{k2/ch09/acf_pacf.m}
+\matlabresz{k2/ch09/fejezet09_peldak.m}{pelda3}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+ACF (1-5):  0.996 0.987 0.973 0.954 0.932
+PACF (1-5): +0.996 -0.688 -0.306 -0.104 -0.016
+p      szigma       AIC       BIC
+1     0.01088  -10728.8  -10718.6
+2     0.00431  -12922.6  -12907.4
+3     0.00431  -12921.3  -12901.0
+4     0.00424  -12960.4  -12935.0
+5     0.00422  -12971.1  -12940.6
+8     0.00421  -12969.4  -12923.7
+10    0.00419  -12976.9  -12921.0
+AIC szerint p = 9; egylépéses teszt RMSE: AR 0.0053, naiv (y(t-1)) 0.0149
+h lépéses előrejelzés RMSE (h = 1, 5, 10, 20): 0.0053 0.0322 0.0830 0.1581 ; a teszt szórása 0.1746
+\end{kimenet}
+
+\Eredmeny
+Az ACF nagyon lassan cseng le; a PACF az első két késleltetésnél nagy (0,996 és $-0{,}688$), utána gyorsan csökken. A maradék szórása
+$p=1\to2$ között a harmadára esik, utána alig változik; az AIC a $p=9$-et, a BIC a táblázatban a $p=5$-öt adja. Az egylépéses
+előrejelzés hibája 0,0053 – harmada a naiv becslésének –, de 20 lépés előre már 0,158, ami közel van a teszt szórásához (0,175)
+(\cref{fig:ts-acf}).
+
+\Ertelmezes
+A butántartalom sima, erősen autokorrelált jel (a mért értéket a gázkromatográf ritkán frissíti, köztük interpolálódik): a következő
+érték a két előzőből nagyon jól becsülhető – ezért elég már egy AR(2) is. A rövid távú előrejelzés tehát könnyű, de keveset ér:
+az irányításhoz a holtidőn (\cref{ch:adatelokeszites}: kb.\ 14 minta) túli előrejelzés kell, és ott a csak saját múltra épülő modell
+már alig jobb az átlagnál. A bemenetek késleltetett értékei (ARX-modell, \cref{sec:rg-soft-sensor}) éppen ezt a hiányt pótolják. A BIC
+erősebben bünteti a paraméterek számát, ezért kisebb modellt választ – nagy mintánál ez a takarékosabb választás.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{k2_ch09_acf.pdf}
+\caption{A debutanizer butántartalmának autokorrelációs és parciális autokorrelációs függvénye a $\pm1{,}96/\sqrt n$ sávval (MATLAB).}
+\label{fig:ts-acf}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:ts-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Idősor-elemzés akkor kell, ha a jövőt a változó saját múltjából jelezzük előre; az összetevők: trend, szezonalitás, ciklus, zaj;
+        additív vagy multiplikatív felbontás mozgóátlaggal.
+  \item Exponenciális simítás: SES (sík előrejelzés), Holt (trend), Holt--Winters (trend és szezon); paraméterek az egylépéses SSE minimumából.
+  \item Stacionaritás, differenciálás, késleltető operátor; ACF és PACF a modellszerkezet felismerésére.
+  \item AR, MA, ARMA, ARIMA, SARIMA(X), VAR; rendválasztás AIC, BIC alapján; a többlépéses előrejelzés hibája a horizonttal nő.
+  \item Az értékelés időrendben történik: a teszthalmaz a legfrissebb időszak, a keresztvalidáció gördülő ablakkal.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch09} mappában találhatók: \texttt{fejezet09\_peldak.m}, \texttt{holt\_winters.m},
+\texttt{acf\_pacf.m}, \texttt{ar\_illeszt.m}. A Toolbox megfelelők: \texttt{trenddecomp}, \texttt{smoothdata}, \texttt{autocorr},
+\texttt{parcorr}, \texttt{adftest}, \texttt{arima}, \texttt{estimate}, \texttt{forecast} (Econometrics Toolbox), \texttt{ar}, \texttt{arx}
+(System Identification Toolbox); a Python-oldalon a statsmodels.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/09\_idosorok.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:ts-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Mozgóátlag kézzel}{ts-f1}
+Egy ország éves villamosenergia-eladásai (GWh) 1989-től: 2354,34; 2379,71; 2318,52; 2468,99; 2386,09; 2569,47; 2575,72. Számítsa ki az
+5-MA trendet 1991, 1992 és 1993-ra!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ts-f1}]
+\Modell
+\eqref{eq:ts-ma} $k=2$-vel: $\hat T_{1991}=\frac15(y_{1989}+\dots+y_{1993})$.
+
+\Szamitas
+\begin{kimenet}
+9.1: 5-MA (1991, 1992, 1993): 2381.53 2424.56 2463.76
+\end{kimenet}
+
+\Eredmeny
+2381,53; 2424,56; 2463,76 GWh.
+
+\Ertelmezes
+A mozgóátlag kisimítja az évenkénti ingadozást (pl.\ 1992 kiugrását), és a növekvő trendet mutatja; az első és az utolsó két évre nem
+számítható – ez a klasszikus felbontás egyik korlátja.
+\end{megoldas}
+
+\begin{feladat}{Egyszerű exponenciális simítás}{ts-f2}
+Számítsa ki a 10, 12, 11, 13, 15 idősor egylépéses SES-becsléseit $\alpha=0{,}5$-tel és $\ell_0=10$ kezdőértékkel, valamint a következő
+időpont előrejelzését!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ts-f2}]
+\Modell
+$\hat y_{t|t-1}=\ell_{t-1}$, $\ell_t=0{,}5y_t+0{,}5\ell_{t-1}$.
+
+\Szamitas
+$\ell_1=0{,}5\cdot10+0{,}5\cdot10=10$, $\ell_2=11$, $\ell_3=11$, $\ell_4=12$, $\ell_5=13{,}5$.
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+9.2: SES (alfa = 0.5, l0 = 10): egylépéses becslések 10.000 10.000 11.000 11.000 12.000 ; következő 13.5000
+\end{kimenet}
+
+\Eredmeny
+A becslések 10; 10; 11; 11; 12, a következő előrejelzés 13,5 (és ugyanennyi minden további időpontra).
+
+\Ertelmezes
+A becslés mindig ,,késik'' a növekvő sorhoz képest: a SES trend nélküli modell, emelkedő adatsornál szisztematikusan alulbecsül – ezt
+javítja a Holt-módszer trendtagja.
+\end{megoldas}
+
+\begin{feladat}{Differenciálás}{ts-f3}
+Számítsa ki a 3, 5, 9, 15, 23, 33 idősor első és második differenciáját! Milyen trendet tartalmaz az idősor?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ts-f3}]
+\Modell
+$(1-B)y_t=y_t-y_{t-1}$, $(1-B)^2y_t=y_t-2y_{t-1}+y_{t-2}$.
+
+\Szamitas
+\begin{kimenet}
+9.3: (1-B)y = 2 4 6 8 10 ; (1-B)^2 y = 2 2 2 2
+\end{kimenet}
+
+\Eredmeny
+Az első differencia lineárisan nő, a második állandó (2).
+
+\Ertelmezes
+Az idősor másodfokú trendet követ ($y_t=t^2-t+3$): kétszeres differenciálás teszi stacionerré, így ARIMA-modelljében $d=2$. Általában
+legfeljebb kétszer differenciálunk; ennél több differenciálás a zajt erősíti.
+\end{megoldas}
+
+\begin{feladat}{AR-modellek tulajdonságai}{ts-f4}
+Mekkora az $y_t=18-0{,}8y_{t-1}+\varepsilon_t$ AR(1) és az $y_t=8-1{,}3y_{t-1}-0{,}7y_{t-2}+\varepsilon_t$ AR(2) folyamat várható értéke? Stacioner-e az
+AR(2) folyamat?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ts-f4}]
+\Modell
+Stacioner esetben $E[y]=c/(1-\sum\phi_i)$; a stacionaritás feltétele, hogy a $z^2+1{,}3z+0{,}7=0$ gyökei az egységkörön belül legyenek.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+9.4: AR(1) y = 18 - 0.8 y(t-1): átlag 10.000; AR(2) y = 8 - 1.3 y(t-1) - 0.7 y(t-2): átlag 2.667, |gyökök| 0.8367 0.8367
+\end{kimenet}
+
+\Eredmeny
+Az AR(1) átlaga $18/1{,}8=10$, az AR(2)-é $8/3=2{,}667$; az AR(2) gyökei komplexek, abszolút értékük $\sqrt{0{,}7}=0{,}837<1$ – stacioner.
+
+\Ertelmezes
+A negatív $\phi_1$ miatt az AR(1) minden lépésben az átlag másik oldalára ugrik (oszcillál); az AR(2) komplex gyökei csillapodó lengést okoznak,
+amelynek periódusa a gyökök szögéből adódik (itt kb.\ 2,6 lépés).
+\end{megoldas}
+
+\begin{feladat}{Szezonális autoregresszió}{ts-f5}
+Illesszen $y_t=a+b\,y_{t-7}$ modellt a gőzfogyasztás tanítóadataira, és értékelje a 4 tesztheten (a $t-7$ napos tényleges értékekkel)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:ts-f5}]
+\Modell
+Szezonális AR(1) modell, $m=7$; legkisebb négyzetek a 8.--182.\ napra.
+
+\Szamitas
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+9.5: y(t) = a + b y(t-7) a gőzfogyasztásra: a = 10.70, b = 0.915; egylépéses (7 napos) teszt RMSE 2.78
+\end{kimenet}
+
+\Eredmeny
+$a=10{,}70$, $b=0{,}915$; a hét nappal korábbi ténylegesből készült előrejelzés hibája \SI{2.78}{t/nap}.
+
+\Ertelmezes
+A $b<1$ együttható az átlag felé ,,húzza'' a becslést (a zajt részben kiszűri), ezért jobb, mint a szezonális naiv módszer. Ez a hét napra
+előre szóló, mindig a legfrissebb adatot felhasználó előrejelzés; a Holt--Winters 4,05-ös hibája a 28 napos, frissítés nélküli
+előrejelzésre vonatkozik – a horizont tehát döntő a módszerek összehasonlításában.
+\end{megoldas}
