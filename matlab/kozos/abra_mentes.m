@@ -3,6 +3,9 @@ function abra_mentes(fig, nev, meret)
 %   abra_mentes(fig, 'ch03_alapeset', [16 9])  – méret cm-ben (szélesség, magasság).
 %   MATLAB-ban exportgraphics (vektoros), Octave-ban print -dpdf.
 if nargin < 3, meret = [16 9]; end
+if ~isempty(getenv('ABRA_NE_MENTSE'))   % pl. a GitHub-ellenőrzés: a könyv ábráit nem írja felül
+    fprintf('ábra nem mentve (ABRA_NE_MENTSE): %s\n', nev); return
+end
 gyoker = fileparts(fileparts(fileparts(mfilename('fullpath'))));   % a repó gyökere
 mappa = fullfile(gyoker, 'konyv', 'abrak');
 if ~exist(mappa, 'dir'), mkdir(mappa); end

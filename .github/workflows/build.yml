@@ -33,9 +33,10 @@ jobs:
             jupyter nbconvert --to notebook --execute --inplace "$nb"
           done
 
-      - name: MATLAB-szkriptek futtatása Octave-val (a könyv ábrái)
+      - name: MATLAB-szkriptek futtatása Octave-val (ellenőrzés; a könyv ábráit nem írja felül)
         env:
           QT_QPA_PLATFORM: offscreen
+          ABRA_NE_MENTSE: "1"
         run: |
           for d in matlab/ch*/; do
             for s in "$d"fejezet*_peldak.m; do
