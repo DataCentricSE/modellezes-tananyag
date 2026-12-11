@@ -73,15 +73,15 @@ Azonos tűrés (\texttt{RelTol} $10^{-6}$, \texttt{AbsTol} $10^{-10}$); a lépé
 \matlabresz{chB/fejezetB_peldak.m}{pelda1}
 \begin{kimenet}
 t =  1: ode45    673 lépés, y = [0.9665 3.075e-05 0.0335]
-        ode15s   110 lépés, y = [0.9665 3.075e-05 0.0335]
-t = 40: ode45  34443 lépés, y = [0.7158 9.186e-06 0.2842]
-        ode15s   215 lépés, y = [0.7158 9.186e-06 0.2842]
+        ode15s   115 lépés, y = [0.9665 3.075e-05 0.0335]
+t = 40: ode45  34454 lépés, y = [0.7158 9.186e-06 0.2842]
+        ode15s   182 lépés, y = [0.7158 9.185e-06 0.2842]
 a Jacobi-mátrix sajátértékei t = 40-nél: -3.393e+03, -2.142e-02 és 0 (anyagmegmaradás)
 merevségi arány: 1.58e+05
 \end{kimenet}
 
 \Eredmeny
-A két megoldó ugyanazt az eredményt adja, de az \texttt{ode45} 40-es végidőig 34\,443 lépést tesz, az \texttt{ode15s} 215-öt; a
+A két megoldó ugyanazt az eredményt adja, de az \texttt{ode45} 40-es végidőig 34\,454 lépést tesz, az \texttt{ode15s} 182-t; a
 merevségi arány $1{,}6\cdot10^5$ (\cref{fig:fB-robertson}).
 
 \Ertelmezes
