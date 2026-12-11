@@ -10,7 +10,7 @@
 *.lot
 *.bbl
 *.blg
-konyv/main.pdf
+main.pdf
 # Python / Jupyter
 __pycache__/
 .ipynb_checkpoints/
@@ -19,3 +19,4 @@ __pycache__/
 octave-workspace
 # Az eredeti Moodle-anyagok (szerzői jog, hallgatói adatok) nem kerülnek a repóba
 forras/
+python/abrak/

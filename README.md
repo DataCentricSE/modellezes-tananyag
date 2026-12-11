@@ -1,15 +1,16 @@
 # Modellezés (VEMKFOM458M) – könyvszerű tananyag
 
 A Pannon Egyetem *Modellezés* tárgyának önállóan tanulható jegyzete:
-elmélet, kidolgozott példák, megoldott feladatok, valamint fejezetenkénti
-gyakorlatok **Python** (Jupyter) és **MATLAB** nyelven. A két nyelv
-ugyanazokat a számokat adja, mint amelyek a könyvben szerepelnek.
+elmélet, kidolgozott példák, megoldott feladatok. A könyvben a **MATLAB**-kódok
+és azok eredményei szerepelnek; ugyanezek a gyakorlatok **Python**-notebookként
+(Jupyter) ebben a repóban érhetők el, azonos eredményekkel.
 
 ## Szerkezet
 
 | Mappa | Tartalom |
 |---|---|
-| `konyv/` | LaTeX forrás (`main.tex`, `preambulum.tex`, `fejezetek/`, `abrak/`) |
+| `main.tex` | a könyv fő fájlja (Overleafen is ez a fő dokumentum) |
+| `konyv/` | LaTeX forrás (`preambulum.tex`, `fejezetek/`, `abrak/` – az ábrákat a MATLAB-szkriptek készítik) |
 | `python/` | fejezetenként `NN_nev.ipynb` (példák, ábrák) és `NN_nev_exercises.ipynb` (feladatok); a `.py` fájlok a notebookok jupytext-párjai |
 | `matlab/chNN/` | fejezetenként `fejezetNN_peldak.m`, `fejezetNN_feladatok.m` és a függvényfájlok |
 | `docs/` | tervezési dokumentumok (fejezetszerkezet, leltár) |
@@ -20,14 +21,14 @@ A fájlnevek a nyomtatott fejezetszámmal kezdődnek (pl. `03_…` ↔ 3. fejeze
 
 ```bash
 pip install -r requirements.txt
-cd python && jupyter nbconvert --to notebook --execute --inplace 03_redukalt_modellek.ipynb   # ábrák → konyv/abrak
-cd ../matlab/ch03 && matlab -batch fejezet03_peldak    # vagy: octave --eval fejezet03_peldak
-cd ../../konyv && latexmk -pdf main.tex
+cd matlab/ch03 && matlab -batch fejezet03_peldak    # eredmények + ábrák → konyv/abrak (vagy: octave --eval fejezet03_peldak)
+cd ../.. && latexmk -pdf main.tex
+cd python && jupyter nbconvert --to notebook --execute --inplace 03_redukalt_modellek.ipynb   # Python-változat
 ```
 
 A notebookot a `.py` párjából lehet újragenerálni: `jupytext --to ipynb python/03_redukalt_modellek.py`.
-A könyvben szereplő Python-részletek a `.py` fájlok `# <<név>>` … `# <<név_vege>>` jelölései
-közül kerülnek be, így a könyv és a kód nem térhet el egymástól.
+A könyvben szereplő MATLAB-részletek a szkriptek `% <<név>>` … `% <<név_vege>>` jelölései
+közül, a függvények teljes egészükben kerülnek be, így a könyv és a kód nem térhet el egymástól.
 
 Minden push után a GitHub Action lefuttatja a notebookokat és a MATLAB-szkripteket (Octave-val),
 lefordítja a könyvet, és a PDF-et artefaktként elérhetővé teszi.

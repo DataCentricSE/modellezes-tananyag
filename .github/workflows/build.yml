@@ -17,7 +17,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-recommended texlive-latex-extra texlive-pictures \
             texlive-science texlive-lang-european texlive-fonts-recommended \
-            latexmk octave gnuplot-nox fonts-dejavu-core
+            latexmk octave gnuplot-qt ghostscript fonts-dejavu-core
 
       - uses: actions/setup-python@v5
         with:
@@ -26,23 +26,24 @@ jobs:
       - name: Python-csomagok
         run: pip install -r requirements.txt
 
-      - name: Notebookok futtatása (ábrák előállítása)
+      - name: Python-notebookok futtatása
         working-directory: python
         run: |
           for nb in [0-9][0-9]_*.ipynb; do
             jupyter nbconvert --to notebook --execute --inplace "$nb"
           done
 
-      - name: MATLAB-szkriptek futtatása Octave-val
+      - name: MATLAB-szkriptek futtatása Octave-val (a könyv ábrái)
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           for d in matlab/ch*/; do
             for s in "$d"fejezet*_peldak.m; do
-              octave --no-gui --quiet --eval "graphics_toolkit('gnuplot'); set(0,'defaultfigurevisible','off'); cd('$d'); run('$(basename "$s")')"
+              octave --no-gui --quiet --eval "graphics_toolkit('gnuplot'); cd('$d'); run('$(basename "$s")')"
             done
           done
 
       - name: Könyv fordítása
-        working-directory: konyv
         run: |
           latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
           if grep -E "Reference .* undefined|multiply defined" main.log; then
@@ -52,4 +53,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: modellezes-konyv
-          path: konyv/main.pdf
+          path: main.pdf

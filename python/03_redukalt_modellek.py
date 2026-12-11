@@ -20,7 +20,8 @@
 # 3. a gyors (RM1) és a lassú (RM2) redukált modell (3.3. példa, 3.3. feladat),
 # 4. az enzimkinetikai modell és a Michaelis–Menten-közelítés (3.4. példa, 3.4–3.5. feladat).
 #
-# A `# <<név>>` alakú megjegyzések a könyvbe átvett kódrészleteket jelölik; a futást nem befolyásolják.
+# A notebook a könyvben közölt MATLAB-kód (`matlab/ch03/fejezet03_peldak.m`) Python-változata,
+# és ugyanazokat az eredményeket adja.
 
 # %%
 import os
@@ -30,7 +31,7 @@ from scipy.integrate import solve_ivp
 from scipy.linalg import expm
 from scipy.optimize import brentq
 
-ABRA = os.path.join("..", "konyv", "abrak")   # ide mentjük a könyv ábráit
+ABRA = "abrak"   # a notebook ábrái (a könyv ábráit a MATLAB-szkript készíti)
 os.makedirs(ABRA, exist_ok=True)
 plt.rcParams.update({"figure.dpi": 110, "font.size": 10, "axes.grid": True})
 np.set_printoptions(precision=4, suppress=True)
@@ -42,7 +43,6 @@ np.set_printoptions(precision=4, suppress=True)
 # $r_1 = k_1 c_\mathrm{B}$, $r_2 = k_2 c_\mathrm{C}$, $r_3 = k_3 c_\mathrm{B}$.
 
 # %%
-# <<reszletes>>
 def merleg_reszletes(t, c, k):
     """A B<->C, B->D rendszer komponensmérlegei (részletes modell, M).
     c = [cB, cC, cD] mol/l,  k = [k1, k2, k3] 1/s."""
@@ -58,13 +58,11 @@ c0 = [1.0, 0.0, 0.0]            # mol/l
 t = np.linspace(0, 500, 501)    # s
 sol = solve_ivp(merleg_reszletes, (0, 500), c0, args=(k,), t_eval=t,
                 rtol=1e-9, atol=1e-12)
-# <<reszletes_vege>>
 
 # %% [markdown]
 # A lineáris rendszer zárt alakban is megoldható: $\mathbf{c}(t)=e^{\mathbf{A}t}\mathbf{c}_0$.
 
 # %%
-# <<sajatertek>>
 def rendszermatrix(k):
     k1, k2, k3 = k
     return np.array([[-(k1 + k3),  k2, 0.0],
@@ -76,7 +74,6 @@ lam = np.linalg.eigvals(A[:2, :2])          # cD nem hat vissza
 print("sajátértékek [1/s]:", np.sort(lam.real))
 for ti in [50, 100, 200, 500]:
     print(f"t = {ti:4d} s  c =", expm(A * ti) @ np.array(c0))
-# <<sajatertek_vege>>
 print("max. eltérés solve_ivp vs. expm:",
       np.max(np.abs(sol.y[:, 100] - expm(A * 100) @ np.array(c0))))
 
@@ -107,7 +104,6 @@ plt.show()
 # $k_1 = k_2 = 1\ \mathrm{s^{-1}}$, $k_3 = 0{,}01\ \mathrm{s^{-1}}$: a két időskála aránya kb. 400.
 
 # %%
-# <<euler>>
 def explicit_euler(f, tveg, c0, dt, *args):
     """c_{i+1} = c_i + dt * f(t_i, c_i)"""
     n = int(round(tveg / dt))
@@ -127,7 +123,6 @@ for dt in [0.5, 0.9, 1.0, 1.1]:
     _, C = explicit_euler(merleg_reszletes, 20.0, c0, dt, k_merev)
     print(f"dt = {dt:3.1f} s  c(20 s) =", C[-1])
 print("pontos:            c(20 s) =", expm(rendszermatrix(k_merev) * 20) @ np.array(c0))
-# <<euler_vege>>
 
 # %%
 fig, ax = plt.subplots(figsize=(6.2, 3.0))
@@ -151,7 +146,6 @@ plt.show()
 # $k_1 = 0{,}04$, $k_2 = 0{,}05$, $k_3 = 0{,}0005\ \mathrm{s^{-1}}$ (saját választás, $k_1\approx k_2\gg k_3$).
 
 # %%
-# <<redukalt>>
 def rm1_gyors(t, k, c0=1.0):
     """Gyors redukált modell: cD ~ 0, cB + cC = c0, B <-> C egyensúlyra áll."""
     k1, k2, _ = k
@@ -174,7 +168,6 @@ print("a részletes modell sajátértékei:", np.sort(np.linalg.eigvals(A_red[:2
 for ti in [10, 50, 1000, 2000]:
     pontos = expm(A_red * ti) @ np.array(c0)
     print(f"t = {ti:5d} s  M: {pontos}  RM1: {rm1_gyors(ti, k_red)}  RM2: {rm2_lassu(ti, k_red)}")
-# <<redukalt_vege>>
 
 # %%
 tl = np.logspace(-1, np.log10(2.0e4), 400)
@@ -199,7 +192,6 @@ plt.show()
 # $c_\mathrm{E}^0 = 0{,}02$, $c_\mathrm{S}^0 = 1\ \mathrm{mol/l}$.
 
 # %%
-# <<enzim>>
 def enzim_reszletes(t, y, p):
     """y = [cS, cES];  cE = cE0 - cES,  cP = cS0 - cS - cES."""
     k1, k2, k3, cE0 = p["k1"], p["k2"], p["k3"], p["cE0"]
@@ -221,7 +213,6 @@ for nev, p in esetek.items():
     eps_ss = p["cE0"] / (p["cS0"] + KM)        # Segel–Slemrod-kritérium
     print(f"{nev}: KM = {KM:.3g} mol/l, vmax = {vmax:.3g} mol/(l s), "
           f"tau_gyors = {tau_gyors:.3g} s, cE0/(cS0+KM) = {eps_ss:.3g}")
-# <<enzim_vege>>
 
 # %%
 def megold_enzim(p, tveg):

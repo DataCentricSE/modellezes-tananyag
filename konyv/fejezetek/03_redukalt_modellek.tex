@@ -226,10 +226,26 @@ $\cB,\cC,\cD$ (\si{mol/l}), független változó $t$ (\si{s}).
 A \eqref{eq:red-sajatertek} képlettel: $k_1+k_2+k_3=\num{0.04}$,
 $4k_2k_3=\num{0.0008}$, a gyök $\sqrt{\num{0.0016}-\num{0.0008}}=\num{0.02828}$, így
 $\lambda_1=\SI{-0.00586}{s^{-1}}$ és $\lambda_2=\SI{-0.03414}{s^{-1}}$.
-A numerikus megoldás (\texttt{solve\_ivp}, ill.\ \texttt{ode45}) és a
-mátrixexponenciális legfeljebb $\num{2.5e-11}$\,\si{mol/l}-rel tér el egymástól.
-
-\pythonkod{03_redukalt_modellek.py}{reszletes}
+A modell jobb oldalát egy MATLAB-függvény számolja; a megoldó
+szkript ezt adja át az \texttt{ode45} integrátornak, majd a zárt alakú
+megoldást a mátrixexponenciálissal (\texttt{expm}) is kiértékeli.
+A fejezet szkriptjének elején a közös beállítások:
+\matlabresz{ch03/fejezet03_peldak.m}{beallitas}
+A részletes modell függvénye (\texttt{merleg\_reszletes.m}):
+\matlabkod{ch03/merleg_reszletes.m}
+A rendszermátrixot a \texttt{rendszermatrix.m} függvény állítja elő
+\eqref{eq:red-A} szerint. A példa megoldása:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda1}
+A program kimenete:
+\begin{kimenet}
+sajátértékek [1/s]: [-0.03414 -0.005858]
+t =   50 s   c = [0.2641 0.1997 0.5363]
+t =  100 s   c = [0.1096 0.1852 0.7052]
+t =  200 s   c = [0.0463 0.1092 0.8445]
+t =  500 s   c = [0.007828 0.0189 0.9733]
+\end{kimenet}
+Az \texttt{ode45} megoldása és a mátrixexponenciális \SI{100}{s}-nál
+\num{e-11}\,\si{mol/l}-nél kevesebbel tér el egymástól.
 
 \Eredmeny
 A koncentrációk néhány időpontban (\si{mol/l}):
@@ -313,8 +329,8 @@ az explicit módszerek lépésközét a stabilitás, nem a pontosság szabja meg
 Merev rendszerekre implicit (pl.\ implicit Euler, BDF, Radau) vagy
 Rosenbrock-típusú módszereket érdemes használni, amelyek tetszőleges
 lépésköz mellett stabilak. MATLAB-ban ilyen az \texttt{ode15s} és az
-\texttt{ode23s} (a diasor példája is ez utóbbit használja), Pythonban a
-\texttt{solve\_ivp} \texttt{method="BDF"} vagy \texttt{"Radau"} beállítása.
+\texttt{ode23s} (a diasor példája is ez utóbbit használja); a nem merev
+feladatok általános megoldója az \texttt{ode45}.
 
 \begin{pelda}{Explicit Euler merev rendszeren}{red-euler}
 Legyen $k_1=k_2=\SI{1}{s^{-1}}$, $k_3=\SI{0.01}{s^{-1}}$, $c_\mathrm{B}^0=\SI{1}{mol/l}$.
@@ -328,7 +344,18 @@ A sajátértékek \eqref{eq:red-sajatertek} alapján
 $\lambda_1=\SI{-0.00499}{s^{-1}}$, $\lambda_2=\SI{-2.0050}{s^{-1}}$; a merevségi arány
 $S\approx 402$, a stabilitási határ $\Delta t_{\max}=2/\num{2.0050}=\SI{0.9975}{s}$.
 
-\pythonkod{03_redukalt_modellek.py}{euler}
+Az explicit Euler-módszer általános (tetszőleges jobb oldalú) megvalósítása:
+\matlabkod{ch03/explicit_euler.m}
+A példa megoldása és a program kimenete:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda2}
+\begin{kimenet}
+merevségi arány: 402.0   dt_max = 0.9975 s
+dt = 0.5 s   c(20 s) = [0.4502 0.4525 0.09732]
+dt = 0.9 s   c(20 s) = [0.4548 0.4487 0.09648]
+dt = 1.0 s   c(20 s) = [1.006 -0.1002 0.09466]
+dt = 1.1 s   c(20 s) = [14.98 -14 0.02409]
+pontos:         c(20 s) = [0.4503 0.4525 0.0972]
+\end{kimenet}
 
 \Eredmeny
 \begin{center}
@@ -502,7 +529,20 @@ sajátértékei $\lambda_1=\SI{-2.771e-4}{s^{-1}}$ és $\lambda_2=\SI{-0.0902}{s
 a lassú sajátérték \SI{0.25}{\percent}-kal tér el $-\keff$-től, a gyors pedig
 közel van az RM1 $-(k_1+k_2)=\SI{-0.09}{s^{-1}}$ értékéhez.
 
-\pythonkod{03_redukalt_modellek.py}{redukalt}
+A két redukált modell zárt alakú megoldása \eqref{eq:red-RM1-megoldas}
+és \eqref{eq:red-RM2-megoldas} alapján:
+\matlabkod{ch03/rm1_gyors.m}
+\matlabkod{ch03/rm2_lassu.m}
+Az összehasonlítás és a program kimenete:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda3}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+eps = 0.0125   K = 0.80   keff = 2.7778e-04 1/s   t_1/2 = 2495 s
+sajátértékek [1/s]: [-0.09022 -0.0002771]
+t =   10 s  M: [0.7327 0.2631 0.004233]  RM1: [0.7363 0.2637 0]  RM2: [0.554 0.4432 0.002774]
+t =   50 s  M: [0.5501 0.4337 0.01618]  RM1: [0.5605 0.4395 0]  RM2: [0.5479 0.4383 0.01379]
+t = 1000 s  M: [0.419 0.3371 0.2439]  RM1: [0.5556 0.4444 0]  RM2: [0.4208 0.3367 0.2425]
+t = 2000 s  M: [0.3176 0.2555 0.4269]  RM1: [0.5556 0.4444 0]  RM2: [0.3188 0.255 0.4262]
+\end{kimenet}
 
 \Eredmeny
 \begin{center}
@@ -747,9 +787,18 @@ B & \num{9}   & \num{0.2} & \num{0.0100} & \num{0.0020}\\
 \end{tabular}
 \end{center}
 A részletes modell merev ($\tau_\mathrm{gy}\approx\SI{0.01}{s}$, míg a szubsztrát
-néhány–néhány tíz másodperc alatt fogy el), ezért implicit megoldót használunk.
-
-\pythonkod{03_redukalt_modellek.py}{enzim}
+néhány–néhány tíz másodperc alatt fogy el), ezért merev rendszerekre alkalmas megoldót (\texttt{ode23s}) használunk.
+A két modell függvénye:
+\matlabkod{ch03/enzim_reszletes.m}
+\matlabkod{ch03/michaelis_menten.m}
+A paraméterkészleteket struktúrában adjuk át; a megoldás és a kimenet:
+\matlabresz{ch03/fejezet03_peldak.m}{pelda4}
+\begin{kimenet}
+KM = 0.3 mol/l  vmax = 0.2 mol/(l s)  tau_gy = 0.00769 s  eps_SS = 0.0154
+   cS(10 s) = 0.0334   cS(20 s) = 0.0001 mol/l
+KM = 9 mol/l  vmax = 0.2 mol/(l s)  tau_gy = 0.01 s  eps_SS = 0.002
+   cS(10 s) = 0.8159   cS(20 s) = 0.6647 mol/l
+\end{kimenet}
 
 \Eredmeny
 \Cref{fig:red-enzim} mutatja a két eset részletes és redukált megoldását.
@@ -800,19 +849,19 @@ Michaelis--Menten-közelítés (pontozott vonal) a két paraméterkészletre.}
 \end{osszefoglalo}
 
 \begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch03} mappában találhatók:
 \begin{itemize}[nosep,leftmargin=*]
-  \item \textbf{Python:} \texttt{python/03\_redukalt\_modellek.ipynb} (példák, ábrák, ellenőrző számítások)
-        és \texttt{python/03\_redukalt\_modellek\_exercises.ipynb} (feladatok).
-  \item \textbf{MATLAB:} \texttt{matlab/ch03/fejezet03\_peldak.m} (példák, ellenőrző számítások)
-        és \texttt{matlab/ch03/fejezet03\_feladatok.m} (feladatok); függvények:
-        \texttt{merleg\_reszletes.m}, \texttt{rendszermatrix.m}, \texttt{explicit\_euler.m},
-        \texttt{rm1\_gyors.m}, \texttt{rm2\_lassu.m}, \texttt{enzim\_reszletes.m},
-        \texttt{michaelis\_menten.m}.
+  \item \texttt{fejezet03\_peldak.m} -- a 3.1--3.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet03\_feladatok.m} -- a feladatok kiindulási szkriptje (önálló megoldáshoz);
+  \item függvények: \texttt{merleg\_reszletes.m}, \texttt{rendszermatrix.m}, \texttt{explicit\_euler.m},
+        \texttt{rm1\_gyors.m}, \texttt{rm2\_lassu.m}, \texttt{enzim\_reszletes.m}, \texttt{michaelis\_menten.m}.
 \end{itemize}
-
 \medskip
-A MATLAB-változat részletes modellje például:
-\matlabkod{ch03/merleg_reszletes.m}
+\textbf{Python-változat.} A fejezet összes példája és feladata Python nyelven
+(Jupyter notebookként) is elérhető a tárgy GitHub-repójában
+(\url{\repourl}), a \texttt{python/03\_redukalt\_modellek.ipynb} és
+\texttt{python/03\_redukalt\_modellek\_exercises.ipynb} fájlokban; ezek
+ugyanazokat az eredményeket adják.
 \end{kodbox}
 
 % ---------------------------------------------------------------------
@@ -945,7 +994,8 @@ $\KM=(20+10)/100=\SI{0.3}{mol/l}$, $\vmax=10\cdot\num{0.02}=\SI{0.2}{mol/(l.s)}$
   t_{90} = \frac{\num{0.3}\cdot\ln 10 + 1\cdot\num{0.9}}{\num{0.2}}
          = \frac{\num{0.6908}+\num{0.9}}{\num{0.2}} = \SI{7.954}{s}.
 \]
-A részletes modellből (Radau-módszer, gyökkeresés): $t_{90}=\SI{7.953}{s}$.
+A részletes modellből (\texttt{ode23s}, majd \texttt{fzero} gyökkeresés a
+$c_\mathrm{S}=\SI{0.1}{mol/l}$ időpontra): $t_{90}=\SI{7.953}{s}$.
 
 \Eredmeny
 $t_{90}=\SI{7.95}{s}$ mindkét modell szerint (eltérés \SI{0.001}{s}).

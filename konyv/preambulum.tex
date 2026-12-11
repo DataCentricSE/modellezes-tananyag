@@ -13,7 +13,7 @@
             per-mode=symbol,exponent-product=\cdot]{siunitx}
 \usepackage{booktabs,array,longtable}
 \usepackage{graphicx}
-\graphicspath{{abrak/}}
+\graphicspath{{konyv/abrak/}}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
@@ -70,10 +70,18 @@
            {Ö}{{\"O}}1 {Ü}{{\"U}}1 {Ő}{{\H{O}}}1 {Ű}{{\H{U}}}1 {–}{{--}}1,
   rangeprefix=\%\ <<, rangesuffix=>>, includerangemarker=false}
 
-% Python-részlet a python/ mappából, jelölt tartomány szerint
-\newcommand{\pythonkod}[2]{\lstinputlisting[style=python,linerange={#2-#2_vege}]{../python/#1}}
 % MATLAB-fájl (teljes) a matlab/ mappából
-\newcommand{\matlabkod}[1]{\lstinputlisting[style=matlab]{../matlab/#1}}
+\newcommand{\matlabkod}[1]{\lstinputlisting[style=matlab]{matlab/#1}}
+% MATLAB-részlet: a fájl „% <<név>>” és „% <<név_vege>>” sorai közötti rész
+\newcommand{\matlabresz}[2]{\lstinputlisting[style=matlab,linerange={#2-#2_vege}]{matlab/#1}}
+% A program kimenete (parancsablak)
+\lstnewenvironment{kimenet}[1][]{\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{black!4},
+  frame=leftline,rulecolor=\color{pekek},framerule=1.5pt,xleftmargin=6pt,columns=fullflexible,
+  keepspaces=true,extendedchars=true,inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ö}{{\"o}}1 {ü}{{\"u}}1 {ő}{{\H{o}}}1 {ű}{{\H{u}}}1 {–}{{--}}1,#1}}{}
+% A tárgy GitHub-repója (Python-változat)
+\newcommand{\repourl}{https://github.com/DataCentricSE/modellezes-tananyag}
 
 % ---------------------------------------------------------------------
 %  Dobozok
@@ -90,7 +98,7 @@
 \newtcolorbox{megoldas}[1][]{konyvdoboz,colback=white,colframe=pebordo!60,
   title={Megoldás #1},coltitle=white}
 \newtcolorbox{kodbox}{konyvdoboz,colback=kodhatter,colframe=black!40,
-  title={Kód a fejezethez},coltitle=white}
+  title={MATLAB-kód a fejezethez},coltitle=white}
 \newtcolorbox{osszefoglalo}{konyvdoboz,colback=black!3,colframe=black!60,
   title={A fejezet legfontosabb gondolatai},coltitle=white}
 \newtcolorbox{megjegyzes}{enhanced,breakable,colback=yellow!6,colframe=yellow!50!black,
