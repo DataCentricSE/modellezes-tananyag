@@ -1,0 +1,588 @@
+% =====================================================================
+%  II. kötet, 2. fejezet – Feltáró adatelemzés (EDA)
+%  Forrás: EDA_v1 (Kummer A.), MATLAB_EDA_ML
+% =====================================================================
+\chapter{Feltáró adatelemzés}\label{ch:eda}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Mielőtt bármilyen modellt építenénk, meg kell ismernünk az adatokat: milyen változók vannak,
+milyen tartományban mozognak, hogyan oszlanak el, hol vannak rendellenes értékek, és mely változók függenek össze. Ez a
+\emph{feltáró adatelemzés} (Exploratory Data Analysis, EDA). A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item el tudja helyezni az EDA-t az adattudományi folyamatban, és meg tudja különböztetni a változók típusait;
+  \item ki tudja számítani és értelmezni tudja a középértékeket (átlag, medián, módusz, súlyozott és mértani átlag) és a
+        szóródási mérőszámokat (terjedelem, variancia, szórás, relatív szórás, kvartilisek);
+  \item hisztogramot, dobozdiagramot és kvantilis--normális ábrát tud készíteni és olvasni, és az $1{,}5\,\mathrm{IQR}$-szabállyal
+        kívülállókat tud jelölni;
+  \item kovarianciát, Pearson- és Spearman-korrelációt tud számítani, korrelációs hőtérképet és pontdiagram-mátrixot tud készíteni;
+  \item felismeri, hogy az idősor jellegű folyamatadatok mintái nem függetlenek (autokorreláció).
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Az EDA helye és céljai}\label{sec:eda-cel}
+% ---------------------------------------------------------------------
+
+Az adattudományi folyamatban (CRISP-DM, \cref{ch:mi}) az EDA az \emph{adatmegértés} fázisa: az adatgyűjtés után és a
+modellezés előtt áll, de a modellezés közben is újra és újra visszatérünk hozzá. Fő céljai:
+\begin{itemize}[nosep]
+  \item \emph{anomáliák feltárása}: hibás, hiányzó, fizikailag lehetetlen vagy szokatlan értékek keresése (okuk lehet
+        műszerhiba, leállás vagy adattárolási hiba);
+  \item \emph{hipotézisek generálása}: mely változók befolyásolják a célváltozót, milyen irányban, milyen erősen;
+  \item \emph{a leíró változók közötti kapcsolatok} meghatározása (redundancia, kollinearitás – \cref{ch:mi} és 5.\ fejezet);
+  \item \emph{a leíró és a kimeneti változók közötti kapcsolat} irányának és nagyságának felmérése;
+  \item a \emph{megfelelő modellek előzetes kiválasztása} (lineáris vagy nemlineáris, statikus vagy dinamikus modell);
+  \item a hipotézisek \emph{tesztelése}, amikor már van modellünk (a maradékok elemzése).
+\end{itemize}
+A feltáró adatelemzés menete (\cref{fig:eda-menet}): az adatok betöltése, az attribútumok típusának megkülönböztetése, az
+egyváltozós, majd a többváltozós elemzés, közben a rendellenességek, a hiányzó értékek (3.\ fejezet) és a kívülállók
+kimutatása, végül a jellemzők előállítása (feature engineering).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,node distance=4mm,
+  f/.style={draw,rounded corners,fill=pekek!8,align=center,minimum height=1.0cm,text width=2.6cm}]
+  \node[f] (a) {adatok\\ betöltése};
+  \node[f,right=of a] (b) {attribútumok\\ típusa (numerikus,\\ kategorikus)};
+  \node[f,right=of b] (c) {egyváltozós\\ elemzés (grafikus,\\ nemgrafikus)};
+  \node[f,right=of c] (d) {többváltozós\\ elemzés (grafikus,\\ nemgrafikus)};
+  \node[f,below=8mm of b,fill=pebordo!8] (e) {rendellenességek,\\ hiányzó értékek};
+  \node[f,below=8mm of c,fill=pebordo!8] (g) {kívülállók\\ kimutatása};
+  \node[f,below=8mm of d,fill=pezold!12] (h) {jellemzők\\ előállítása};
+  \draw[->,thick] (a) -- (b); \draw[->,thick] (b) -- (c); \draw[->,thick] (c) -- (d);
+  \draw[->,thick] (e) -- (g); \draw[->,thick] (g) -- (h);
+  \draw[->,thick,dashed] (b) -- (e); \draw[->,thick,dashed] (c) -- (g); \draw[->,thick,dashed] (d) -- (h);
+\end{tikzpicture}
+\caption{A feltáró adatelemzés menete.}
+\label{fig:eda-menet}
+\end{figure}
+
+\paragraph{Az EDA típusai.} Két szempont szerint osztályozunk: \emph{grafikus} vagy \emph{nemgrafikus}, illetve
+\emph{egyváltozós} (univariate) vagy \emph{többváltozós} (bivariate, multivariate; többnyire két változót vizsgálunk egyszerre).
+A négy kombináció mindegyike használatos: egyváltozós nemgrafikus elemzés pl.\ az átlag, többváltozós grafikus elemzés pl.\ a
+pontdiagram. Az alkalmazható technikát az adatok típusa határozza meg. Általános szabály, hogy a többváltozós elemzésben
+vizsgált változókat előbb egyváltozós technikákkal is megvizsgáljuk.
+
+\paragraph{Adattípusok.} A változók lehetnek
+\begin{itemize}[nosep]
+  \item \emph{numerikusak}: folytonos változóról beszélünk, ha két tetszőleges érték között végtelen sok további érték lehet
+        (hőmérséklet, nyomás, koncentráció, áramlási sebesség); diszkrét numerikus a darabszám (pl.\ a leállások száma);
+  \item \emph{kategorikusak}: az értékkészlet véges sok, jól elkülönülő értékből áll, amelyek a pozitív egészek egy részhalmazára
+        egyértelműen leképezhetők. Lehetnek \emph{nominálisak} (sorrend nélküliek: katalizátortípus, beszállító, üzemmód)
+        vagy \emph{ordinálisak} (rendezett minőségjegyek: rossz/jó/kiváló minőségi osztály, 1--10 skála). A szöveges adat
+        (műszaknapló, karbantartási jegyzet) is kategorikus adattá alakítható (szövegbányászat).
+\end{itemize}
+
+\paragraph{Az adatok struktúrája.} A modellezéshez az adatokat \emph{adatmátrixba} rendezzük: a sorok a minták
+(megfigyelések, időpontok), az oszlopok a változók (leíró, azaz bemeneti, és kimeneti, azaz cél\-változók). A változók száma
+szerint egy-, két- és többdimenziós elemzésről és modellről beszélünk. Az ilyen ,,tiszta'' táblázat a legjobb eset – de egy
+27 oszlopos, több száz soros táblázatból szabad szemmel semmi nem látszik; ezért van szükség az EDA-ra.
+
+\paragraph{A példák adatai.} A fejezetben két finomítói desztillációs adatsort használunk (Előszó):
+\begin{itemize}[nosep]
+  \item \textbf{desztillációs torony}: 253 napi átlagérték (2000.\ augusztus -- 2003.\ február), 27 változó: tányér-
+        és szabályozott hőmérsékletek (\texttt{Temp1}\dots\texttt{Temp12}, \texttt{TempC1}\dots), áramlások
+        (\texttt{FlowC1}\dots\texttt{FlowC4}), nyomás (\texttt{PressureC1}), egy analizátorjel (\texttt{OC1}), néhány
+        származtatott (inverz) hőmérséklet és nyomás, valamint a célváltozó, a termék gőznyomása (\texttt{VapourPressure},
+        laboratóriumi mérés);
+  \item \textbf{debutanizer kolonna}: 2394 minta, 7 skálázott bemenet ($u_1$: fejhőmérséklet, $u_2$: fejnyomás, $u_3$:
+        refluxáram, $u_4$: a következő egységbe menő áram, $u_5$: a 6.\ tányér hőmérséklete, $u_6$, $u_7$: fenékhőmérsékletek) és a
+        célváltozó, a fenéktermék butántartalma ($y$), amelyet a valóságban egy késleltetett gázkromatográf mér.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Egyváltozós, nemgrafikus elemzés}\label{sec:eda-egyvaltozos}
+% ---------------------------------------------------------------------
+
+A minta eloszlásából (sample distribution) a sokaság eloszlására (population distribution) következtetünk. Kategorikus
+változónál ennek eszköze a \emph{tabulálás}: a kategóriák gyakoriságát (és relatív gyakoriságát) táblázatba foglaljuk, majd
+oszlop- vagy kördiagramon ábrázoljuk. Numerikus változónál a középértékeket, a szóródást, az eloszlás alakját és a kívülállókat
+vizsgáljuk.
+
+\subsection{Középértékek}
+
+Az $x_1,\dots,x_n$ minta \emph{számtani átlaga} és a $N$ elemű sokaság átlaga
+\begin{equation}
+  \bar x=\frac1n\sum_{i=1}^nx_i,\qquad \mu=\frac1N\sum_{i=1}^Nx_i.
+  \label{eq:eda-atlag}
+\end{equation}
+A \emph{medián} a rendezett minta középső eleme (páros $n$-nél a két középső átlaga): a 26, 18, 27, 12, 14, 27, 19 minta
+rendezve 12, 14, 18, 19, 26, 27, 27, a medián 19; ha egy 30-as értéket is hozzáveszünk, a medián $(19+26)/2=22{,}5$. A medián
+\emph{robusztus}: egy-egy szélsőséges érték alig változtatja, az átlagot viszont elhúzza. A \emph{módusz} a leggyakoribb érték
+(folytonos változónál a hisztogram legmagasabb oszlopa).
+
+A \emph{súlyozott átlag} $\bar x_w=\sum w_ix_i/\sum w_i$; pl.\ különböző tételekben vásárolt nyersanyag átlagára a tételek
+tömegével súlyozott egységár (nem az egységárak egyszerű átlaga). Ugyanígy számítjuk a keverékek átlagos összetételét vagy
+a különböző hozamú áramok átlagos koncentrációját.
+
+A \emph{mértani közép}
+\begin{equation}
+  \bar x_g=\sqrt[n]{x_1x_2\cdots x_n}=\exp\Bigl(\frac1n\sum_{i=1}^n\ln x_i\Bigr)
+  \label{eq:eda-mertani}
+\end{equation}
+az egymást követő időszakok \emph{átlagos változási ütemének} helyes mérőszáma (növekedési ráta, terméshozam,
+szennyezettségi szint, katalizátoraktivitás csökkenése): ha $x_i$ az $i$-edik időszak szorzótényezője, a teljes változás
+$\prod x_i=\bar x_g^{\,n}$. A számtani átlag ilyenkor megtévesztő (\ref{fel:eda-f5}.\ feladat). A százalékos átlagos változás
+$(\bar x_g-1)\cdot100\%$.
+
+\subsection{Szóródás}
+
+Az azonos középértékű adatsorok szóródása nagyon különböző lehet. A legegyszerűbb mérőszám a \emph{terjedelem}
+$R=x_\text{max}-x_\text{min}$; hátránya, hogy nem veszi figyelembe az adatok eloszlását (a 7, 8, 9, 10, 11, 12 és a 7, 12, 12,
+12, 12, 12 minta terjedelme egyaránt 5), és nagyon érzékeny a kívülállókra (egyetlen hibás 120-as érték egy 1--5 közötti
+adatsor terjedelmét 4-ről 119-re növeli).
+
+A \emph{variancia} az átlagtól vett eltérések négyzetének átlaga. A sokaság és a minta varianciája
+\begin{equation}
+  \sigma^2=\frac1N\sum_{i=1}^N(x_i-\mu)^2,\qquad s^2=\frac1{n-1}\sum_{i=1}^n(x_i-\bar x)^2;
+  \label{eq:eda-variancia}
+\end{equation}
+a mintában $n-1$-gyel osztunk, mert az átlagot is a mintából becsültük (egy szabadsági fok ,,elhasználódott''), és így $s^2$
+torzítatlan becslése $\sigma^2$-nek. A \emph{szórás} ($\sigma$, illetve $s$) a variancia négyzetgyöke; mértékegysége az
+adatokéval azonos, ezért ez a leggyakrabban használt szóródási mérték. A MATLAB \texttt{std(x)} függvénye $n-1$-gyel,
+\texttt{std(x,1)} $n$-nel oszt (a NumPy \texttt{np.std} alapértelmezése éppen fordított: \texttt{ddof=0}).
+
+A \emph{relatív szórás} (variációs együttható)
+\begin{equation}
+  CV=\frac{s}{\bar x}\cdot100\%
+  \label{eq:eda-cv}
+\end{equation}
+dimenziótlan, így különböző mértékegységű vagy nagyságrendű változók szóródása összevethető vele: két, egyaránt
+\SI{5}{\celsius} szórású hőmérséklet közül az \SI{50}{\celsius} átlagú relatív szórása 10\,\%, a \SI{100}{\celsius} átlagúé 5\,\%.
+Csak arányskálán (valódi nullponttal) értelmes: kelvinben és Celsius-fokban más-más értéket ad.
+
+\subsection{Empirikus eloszlás, kvantilisek, ferdeség}
+
+A \emph{$p$-kvantilis} ($0\le p\le1$) az az érték, amelynél az adatok $p$ hányada kisebb; a $k$-adik \emph{percentilis} a
+$k/100$-kvantilis. Nevezetes kvantilisek: $q_0$ a minimum, $q_{0,25}=Q_1$ az alsó kvartilis, $q_{0,5}=Q_2$ a medián,
+$q_{0,75}=Q_3$ a felső kvartilis, $q_1$ a maximum. A kvartilisek a rendezett mintát négy, egyenlő számú elemet tartalmazó
+részre bontják. Az \emph{interkvartilis terjedelem} $\mathrm{IQR}=Q_3-Q_1$, a középső 50\,\% szélessége – robusztus
+szóródási mérték.
+
+Véges mintánál a kvantilis definíciója nem egyértelmű: a rendezett minta $i$-edik eleméhez valamilyen $p_i$ valószínűséget
+rendelünk, és közöttük lineárisan interpolálunk. A 11, 12, 13, 16, 16, 17, 18, 21, 22 ($n=9$) mintában
+\begin{itemize}[nosep]
+  \item $p_i=i/(n+1)$ esetén (Excel \texttt{KVARTILIS.}\allowbreak\texttt{KIZÁR}, sok tankönyv) $Q_1$ a $0{,}25\cdot10=2{,}5$-edik elem, $Q_1=12{,}5$;
+  \item $p_i=(i-0{,}5)/n$ esetén (MATLAB \texttt{prctile}, \texttt{quantile}) a $2{,}75$-ödik elem, $Q_1=12{,}75$;
+  \item $p_i=(i-1)/(n-1)$ esetén (a NumPy \texttt{percentile} alapértelmezése és az Excel
+        \texttt{KVARTILIS.}\allowbreak\texttt{TARTALMAZ} függvénye) a 3.\ elem, $Q_1=13$.
+\end{itemize}
+Nagy mintánál a különbség elhanyagolható; a könyvben a MATLAB-definíciót használjuk (Pythonban \texttt{method="hazen"}).
+
+Az eloszlás \emph{alakja} szimmetrikus vagy ferde. A ferdeség (skewness)
+\begin{equation}
+  g_1=\frac{\frac1n\sum(x_i-\bar x)^3}{\bigl(\frac1n\sum(x_i-\bar x)^2\bigr)^{3/2}};
+  \label{eq:eda-ferdeseg}
+\end{equation}
+balra ferde eloszlásnál $g_1<0$ és általában átlag $<$ medián, szimmetrikusnál $g_1\approx0$ és átlag $\approx$ medián,
+jobbra ferdénél $g_1>0$ és medián $<$ átlag. Folyamatadatoknál a jobbra ferdeség gyakori, ha a változónak alsó korlátja van
+(koncentráció, szennyezőtartalom), a balra ferdeség, ha felső korlátja (pl.\ egy nyomásszabályozó által korlátozott nyomás).
+
+\begin{pelda}{A desztillációs torony változóinak leíró statisztikája}{eda-leiro}
+Számítsuk ki hat jellemző változó (egy tányérhőmérséklet, egy áramlás, a nyomás, az analizátorjel, egy szabályozott áram és a
+célváltozó) leíró statisztikáit!
+
+\Modell
+Oszloponként \eqref{eq:eda-atlag}, \eqref{eq:eda-variancia}, \eqref{eq:eda-cv}, \eqref{eq:eda-ferdeseg}, kvantilisek
+$p_i=(i-0{,}5)/n$ szerint. A leíró statisztikát egy saját függvény számítja, hogy a Statistics Toolbox nélkül is fusson
+(a Toolboxszal a \texttt{summary}, \texttt{prctile}, \texttt{skewness} függvények ugyanezt adják).
+
+\Szamitas
+\matlabkod{k2/ch02/leiro_stat.m}
+\matlabresz{k2/ch02/fejezet02_peldak.m}{pelda1}
+\begin{kimenet}
+253 minta, 27 változó (+ dátum)
+változó           átlag  medián szórás   CV%  ferd.     min      Q1      Q3     max
+Temp1            132.44  130.17  12.03   9.1   0.77  111.03  121.59  140.52  168.04
+FlowC1           308.88  292.91  83.41  27.0   0.44  174.74  235.18  371.34  505.67
+PressureC1       238.59  241.41  13.92   5.8  -1.07  199.82  225.82  250.04  254.59
+OC1                4.39    3.98   1.40  31.9   0.68    1.86    3.07    5.60    8.50
+FlowC3             6.67    6.52   1.17  17.5   0.30    4.62    5.58    7.59    8.85
+VapourPressure    36.65   34.85   6.84  18.7   1.17   25.16   31.97   40.68   64.31
+\end{kimenet}
+
+\Eredmeny
+A nyomás relatív szórása kicsi (5,8\,\%), és eloszlása balra ferde ($g_1=-1{,}07$, átlag $<$ medián); az áramlások és az
+analizátorjel relatív szórása 17--32\,\%. A célváltozó jobbra ferde ($g_1=1{,}17$, átlag $36{,}65>$ medián $34{,}85$).
+
+\Ertelmezes
+A nyomás felső korlátja ($\approx\SI{255}{}$) szabályozási vagy biztonsági határ lehet: a torony többnyire ennek közelében
+üzemel, és időnként lejjebb esik – ez okozza a balra ferdeséget. A célváltozó jobbra ferdesége néhány nagy gőznyomású
+termékből ered; hogy ezek valódi üzemállapotok vagy hibás mérések, azt a grafikus elemzés és a kívülállók vizsgálata dönti el.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{Egyváltozós, grafikus elemzés}\label{sec:eda-grafikus}
+% ---------------------------------------------------------------------
+
+\paragraph{Hisztogram.} A tartományt egyenlő szélességű intervallumokra (cellákra, ,,bin''-ekre) osztjuk, és mindegyikben
+megszámoljuk a mintákat; a (relatív) gyakoriságot oszlopokkal ábrázoljuk. A hisztogram a sűrűségfüggvény becslése: összevethető
+pl.\ a normális eloszlás sűrűségfüggvényével, $f(x)=\frac1{\sigma\sqrt{2\pi}}e^{-(x-\mu)^2/(2\sigma^2)}$. A cellák száma
+befolyásolja a képet; ökölszabály a $\sqrt n$ vagy a Sturges-szabály ($1+\log_2n$). Kategorikus változónál a hisztogram
+oszlopdiagram.
+
+\paragraph{Dobozdiagram (boxplot).} A doboz alsó és felső széle $Q_1$ és $Q_3$, a benne lévő vonal a medián
+(\cref{fig:eda-boxplot}). A ,,bajusz'' a $[Q_1-1{,}5\,\mathrm{IQR},\;Q_3+1{,}5\,\mathrm{IQR}]$ tartományba eső legkisebb, illetve
+legnagyobb adatig tart; az ezen kívüli pontokat külön jelöljük, ezek a dobozdiagram szerinti \emph{kívülállók}. Figyelem: ez
+egy konvenció, és nem feltétlenül egyezik azokkal a pontokkal, amelyeket az elemzés során valóban kívülállónak tekintünk
+(normális eloszlásnál is az adatok kb.\ 0,7\,\%-a esik a határokon kívülre, ferde eloszlásnál sokkal több). A dobozdiagram
+hátránya, hogy nem látszik, hány pont esik egy-egy tartományba, és a többcsúcsú eloszlás is rejtve marad; ezért hisztogrammal
+együtt érdemes nézni. Változatai a \emph{pontokkal kiegészített} (scattered) dobozdiagram és a \emph{hegedűdiagram} (violin
+plot), amely a doboz mellé a becsült sűrűségfüggvényt is felrajzolja.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,yscale=0.9]
+  \draw[thick,fill=pekek!12] (0,0) rectangle (1.6,2.2);
+  \draw[very thick,pebordo] (0,1.0) -- (1.6,1.0);
+  \draw[thick] (0.8,2.2) -- (0.8,3.2); \draw[thick] (0.5,3.2) -- (1.1,3.2);
+  \draw[thick] (0.8,0) -- (0.8,-0.9); \draw[thick] (0.5,-0.9) -- (1.1,-0.9);
+  \fill (0.8,4.1) circle (2pt); \fill (0.8,4.4) circle (2pt);
+  \draw[dashed,gray] (-0.3,3.55) -- (2.0,3.55); \draw[dashed,gray] (-0.3,-1.3) -- (2.0,-1.3);
+  \node[right] at (1.8,2.2) {$Q_3$ (felső kvartilis)};
+  \node[right] at (1.8,1.0) {medián};
+  \node[right] at (1.8,0) {$Q_1$ (alsó kvartilis)};
+  \node[right] at (2.1,3.55) {$Q_3+1{,}5\,\mathrm{IQR}$};
+  \node[right] at (2.1,-1.3) {$Q_1-1{,}5\,\mathrm{IQR}$};
+  \node[right] at (1.1,3.2) {legnagyobb érték a határon belül};
+  \node[right] at (1.0,4.25) {kívülállók};
+  \draw[<->] (-0.4,0) -- node[left] {IQR} (-0.4,2.2);
+\end{tikzpicture}
+\caption{A dobozdiagram felépítése.}
+\label{fig:eda-boxplot}
+\end{figure}
+
+\paragraph{Kvantilis--kvantilis ábra (Q--Q plot).} Két eloszlást hasonlít össze: az egyik változó kvantiliseit a másik
+ugyanolyan $p$-hez tartozó kvantilisei függvényében ábrázoljuk. Azonos eloszlásnál a pontok az $y=x$ egyenesen vannak. Így
+vethetjük össze pl.\ a modell által becsült és a mért értékek eloszlását, vagy két jellemző eloszlását.
+
+\paragraph{Kvantilis--normális ábra (QN plot).} Azt mutatja, mennyire követi a minta egy elméleti (többnyire a normális)
+eloszlást. A rendezett minta $i$-edik elemét a standard normális eloszlás $p_i=(i-0{,}5)/n$-kvantilise,
+$z_i=\Phi^{-1}(p_i)=\sqrt2\,\mathrm{erf}^{-1}(2p_i-1)$ függvényében ábrázoljuk; a $z$ tengely beosztása a normális eloszlás
+szerint középen sűrűbb (azonos valószínűséghez ott keskenyebb sáv tartozik). Normális eloszlásnál a pontok a
+$\bar x+s\,z$ egyenesre esnek; a ferdeség ívként, a vastag szél (a vártnál több szélsőséges érték) S alakként, a
+kívülállók az egyenestől elszakadó végpontokként jelennek meg.
+
+\begin{pelda}{Kívülállók a gőznyomás adataiban}{eda-kivulallo}
+Jelöljük meg a gőznyomás kívülállóit az $1{,}5\,\mathrm{IQR}$-szabállyal, számoljuk meg, hány változó tartalmaz ilyen
+pontot, és készítsünk hisztogramot, dobozdiagramot és QN-ábrát!
+
+\Modell
+$\mathrm{IQR}=Q_3-Q_1$; kívülálló, ha $x<Q_1-1{,}5\,\mathrm{IQR}$ vagy $x>Q_3+1{,}5\,\mathrm{IQR}$. A QN-ábra referenciaegyenese
+$\bar x+s\,z$.
+
+\Szamitas
+\matlabresz{k2/ch02/fejezet02_peldak.m}{pelda2}
+\begin{kimenet}
+VapourPressure: IQR = 8.70, határok [18.92, 53.73]
+  kívülálló: 4 minta (64.3 64.3 64.2 61.4 )
+legalább egy kívülállót tartalmazó változók: 15 / 27
+\end{kimenet}
+
+\Eredmeny
+A gőznyomás 4 mintája (\SIrange{61.4}{64.3}{}) esik a felső határ fölé; alsó kívülálló nincs. A 27 változóból 15 tartalmaz
+legalább egy kívülállót. A grafikus kép a \cref{fig:eda-egyvaltozos} ábrán látható.
+
+\Ertelmezes
+A hisztogram egycsúcsú, jobbra elnyúló; a QN-ábrán a középső tartomány jól illeszkedik az egyenesre, a felső vég felfelé
+hajlik – a jobbra ferde eloszlás jellegzetes képe. A négy nagy érték egymáshoz közel van, és nem elszigetelt mérési hiba
+benyomását kelti: valószínűleg valódi (bár ritka) üzemállapot. Az ilyen pontokat \emph{nem} töröljük automatikusan – a
+modellnek éppen ezeket kellene jól becsülnie, ha a termék specifikációja a gőznyomás felső határát írja elő. A 15/27-es arány
+is azt mutatja, hogy az $1{,}5\,\mathrm{IQR}$-szabály csak jelölésre jó, nem törlési szabály.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch02_egyvaltozos.pdf}
+\caption{A desztillációs torony gőznyomásának hisztogramja, dobozdiagramja és kvantilis--normális ábrája (MATLAB).}
+\label{fig:eda-egyvaltozos}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Többváltozós elemzés}\label{sec:eda-tobbvaltozos}
+% ---------------------------------------------------------------------
+
+\paragraph{Nemgrafikus elemzés kategorikus változókkal.} Két kategorikus változó kapcsolatát \emph{kereszttáblával}
+(kimutatástábla, pivot tábla) vizsgáljuk: a sorok az egyik, az oszlopok a másik változó kategóriái, a cellákban a gyakoriságok
+(vagy százalékok). Kategorikus és numerikus változó kapcsolatát kategóriánkénti egyváltozós mérőszámok írják le, pl.\ a
+termékminőség átlaga és szórása katalizátortételenként vagy műszakonként. MATLAB-ban erre a \texttt{groupsummary} és a
+\texttt{crosstab}, Pythonban a pandas \texttt{groupby} és \texttt{pivot\_table} szolgál.
+
+\paragraph{Grafikus elemzés.} Kategóriánként egyváltozós ábrák (pl.\ egymás melletti dobozdiagramok üzemmódonként); két
+numerikus változónál a \emph{pontdiagram} (scatter plot), amelyen minden megfigyelés egy pont – a célváltozót szinte mindig az
+$y$ tengelyre tesszük, további információt (harmadik változó, kategória, idő) a pontok színével, alakjával, méretével vihetünk az
+ábrába. A \emph{jointplot} egy ábrán mutatja a kétváltozós pontdiagramot és a két tengely mentén a változók hisztogramját. A
+\emph{pontdiagram-mátrix} (pairplot) minden változópárra pontdiagramot rajzol, az átlóban a változók eloszlásával – kevés
+változónál ez az egyik leghasznosabb EDA-ábra.
+
+\paragraph{Kovariancia és korreláció.} A \emph{kovariancia} azt méri, mennyire ,,változnak együtt'' a változók: pozitív
+értéknél ha az egyik az átlaga felett van, a másik is valószínűleg, negatívnál ellenkezőleg:
+\begin{equation}
+  \mathrm{cov}(x,y)=\frac1{n-1}\sum_{i=1}^n(x_i-\bar x)(y_i-\bar y),\qquad
+  r_{xy}=\frac{\mathrm{cov}(x,y)}{s_xs_y}.
+  \label{eq:eda-korrelacio}
+\end{equation}
+A (Pearson-féle) \emph{korrelációs együttható} a $[-1,1]$ intervallumra standardizált kovariancia: $+1$ tökéletes pozitív,
+$-1$ tökéletes negatív lineáris kapcsolat, $0$ esetén nincs \emph{lineáris} kapcsolat (nemlineáris még lehet). A változók
+páronkénti kovarianciáit, illetve korrelációit a \emph{kovariancia-}, illetve \emph{korrelációs mátrix} tartalmazza, amelyet
+hőtérképként (heatmap) ábrázolunk. A \emph{Spearman-féle rangkorreláció} a rangszámok (a rendezett mintabeli sorszámok)
+Pearson-korrelációja: monoton, de nemlineáris kapcsolatot is $\pm1$-nek mér, és kevésbé érzékeny a kívülállókra. Két
+figyelmeztetés: a korreláció nem ok-okozati kapcsolat (két hőmérséklet azért korrelál, mert ugyanaz a hőbevitel mozgatja), és
+egyetlen kívülálló is erős korrelációt hozhat létre vagy tüntethet el – ezért a korrelációs mátrixot mindig pontdiagrammal
+ellenőrizzük.
+
+\begin{pelda}{Korrelációs szerkezet a desztillációs toronyban}{eda-korrelacio}
+Melyik változók korrelálnak legerősebben a gőznyomással, és mennyire redundánsak a bemenetek?
+
+\Modell
+A 27 változó korrelációs mátrixa \eqref{eq:eda-korrelacio}; a célváltozóval vett korrelációk abszolút érték szerint rendezve;
+a bemenetek közötti legerősebb kapcsolat és a $|r|>0{,}9$ bemenetpárok száma.
+
+\Szamitas
+\matlabresz{k2/ch02/fejezet02_peldak.m}{pelda3}
+\begin{kimenet}
+a VapourPressure-rel legerősebben korreláló változók:
+  InvTemp3      r = +0.927
+  Temp9         r = -0.918
+  InvTemp1      r = +0.912
+  Temp5         r = -0.909
+  Temp12        r = -0.904
+  Temp6         r = -0.902
+legerősebb korreláció két bemenet között: Temp3 -- TempC2, r = +0.9999
+|r| > 0.9 bemenetpárok száma: 45
+\end{kimenet}
+
+\Eredmeny
+Hat változó korrelál $|r|>0{,}9$-cel a gőznyomással; a bemenetek között 45 pár korrelációja nagyobb 0,9-nél, a \texttt{Temp3}
+és a \texttt{TempC2} gyakorlatilag azonos jel ($r=0{,}9999$). A korrelációs mátrix és a legerősebb három bemenet
+pontdiagram-mátrixa a \cref{fig:eda-korrelacio,fig:eda-parok} ábrán látható.
+
+\Ertelmezes
+A gőznyomás a hőmérsékletekkel negatívan, az inverz hőmérsékletekkel pozitívan korrelál – az inverz változók éppen a
+hőmérsékletek reciprokai, ezért az előjelváltás. A hőmérsékletek egymással is erősen korrelálnak (a hőmérsékletprofil egyben
+mozog): a bemenetek erősen \emph{kollineárisak}. Ezért egy 27 bemenetű lineáris regresszió instabil együtthatókat adna; a
+megoldás a változókiválasztás (4.\ fejezet) vagy a látens változós módszerek (PCA, PLS, 5.\ fejezet). A pontdiagram-mátrixon
+látszik, hogy a kapcsolat közel lineáris, de a nagy gőznyomású pontok kissé elválnak – a nemlinearitás vagy egy másik üzemmód
+jele lehet.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{k2_ch02_korrelacio.pdf}
+\caption{A desztillációs torony 27 változójának korrelációs mátrixa (MATLAB). A nagy, egybefüggő sárga tömbök az egymással
+erősen korreláló hőmérsékleteket jelzik.}
+\label{fig:eda-korrelacio}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{k2_ch02_parok.pdf}
+\caption{A gőznyomással legerősebben korreláló három változó és a gőznyomás pontdiagram-mátrixa, az átlóban a hisztogramokkal
+(MATLAB).}
+\label{fig:eda-parok}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Idősor jellegű folyamatadatok}\label{sec:eda-idosor}
+% ---------------------------------------------------------------------
+
+A folyamatadatok többnyire idősorok: a mintákat egyenletes időközönként vesszük, és az egymást követő minták – a folyamat
+tehetetlensége miatt – nem függetlenek. A fenti mérőszámok ettől még kiszámíthatók, de az EDA-t ki kell egészíteni:
+\begin{itemize}[nosep]
+  \item az idősorok ábrázolása (trendek, szintváltások, leállások, időszakos ingadozás – 9.\ fejezet);
+  \item az \emph{autokorreláció}: a változó korrelációja a saját, $k$ mintával korábbi értékével,
+  \begin{equation}
+    \rho_k=\frac{\sum_{t=1}^{n-k}(y_t-\bar y)(y_{t+k}-\bar y)}{\sum_{t=1}^n(y_t-\bar y)^2};
+    \label{eq:eda-autokorr}
+  \end{equation}
+  \item a bemenetek és a kimenet közötti \emph{késleltetett} korreláció (keresztkorreláció), mert a bemenet hatása csak
+        a holtidő és a dinamika után jelenik meg a kimeneten (3.\ fejezet).
+\end{itemize}
+Az autokorreláció következménye, hogy a minták ,,effektív'' száma kisebb a ténylegesnél, és a véletlenszerű
+tanító--teszt felosztás túl optimista hibabecslést ad (a tesztminták szomszédai a tanítóhalmazban vannak) – idősoroknál
+időben összefüggő blokkokra bontunk (4.\ fejezet).
+
+\begin{pelda}{A debutanizer adatainak első vizsgálata}{eda-debutanizer}
+Számítsuk ki a debutanizer bemeneteinek korrelációját a butántartalommal és a butántartalom autokorrelációját!
+
+\Modell
+\eqref{eq:eda-korrelacio} a 7 bemenetre; \eqref{eq:eda-autokorr} $k=1$, 5, 10, 20, 50, 100 késleltetésre.
+
+\Szamitas
+\matlabresz{k2/ch02/fejezet02_peldak.m}{pelda4}
+\begin{kimenet}
+debutanizer: 2394 minta, 8 változó
+korreláció y-nal: +0.069 -0.211 -0.248 +0.149 -0.210 -0.065 -0.044
+y autokorrelációja, k = [1 5 10 20 50 100]: 0.996 0.924 0.748 0.360 0.135 -0.066
+\end{kimenet}
+
+\Eredmeny
+Egyik bemenet sem korrelál erősen a butántartalommal (a legnagyobb $|r|=0{,}248$, a refluxáram); a butántartalom
+autokorrelációja viszont nagyon nagy: az egymást követő minták korrelációja 0,996, és csak kb.\ 50 minta után csökken 0,1
+közelébe.
+
+\Ertelmezes
+A gyenge pillanatnyi korreláció nem jelenti, hogy a bemenetek nem hordoznak információt: a kolonna dinamikája és a mérés
+késleltetése miatt a bemenetek hatása időben eltolva jelenik meg (a 3.\ fejezetben a 6.\ tányér hőmérsékletének 14 mintával
+késleltetett értéke már $r=-0{,}715$ korrelációt mutat). A debutanizer soft sensorhoz ezért \emph{dinamikus} modell kell,
+késleltetett bemenetekkel (8.\ fejezet). Az erős autokorreláció a modell validálásában is számít: véletlen felosztásnál a
+tesztpontok szinte azonosak a szomszédos tanítópontokkal.
+\end{pelda}
+
+\paragraph{Adattisztítás.} Az EDA eredményei alapján döntünk az adattisztításról: a fizikailag lehetetlen értékek
+(negatív áramlás, a méréshatáron ,,beragadt'' jel) javításáról vagy hiányzóként kezeléséről, a leállási időszakok
+kizárásáról, a duplikált sorok és a hibás időbélyegek kezeléséről, a mértékegységek egységesítéséről. A hiányzó értékek
+kezelését és a skálázást a 3.\ fejezet tárgyalja.
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:eda-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Az EDA a modellezés előtti adatmegértés: anomáliák, hipotézisek, kapcsolatok, modellválasztás. Típusai: grafikus vagy
+        nemgrafikus, egy- vagy többváltozós; a technikát az adattípus (numerikus, kategorikus) határozza meg.
+  \item Középértékek: átlag, medián (robusztus), módusz, súlyozott átlag, mértani közép (változási ütem). Szóródás: terjedelem
+        (kívülállóra érzékeny), variancia és szórás ($n-1$-es osztó a mintában), relatív szórás, IQR.
+  \item Hisztogram, dobozdiagram ($1{,}5\,\mathrm{IQR}$-szabály – jelölés, nem törlés), Q--Q és QN-ábra az eloszlás alakjára.
+  \item Kovariancia, Pearson- és Spearman-korreláció, korrelációs hőtérkép és pontdiagram-mátrix a kapcsolatokra; az erősen
+        korreláló bemenetek kollinearitást jeleznek.
+  \item Folyamatadatoknál az autokorreláció és a késleltetett hatások miatt a pillanatnyi korreláció félrevezető lehet.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch02} mappában találhatók: \texttt{fejezet02\_peldak.m}, \texttt{leiro\_stat.m},
+\texttt{corr\_.m} (Pearson-korreláció), \texttt{tiedrank\_.m} (rangszámok azonos értékekkel; a Toolbox \texttt{tiedrank}
+függvényének megfelelője). Az adatfájlok: \texttt{adatok/distillation-tower.csv}, \texttt{adatok/debutanizer.csv}.
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/02\_eda.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:eda-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Középértékek és szórás kézzel}{eda-f1}
+Számítsa ki a 10, 12, 14, 15, 17, 18, 18, 24 minta átlagát, mediánját, móduszát, valamint a minta- és a sokasági szórást!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:eda-f1}]
+\Modell
+$n=8$; \eqref{eq:eda-atlag} és \eqref{eq:eda-variancia}, a minta szórása $n-1=7$-tel, a sokaságé $n=8$-cal osztva.
+
+\Szamitas
+$\bar x=128/8=16$. Az eltérések: $-6,-4,-2,-1,1,2,2,8$; négyzetösszegük $36+16+4+1+1+4+4+64=130$.
+$s=\sqrt{130/7}=4{,}3095$, $\sigma=\sqrt{130/8}=4{,}0311$. Medián: $(15+17)/2=16$; módusz: 18. MATLAB-ellenőrzés:
+\begin{kimenet}
+2.1: átlag 16.00, szórás (n-1) 4.3095, (n) 4.0311, medián 16.0, módusz 18
+\end{kimenet}
+
+\Eredmeny
+$\bar x=16$, medián 16, módusz 18, $s=4{,}31$, $\sigma=4{,}03$.
+
+\Ertelmezes
+Az átlag és a medián egybeesik, az eloszlás közel szimmetrikus (a 24 kissé jobbra húzza). A minta- és a sokasági szórás
+különbsége kis mintánál számottevő (7\,\%). (Az eredeti előadásdián az eltérés-négyzetösszeg hibásan 126, és a szórás 4,2426 –
+a helyes érték 130, illetve 4,3095.)
+\end{megoldas}
+
+\begin{feladat}{A butántartalom eloszlása}{eda-f2}
+Jellemezze a debutanizer célváltozójának eloszlását (átlag, medián, ferdeség, kvartilisek)! Hány minta esik a dobozdiagram
+felső határa fölé?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:eda-f2}]
+\Modell
+\texttt{leiro\_stat} a debutanizer 8 oszlopára; felső határ $Q_3+1{,}5\,(Q_3-Q_1)$.
+
+\Szamitas
+\begin{kimenet}
+2.2: debutanizer y: átlag 0.2678, medián 0.2469, ferdeség 1.709, Q1 0.1692, Q3 0.3181
+     felső határ (Q3 + 1,5 IQR) 0.5414, fölötte 139 minta
+\end{kimenet}
+
+\Eredmeny
+Az eloszlás erősen jobbra ferde ($g_1=1{,}71$, átlag $>$ medián); $\mathrm{IQR}=0{,}149$, a felső határ 0,541, e fölött 139
+minta (5,8\,\%) van.
+
+\Ertelmezes
+A butántartalom többnyire alacsony (a cél a fenéktermék butánmentessége), de időnként – zavarás vagy rossz szabályozás esetén –
+nagy értékeket vesz fel. A 139 ,,kívülálló'' összefüggő időszakokat alkot (az autokorreláció miatt), vagyis valódi
+üzemállapotok, nem mérési hibák; a soft sensornak éppen ezeket a kiugrásokat kell jól becsülnie. Törlésük súlyos hiba lenne.
+\end{megoldas}
+
+\begin{feladat}{Relatív szórás és informativitás}{eda-f3}
+Melyik bemenet korrelál a legerősebben a gőznyomással, és mekkora a relatív szórása? Mit mond ez a CV használhatóságáról a
+változók kiválasztásában?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:eda-f3}]
+\Modell
+A korrelációs mátrix utolsó sora; $CV=100\,s/\bar x$.
+
+\Szamitas
+\begin{kimenet}
+2.3: legerősebben korreláló bemenet: InvTemp3; ennek CV-je: 3.89 %
+\end{kimenet}
+
+\Eredmeny
+Az \texttt{InvTemp3} ($r=0{,}927$) relatív szórása mindössze 3,9\,\%.
+
+\Ertelmezes
+A kis relatív szórás nem jelenti, hogy a változó ,,alig változik'', így haszontalan: egy hőmérséklet néhány százalékos
+változása (különösen kelvinben vagy reciprokként kifejezve) nagy fizikai hatású lehet. A CV a mértékegység nullpontjától függ,
+ezért változókiválasztásra nem alkalmas; a skálázás (3.\ fejezet) után a változók egyenrangúak, és a célváltozóval való
+kapcsolat dönt.
+\end{megoldas}
+
+\begin{feladat}{Pearson és Spearman}{eda-f4}
+Számítsa ki a gőznyomás Pearson- és Spearman-korrelációját az \texttt{InvTemp3} és az \texttt{OC1} változóval! Mit jelez a két
+együttható eltérése?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:eda-f4}]
+\Modell
+\eqref{eq:eda-korrelacio} az eredeti értékekre (Pearson) és a rangszámokra (Spearman; azonos értékek átlagos rangot kapnak).
+
+\Szamitas
+\begin{kimenet}
+2.4: VapourPressure -- InvTemp3: Pearson 0.9267, Spearman 0.9013
+     VapourPressure -- OC1:      Pearson 0.3295, Spearman 0.3668
+\end{kimenet}
+
+\Eredmeny
+\texttt{InvTemp3}: Pearson 0,927 $>$ Spearman 0,901; \texttt{OC1}: Pearson 0,330 $<$ Spearman 0,367.
+
+\Ertelmezes
+Az \texttt{InvTemp3} kapcsolata erős és közel lineáris; a Pearson-együttható kissé nagyobb, mert a nagy gőznyomású pontok a
+lineáris trendre esnek, és ,,megnyújtják'' a kapcsolatot (a rangok ezt a hatást kiegyenlítik). Az \texttt{OC1}-nél a kapcsolat
+gyenge, és a Spearman-együttható nagyobb: monoton, de nem lineáris (vagy néhány pont által gyengített) összefüggés. Ha a két
+együttható lényegesen eltér, mindig nézzük meg a pontdiagramot.
+\end{megoldas}
+
+\begin{feladat}{Átlagos változási ütem}{eda-f5}
+Számítsa ki a \texttt{FlowC1} áramlás egymást követő napi arányainak ($x_{t+1}/x_t$) számtani és mértani átlagát! Melyik írja
+le helyesen az időszak alatti átlagos változást?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:eda-f5}]
+\Modell
+252 arány; számtani átlag és \eqref{eq:eda-mertani}.
+
+\Szamitas
+\begin{kimenet}
+2.5: FlowC1 egymást követő arányai: számtani átlag 1.00817, mértani közép 0.99728
+\end{kimenet}
+Ellenőrzés: $0{,}99728^{252}=0{,}503$, és valóban $x_{253}/x_1=217{,}4/432{,}1=0{,}503$.
+
+\Eredmeny
+A számtani átlag naponta $+0{,}82\,\%$-os, a mértani közép $-0{,}27\,\%$-os átlagos változást mutat.
+
+\Ertelmezes
+Az áramlás az időszak alatt a felére csökkent, mégis a számtani átlag növekedést sugall: a nagy napi ingadozásoknál a
+számtani átlag mindig nagyobb a mértaninál (számtani--mértani egyenlőtlenség), és a $+10\,\%$, majd $-10\,\%$ változás sem
+hozza vissza a kiinduló értéket. Szorzódó változásokra (növekedés, aktivitáscsökkenés, hozamváltozás) a mértani közép a helyes
+mérőszám.
+\end{megoldas}

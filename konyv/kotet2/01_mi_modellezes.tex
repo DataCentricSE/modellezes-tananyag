@@ -1,0 +1,363 @@
+% =====================================================================
+%  II. kötet, 1. fejezet – MI a modellezésben
+%  Forrás: MI_bevezetés_v2 (Kummer A.)
+% =====================================================================
+\chapter{Mesterséges intelligencia a modellezésben}\label{ch:mi}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} A fejezet elhelyezi a gépi tanulást a mérnöki modellezésben: mikor érdemes adatvezérelt
+modellt építeni, milyen folyamat szerint, és hogyan egészíti ki a mechanisztikus modelleket. Két konkrét eszközt is
+bemutat: a \emph{surrogate} (helyettesítő) modellt, amely egy drága szimulátort közelít, és az \emph{optimális
+kísérlettervezést}, amely a Fisher-információs mátrix segítségével dönti el, hol érdemes mérni. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a gépi tanulás feladattípusait és a KDD-, CRISP-DM-folyamatot;
+  \item össze tudja vetni a szimulátorok és a gépi tanulási modellek előnyeit és hátrányait;
+  \item tud surrogate modellt (válaszfelület, RBF) illeszteni egy szimulátorra, és validálni tudja;
+  \item ki tudja számítani a Fisher-információs mátrixot, és A-, D-, E-optimalitás szerint össze tudja hasonlítani a kísérleti terveket.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Mesterséges intelligencia és gépi tanulás}\label{sec:mi-alapok}
+% ---------------------------------------------------------------------
+
+A mesterséges intelligencia (MI) fokozatai: a \emph{gyenge} vagy szűk MI (ANI) egy konkrét feladatra fejlesztett rendszer,
+amely abban az emberen is túltehet; az \emph{erős} MI (AGI) több feladatra alkalmas, tanul, érvel, absztrakt fogalmakat kezel;
+a \emph{szuperintelligencia} (ASI) minden téren felülmúlná az embert. A mérnöki gyakorlatban ma szűk MI-t használunk. Az
+ember-központú (antropocentrikus) szemlélet szerint az MI feladata, hogy a hiányos és tökéletlen tömeges adatokat
+értékelje, a kontextusbeli tudást az aktuális adatfolyamokkal egyesítse, az információ hihetőségét becsülje – és ezzel
+tehermentesítse az embert, aki a felelős döntést hozza.
+
+A \emph{számítógépes intelligencia} általában a számítógép azon képességét jelenti, hogy adatokból vagy kísérleti
+megfigyelésekből megtanul egy feladatot. A modellhez szükséges tudás három forrásból származhat: szakértői tudásból (a
+modell szerkezete), mérnöki ismeretekből (paraméterkorlátok, állandósult jellemzők) és mérési adatokból (időbeli, lokális
+viselkedés). A gépi tanulás ezek közül az utolsót hasznosítja a legközvetlenebbül.
+
+\paragraph{Tudásfeltárás adatbázisokban (KDD).} Nem triviális, implicit, korábban ismeretlen és potenciálisan hasznos
+információ vagy mintázat kinyerése nagy adatbázisokból. Lépései: célzott adatok kiválasztása az adattárházból,
+előfeldolgozás, transzformálás, adatbányászat (mintázatok, szabályok), értelmezés és integrálás. A tudományos ciklus
+szerint a probléma hipotézist szül; a feltáró adatelemzés (EDA, 2.\ fejezet) hipotéziseket generál, a modellidentifikáció
+pedig ellenőrzi azokat.
+
+\paragraph{Feladattípusok.}
+\begin{itemize}[nosep]
+  \item \textbf{Felügyelt tanulás} (ismert célváltozó): \emph{regresszió} (folytonos kimenet; pl.\ termékminőség becslése,
+        4.\ és 8.\ fejezet) és \emph{osztályozás} (kategória; pl.\ hibadiagnosztika, 6.\ fejezet).
+  \item \textbf{Felügyelet nélküli tanulás}: \emph{klaszterezés} (üzemállapotok szegmentálása, 7.\ fejezet), gyakori
+        elemhalmazok és asszociációs szabályok, dimenziócsökkentés (5.\ fejezet).
+  \item \textbf{Anomáliadetektálás}: az adatelemzésben gyakran a rendellenes a legérdekesebb (korai figyelmeztetés).
+  \item \textbf{Megerősítéses tanulás}: döntéshozatal kölcsönhatásban a környezettel (10.\ fejezet).
+\end{itemize}
+Az alkalmazások szintjén ezek prediktív modellezésként (mi lesz a nyersanyag ára?), kapcsolatelemzésként (mi befolyásolja
+a termelékenységet?), szegmentálásként és anomáliadetektálásként jelennek meg.
+
+\paragraph{Miért modellezünk?} A modellek struktúrában gondolkodásra késztetnek, megalapozott döntéseket tesznek lehetővé,
+új kérdéseket vetnek fel – és óvatosságra intenek: G.\ E.\ P.\ Box szavaival lényegében minden modell hibás, de némelyik
+hasznos. A modell életciklusa során az általános alapmodellt testre szabják, tanítják, jellemzőkkel ruházzák fel,
+nyomon követik; belőle almodellek születnek tervezésre, optimalizálásra, anomáliadetektálásra (,,mi lenne, ha'' elemzés),
+akár a \emph{transzfertanulás} révén.
+
+\begin{table}[htbp]
+\centering
+\caption{Szimulátorok és gépi tanulási modellek összehasonlítása.}
+\label{tab:mi-osszevetes}
+\small
+\begin{tabular}{p{0.21\textwidth}p{0.33\textwidth}p{0.36\textwidth}}
+\toprule
+& Szimulátor (mechanisztikus modell) & Gépi tanulási modell\\
+\midrule
+Előnyök & kevés adatot igényel; beépített anyag- és tulajdonság-adatbázis; a tanító tartományon kívül is alkalmazható &
+          nem igényel mély mérnöki, természettudományos ismeretet; gyorsan fut; komplex feladatokat is megold\\
+Hátrányok & folyamatos újraillesztés, manuális szakértelem; számításigényes; optimalizálásban lassú &
+            nagy adatigény; ismeretlen modellszerkezet; a paraméterek nem értelmezhetők; hajlamos a túltanulásra; a tanító
+            tartományon kívül nem használható; döntései nehezen magyarázhatók; tanítása időigényes lehet\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A mesterséges neuron.} Az egyszerű építőelem: $V=f(I)$, $I=w_0x_0+w_1x_1+\dots+w_px_p$, ahol $x_0=1$ a torzítás
+(,,bias'') bemenete. Rétegekbe szervezve (bemeneti, rejtett, kimeneti réteg) univerzális függvényközelítő (8.\ fejezet).
+Az eszköz egyszerű – a kihívás máshol van: a modellezési feladat megfogalmazásában, az adatok előkészítésében és a modell
+életciklusának kezelésében.
+
+\paragraph{CRISP-DM és CRISP-ML.} A \emph{Cross Industry Standard Process for Data Mining} (1996, DaimlerChrysler, SPSS, NCR)
+hat fázisa: üzleti/folyamatmegértés, adatmegértés, adatelőkészítés, modellezés, kiértékelés, alkalmazás – ciklikus,
+visszacsatolt folyamatként (\cref{fig:mi-crisp}). Az időigény megoszlása tanulságos: a problémaelemzés, az adatgyűjtés és
+-tisztítás együtt a munka legnagyobb részét viszi el, maga a gépi tanulás csak egy kisebb hányadot. A gépi tanulási modellek
+fejlesztésének összetettsége miatt kialakult a CRISP-ML (minőségbiztosítással kiegészített folyamat) és az MLOps (a modellek
+automatizált fejlesztése, telepítése, felügyelete).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  f/.style={draw,rounded corners,fill=pekek!8,align=center,minimum width=2.6cm,minimum height=0.8cm}]
+  \node[f] (a) at (90:2.6) {folyamat-\\megértés};
+  \node[f] (b) at (30:2.6) {adat-\\megértés};
+  \node[f] (c) at (-30:2.6) {adat-\\előkészítés};
+  \node[f] (d) at (-90:2.6) {modellezés};
+  \node[f] (e) at (-150:2.6) {kiértékelés};
+  \node[f] (g) at (150:2.6) {alkalmazás};
+  \draw[->,thick] (a) -- (b); \draw[<->,thick] (b) -- (c); \draw[<->,thick] (c) -- (d);
+  \draw[->,thick] (d) -- (e); \draw[->,thick] (e) -- (g); \draw[->,thick] (g) -- (a);
+  \draw[->,thick,pebordo,dashed] (e) -- node[above,sloped,font=\footnotesize]{visszacsatolás} (a);
+  \node[draw,circle,fill=pezold!15,align=center,font=\footnotesize] at (0,0) {adatok};
+\end{tikzpicture}
+\caption{A CRISP-DM folyamat fázisai.}
+\label{fig:mi-crisp}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Surrogate modellek}\label{sec:mi-surrogate}
+% ---------------------------------------------------------------------
+
+A \emph{surrogate} modellek bonyolultabb, magasabb rendű modellek egyszerűsített közelítései. Felhasználásuk: a komplex
+szimulációk számításigényének, futási idejének és költségének csökkentése, különösen optimalizálásban, ahol a szimuláción
+alapuló megoldás nagyon sok futtatást igényel. Típusaik a modellforma szerint: polinomok (válaszfelületek), kriging
+(Gauss-folyamat), neurális hálók, radiális bázisfüggvények (RBF). A modellezési filozófia szerint \emph{globális} surrogate
+modellnél a teljes tartományon fontos a pontosság, \emph{lokális} (aktív tanulásos) megközelítésben a modellt egy-egy
+érdekes tartományban (pl.\ az optimum közelében) finomítjuk.
+
+\paragraph{Másodfokú válaszfelület.} Két skálázott bemenetre ($u_1,u_2\in[0,1]$)
+$\hat y=\beta_0+\beta_1u_1+\beta_2u_2+\beta_3u_1^2+\beta_4u_2^2+\beta_5u_1u_2$, a paraméterek legkisebb négyzetes becsléssel.
+
+\paragraph{RBF-interpoláció.} $\hat y(\vect u)=\sum_{i=1}^nw_i\varphi(\|\vect u-\vect u_i\|)$, Gauss-féle bázisfüggvénnyel
+$\varphi(r)=e^{-(\varepsilon r)^2}$. A súlyokat az interpolációs feltétel adja: $\mat A\vect w=\vect y$, $A_{ij}=\varphi(\|\vect u_i-\vect u_j\|)$.
+Az $\varepsilon$ alakparamétert a \emph{leave-one-out} (LOO) hibával választjuk, amely interpolációnál egyetlen
+mátrixinvertálással számítható (Rippa-képlet): $e_i=w_i/(\mat A^{-1})_{ii}$.
+
+\paragraph{Kísérleti terv.} A tanítópontokat tértöltő tervvel helyezzük el: latin hiperkocka (LHS) vagy kvázi-véletlen
+(Halton-, Sobol-) sorozat. Itt a Halton-sorozatot használjuk (I.\ kötet, 9.\ fejezet), mert determinisztikus, így a MATLAB- és a
+Python-eredmény azonos.
+
+\begin{pelda}{Surrogate modell a metanolreaktorhoz}{mi-surrogate}
+Az I.\ kötet 21.\ fejezetének metanolreaktor-modelljét ,,drága'' szimulátornak tekintjük: a szelektivitást ($S$) kell
+közelíteni a $T\in[220,280]$\,°C, $P\in[50,150]$\,bar tartományban 30 szimuláció alapján. Hasonlítsuk össze a másodfokú
+válaszfelületet és az RBF-modellt egy 42 pontos validációs rácson, és keressük meg az RBF-modell optimumát!
+
+\Modell
+Tanítópontok: 30 Halton-pont; bemenetek skálázása $u_1=(T-220)/60$, $u_2=(P-50)/100$. Válaszfelület: legkisebb négyzetek;
+RBF: $\varepsilon\in\{1,2,3,4,6,8\}$ közül a legkisebb LOO-hibájú. Minőségi mérték a validációs RMSE és a legnagyobb hiba.
+
+\Szamitas
+\matlabkod{k2/ch01/rbf_illeszt.m}
+\matlabkod{k2/ch01/rbf_ertek.m}
+\matlabresz{k2/ch01/fejezet01_peldak.m}{pelda1}
+\begin{kimenet}
+tanító pontok: 30, validációs pontok: 42, S tartománya: 0.70 ... 9.93
+másodfokú felület:  RMSE = 1.027, max. hiba = 3.846
+RBF (eps = 3):      RMSE = 0.335, max. hiba = 1.258
+   LOO-RMSE az eps = 1, 2, 3, 4, 6, 8 értékekre: 0.98 0.26 0.23 0.57 1.57 2.78
+RBF-optimum: T = 255.0 °C, P = 144 bar, S_surr = 9.43, S_valódi = 9.64
+\end{kimenet}
+
+\Eredmeny
+Az RBF-modell validációs hibája (RMSE $=0{,}34$) harmada a másodfokú felületének (1{,}03); a LOO-hiba helyesen az
+$\varepsilon=3$ értéket választja. Az RBF-surrogate optimuma \SI{255}{\celsius}, \SI{144}{bar}, ahol a szimulátor $S=9{,}64$-et ad
+(\cref{fig:mi-surrogate}).
+
+\Ertelmezes
+A szelektivitás egy éles gerinc mentén maximális (I.\ kötet, 21.\ fejezet), amelyet a másodfokú függvény nem tud követni; az RBF
+rugalmasabb. A surrogate optimuma azonban csak jelölt: a szimulátorral ellenőrizni kell, és a tartomány peremén – ahol kevés
+a tanítópont – a surrogate alulbecsül (a valódi optimum a rács szerint \SI{150}{bar}-on van). Ezért a gyakorlatban
+\emph{szekvenciális} (aktív tanulásos) eljárást használunk: az optimum környékére új pontokat teszünk, és a modellt
+frissítjük – ez a Bayes-optimalizálás alapgondolata.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{k2_ch01_surrogate.pdf}
+\caption{Az RBF-surrogate szintvonalai, a 30 Halton-tanítópont (körök) és a surrogate optimuma (csillag).}
+\label{fig:mi-surrogate}
+\end{figure}
+
+\paragraph{Bayes-optimalizálás.} A surrogate modell (jellemzően Gauss-folyamat) nemcsak becslést, hanem bizonytalanságot is ad;
+a következő kísérleti pontot egy \emph{akvizíciós függvény} (pl.\ várható javulás, \emph{expected improvement}) maximuma
+jelöli ki, amely a kiaknázás (jó becsült érték) és a felfedezés (nagy bizonytalanság) között egyensúlyoz. Anyagmodellek
+illesztésénél a szekvenciális (részparaméterenkénti, lokális) illesztéssel szemben az összes paraméter együttes, globális
+illesztését teszi lehetővé. MATLAB-ban a \texttt{bayesopt} függvény valósítja meg.
+
+% ---------------------------------------------------------------------
+\section{Paraméteridentifikáció és kísérlettervezés}\label{sec:mi-doe}
+% ---------------------------------------------------------------------
+
+A szimulátorokban alkalmazott mérnöki modellek (pl.\ kompozitok tönkremeneteli modellje, viszkoelasztikus anyagmodellek,
+kinetikai modellek) paramétereit mérésekből kell meghatározni. Két kérdés merül fel: \emph{identifikálható}-e egy paraméter az
+adott mérésekből, és \emph{hol} kell mérni, hogy a becslés a legpontosabb legyen.
+
+\paragraph{Fisher-információs mátrix.} Az $y_k=f(\vect x_k,\vect\theta)+e_k$ modellre, $e_k\sim N(0,\sigma_k^2)$ független hibával
+\begin{equation}\label{eq:mi-fisher}
+  \mat F(\vect\theta)=\sum_k\Bigl(\frac{\partial f(\vect x_k,\vect\theta)}{\partial\vect\theta}\Bigr)^{\!\mathsf T}\mat Q_k\,
+  \frac{\partial f(\vect x_k,\vect\theta)}{\partial\vect\theta}\bigg|_{\vect\theta=\vect\theta_0},\qquad \mat Q_k=\sigma_k^{-2},
+\end{equation}
+és a paraméterbecslés kovarianciamátrixa (Cramér--Rao-korlát) $\mat V_\theta\approx\mat F^{-1}$. Ha $\mat F$ szinguláris (vagy rosszul
+kondicionált), a paraméterek nem (vagy rosszul) identifikálhatók: a mérések csak egy kombinációjukat határozzák meg. A paraméterek
+közötti korreláció $\rho_{12}=V_{12}/\sqrt{V_{11}V_{22}}$.
+
+\paragraph{Optimalitási kritériumok.}
+\begin{itemize}[nosep]
+  \item \textbf{A-optimális}: $\min\operatorname{tr}(\mat V_\theta)$ – a paraméterek szórásnégyzeteinek összege (a konfidencia-hiperdoboz mérete);
+  \item \textbf{D-optimális}: $\min\det(\mat V_\theta)$, azaz $\max\det(\mat F)$ – a konfidencia-ellipszoid térfogata;
+  \item \textbf{E-optimális}: $\min\lambda_\text{max}(\mat V_\theta)$ – a konfidencia-ellipszoid leghosszabb tengelye.
+\end{itemize}
+
+\begin{pelda}{Optimális mérési pontok a kemosztát paramétereihez}{mi-doe}
+A kemosztát (I.\ kötet, A függelék) stacionárius szubsztrátkoncentrációjából, $S=K_SD/(\mu_\text{max}-D)$, kell becsülni
+$\mu_\text{max}$-ot és $K_S$-t ($\mu_\text{max}=\SI{0.5}{h^{-1}}$, $K_S=\SI{0.2}{g/l}$ névleges értékekkel). A mérési hiba
+$\sigma=\sqrt{0{,}01^2+(0{,}05S)^2}$ \si{g/l}. Hasonlítsuk össze a nyolc egyenletesen elosztott $D$-értékű, a két szélső pontra
+(0,05 és 0,45) négy-négy mérést tevő és a D-optimális kétpontos tervet!
+
+\Modell
+\eqref{eq:mi-fisher}, $\partial S/\partial\mu_\text{max}=-K_SD/(\mu_\text{max}-D)^2$, $\partial S/\partial K_S=D/(\mu_\text{max}-D)$. A D-optimális
+tervet a $0{,}05\le D_1<D_2\le0{,}45$ rácson keressük (\SI{0.01}{h^{-1}} lépés), mindkét pontban négy méréssel.
+
+\Szamitas
+\matlabresz{k2/ch01/fejezet01_peldak.m}{pelda2}
+\begin{kimenet}
+terv                     det(F)      tr(V)  max eig V    sd(mu)    sd(Ks)     rho
+egyenletes, 8 pont    3.149e+08  3.175e-04  3.071e-04    0.0106    0.0143   0.928
+szélső 2 x 4 pont     2.437e+08  2.759e-03  2.758e-03    0.0128    0.0509   0.995
+D-opt. 0.32/0.45      1.002e+10  7.381e-05  7.244e-05    0.0026    0.0082   0.887
+\end{kimenet}
+
+\Eredmeny
+A D-optimális terv ($D=0{,}32$ és \SI{0.45}{h^{-1}}) mindhárom kritérium szerint a legjobb: $\mu_\text{max}$ szórása négyszer, $K_S$-é
+kétszer kisebb, mint az egyenletes tervnél. A szélső pontokra helyezett terv a legrosszabb, mert ott a két paraméter
+szinte teljesen korrelált ($\rho=0{,}995$).
+
+\Ertelmezes
+$D=0{,}05$-nél $S$ kicsi és alig érzékeny a paraméterekre (és ott a mérési hiba abszolút része dominál); a kimosódás közelében
+($D=0{,}45$) $S$ nagyon érzékeny $\mu_\text{max}$-ra. A két paraméter szétválasztásához egy közbenső, a nemlinearitást mutató pont is
+kell. A Fisher-mátrix a névleges paraméterektől függ – az optimális terv tehát előzetes becslést igényel, és szekvenciálisan
+(mérés, becslés, újratervezés) finomítható.
+\end{pelda}
+
+\paragraph{Modellszerkezet meghatározása.} Ha a modell szerkezete is ismeretlen (pl.\ melyik hiperelasztikus anyagmodell írja le
+egy elasztomer viselkedését), különböző kísérletekre (egytengelyű húzás, nyomás, síkbeli nyírás stb.) tanított osztályozók
+,,szavazhatnak'' a legvalószínűbb modellszerkezetről. Az adatokat ilyenkor is \emph{tanító}, \emph{validációs} (melyik modell a
+legjobb?) és \emph{teszt} (valójában mennyire jó?) halmazra bontjuk (4.\ fejezet).
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:mi-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A gépi tanulás felügyelt (regresszió, osztályozás), felügyelet nélküli (klaszterezés, dimenziócsökkentés) és megerősítéses
+        feladatokat old meg; a munka nagy része a feladat megfogalmazása és az adatelőkészítés (CRISP-DM).
+  \item A szimulátor és a gépi tanulási modell kiegészíti egymást; a surrogate modell a szimulátor gyors közelítése, amelynek
+        optimumát a szimulátorral ellenőrizni kell.
+  \item A Fisher-információs mátrix megmutatja a paraméterek identifikálhatóságát; az A-, D-, E-optimális tervek a mérések
+        helyét a becslés pontossága szerint választják meg.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch01} mappában találhatók: \texttt{fejezet01\_peldak.m}, \texttt{rbf\_illeszt.m},
+\texttt{rbf\_ertek.m}, \texttt{metanol\_S.m}, \texttt{pdist\_.m} (az I.\ kötet \texttt{ch21} és \texttt{ch09} függvényeit is használja).
+\medskip
+
+\textbf{Python-változat:} \texttt{python/k2/01\_mi\_modellezes.ipynb} (\url{\repourl}).
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:mi-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Kevesebb tanítópont}{mi-f1}
+Illessze a \ref{pel:mi-surrogate}.\ példa két surrogate modelljét csak az első 15 Halton-pontra! Hogyan változik a validációs hiba?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mi-f1}]
+\Modell
+Ugyanaz a két modell, 15 tanítóponttal; a validációs rács változatlan.
+
+\Szamitas
+RBF: RMSE $=1{,}388$ ($\varepsilon=3$); másodfokú: RMSE $=1{,}045$.
+
+\Eredmeny
+Az RBF hibája négyszeresére nő, a másodfokú felületé alig változik.
+
+\Ertelmezes
+A rugalmas (sok paraméteres) modell sok adatot igényel; kevés adatnál a merevebb, kevés paraméteres modell a megbízhatóbb – a
+torzítás--variancia dilemma (4.\ fejezet). A surrogate-építés ezért gyakran egyszerű modellel indul, és a tanítópontok
+számával együtt bonyolódik.
+\end{megoldas}
+
+\begin{feladat}{Modellválasztás keresztvalidációval}{mi-f2}
+Válasszon a másodfokú és a harmadfokú válaszfelület között a 30 tanítópont leave-one-out hibája alapján!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mi-f2}]
+\Modell
+Minden pontot egyszer kihagyunk, a többire illesztünk, és a kihagyott pont hibáját átlagoljuk.
+
+\Szamitas
+LOO-RMSE: másodfokú $0{,}840$, harmadfokú $0{,}948$.
+
+\Eredmeny
+A másodfokú felület a jobb.
+
+\Ertelmezes
+A harmadfokú polinom (10 paraméter, 30 pont) a tanítópontokra jobban illeszkedik, de az új pontokra rosszabbul: túltanul. A
+validációs hibán alapuló választás ezt kiszűri.
+\end{megoldas}
+
+\begin{feladat}{Identifikálhatóság}{mi-f3}
+Számítsa ki a paraméterek szórását és korrelációját, ha csak a kimosódás közelében mérünk ($D=0{,}40$; 0,42; 0,44; 0,46, mindegyiknél
+kétszer)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mi-f3}]
+\Modell
+\eqref{eq:mi-fisher} a megadott tervre; $\mat V=\mat F^{-1}$.
+
+\Szamitas
+$\rho=0{,}943$; $\mathrm{sd}(\mu_\text{max})=0{,}0031$, $\mathrm{sd}(K_S)=0{,}0108$.
+
+\Eredmeny
+A $\mu_\text{max}$ jól, a $K_S$ gyengébben becsülhető; a korreláció nagy.
+
+\Ertelmezes
+A kimosódás közelében $S$ főleg a $\mu_\text{max}-D$ különbségtől függ, ezért $\mu_\text{max}$ jól meghatározott, $K_S$ viszont csak egy
+közbenső ponttal választható el – ezt mutatta a D-optimális terv is.
+\end{megoldas}
+
+\begin{feladat}{A másodfokú surrogate optimuma}{mi-f4}
+Keresse meg a másodfokú válaszfelület maximumát a tartományon, és értékelje ki ott a szimulátort!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mi-f4}]
+\Modell
+A felület maximuma $121\times101$-es rácson; a szimulátor kiértékelése az optimumban.
+
+\Szamitas
+$T=\SI{258.5}{\celsius}$, $P=\SI{150}{bar}$; $S_\text{surr}=8{,}57$, $S_\text{valódi}=10{,}05$.
+
+\Eredmeny
+A másodfokú felület optimuma a tartomány peremén van, és a szimulátor ott nagyobb szelektivitást ad, mint az RBF-optimumban.
+
+\Ertelmezes
+A pontatlan surrogate is mutathat jó irányt – de a becsült értéke ($8{,}57$) messze van a valóditól. A surrogate-alapú
+optimalizálásban ezért mindig a szimulátorral ellenőrzött érték számít, és a jelölt pontokat új tanítópontként visszavezetjük.
+\end{megoldas}
+
+\begin{feladat}{Tértöltés}{mi-f5}
+Hasonlítsa össze a 30 Halton-pont és egy $6\times5$-ös szabályos rács legkisebb pontközi távolságát a skálázott egységnégyzetben!
+Melyik a jobb tértöltő terv?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:mi-f5}]
+\Modell
+Páronkénti euklideszi távolságok minimuma (maximin-kritérium).
+
+\Szamitas
+Halton: $0{,}097$; rács: $0{,}200$.
+
+\Eredmeny
+A maximin-kritérium szerint a rács jobb.
+
+\Ertelmezes
+A rács azonban a koordinátatengelyekre vetítve csak 6, illetve 5 különböző értéket tartalmaz, a Halton-terv mind a 30-at:
+ha az egyik bemenet hatástalan, a rács ,,összeomlik'' 6 pontra. A latin hiperkocka és a kvázi-véletlen sorozatok ezért jobb
+vetületi tulajdonságúak; a gyakorlatban a kettőt kombinálják (maximin LHS).
+\end{megoldas}
