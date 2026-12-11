@@ -1,0 +1,459 @@
+% =====================================================================
+%  9. fejezet – Diszperz rendszerek: Monte-Carlo szimuláció
+%  Forrás: Diszperz rendszerek, mikrokeveredés, Monte-Carlo szimuláció
+%          (Takács-Bárkányi Á., 2026) és a hozzá tartozó beadandó
+% =====================================================================
+\chapter{Diszperz rendszerek: Monte-Carlo szimuláció}\label{ch:diszperz}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Sok vegyipari rendszer \emph{diszperz}: egy folytonos
+közegben cseppek, buborékok vagy szemcsék sokasága van jelen (emulziós és szuszpenziós
+polimerizáció, extrakció, kristályosítás, fluidizáció). Az egyes elemekben a változások
+determinisztikusak (reakció, hő- és anyagátadás), az elemek közötti kölcsönhatások
+(ütközés, aggregáció, törés, koaleszcencia--rediszperzió) viszont véletlenszerűek.
+Ebben a fejezetben a populációs mérleg szerkezetét, a Monte-Carlo módszer alapjait és a
+véletlenszámok tulajdonságait tárgyaljuk, majd eseményvezérelt szimulációval vizsgáljuk a
+jelzőanyag elkeveredését és egy reakció lejátszódását ütköző elemekben. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a diszperz rendszerek modellezési szintjeit és a populációs mérleg tagjait;
+  \item tud Monte-Carlo integrálást és egyszerű eseményvezérelt szimulációt írni és értékelni;
+  \item tudja, mi a különbség álvéletlen és kvázi-véletlen számok között, és hogyan függ a hiba a mintaszámtól.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Diszperz rendszerek és modellezési szintjeik}\label{sec:dr-szintek}
+% ---------------------------------------------------------------------
+
+A diszperz rendszereket a diszperziós közeg és a diszpergált anyag halmazállapota szerint
+osztályozzuk (\cref{tab:dr-osztalyozas}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Diszperz rendszerek osztályozása.}\label{tab:dr-osztalyozas}
+\begin{tabular}{llll}
+\toprule
+diszperziós közeg & \multicolumn{3}{c}{diszpergált anyag}\\
+\cmidrule(l){2-4}
+ & gáz & folyadék & szilárd\\
+\midrule
+gáz & -- & köd & füst\\
+folyadék & hab & emulzió & szuszpenzió\\
+szilárd & szilárd hab & gél & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Egy szuszpenziós vagy emulziós polimerizációs reaktor modellje három szintű
+(\cref{fig:dr-szintek}):
+\begin{itemize}[nosep]
+  \item \textbf{makroszint:} a reaktor makrokeveredése, hőátadása (\cref{ch:rtd});
+  \item \textbf{mezoszint:} a cseppek kölcsönhatásai – aggregáció, törés, koaleszcencia--rediszperzió,
+        valamint hő- és anyagátadás a folytonos fázissal;
+  \item \textbf{mikroszint:} a cseppeken belüli folyamatok – polimerizációs reakciók, fáziskiválás.
+\end{itemize}
+Az elemekben lezajló \emph{időben folytonos} (determinisztikus) változásokat differenciálegyenletek,
+az \emph{időben diszkrét} (sztochasztikus) eseményeket valószínűségi szabályok írják le.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  doboz/.style={draw,rounded corners,align=center,minimum height=0.8cm,inner sep=4pt}]
+  \node[doboz,fill=pekek!10,minimum width=11cm] (makro) at (0,2.6) {\textbf{makroszint}: reaktor -- makrokeveredés, hőátadás};
+  \node[doboz,fill=pezold!12] (folyt) at (-4.9,1.1) {folytonos\\fázis};
+  \node[doboz,fill=pebordo!10] (cs1) at (-1.6,1.1) {csepp (1)};
+  \node[doboz,fill=pebordo!10] (cs2) at (1.4,1.1) {csepp (2)};
+  \node at (2.75,1.1) {\dots};
+  \node[doboz,fill=pebordo!10] (csi) at (4.1,1.1) {csepp ($i$)};
+  \draw[<->,thick] (folyt) -- node[above,font=\footnotesize,align=center]{hő,\\anyag} (cs1);
+  \draw[<->,thick] (cs1) -- node[above,font=\footnotesize,align=center]{aggregáció,\\törés} (cs2);
+  \node[font=\footnotesize,anchor=west] at (5.0,1.1) {\textbf{mezoszint}};
+  \node[doboz,fill=black!5,minimum width=11cm] (mikro) at (0,-0.4) {\textbf{mikroszint}: reakciók a cseppekben, fáziskiválás (monomerben, ill.\ polimerben gazdag fázis)};
+  \draw[->] (2.75,2.2) -- (2.75,1.45);  \draw[->] (2.75,0.75) -- (2.75,0.0);
+\end{tikzpicture}
+\caption{Diszperz rendszer (pl.\ szuszpenziós polimerizáció) modellezési szintjei.}
+\label{fig:dr-szintek}
+\end{figure}
+
+\subsection{A populációs mérleg}
+Az elemek sokaságát az $n(\nu,\vect{c},T,t)$ \emph{számsűrűség-függvény} írja le: $n\,\dd\nu\,\dd\vect{c}\,\dd T$
+azoknak az elemeknek a száma, amelyek térfogata $\nu$ és $\nu+\dd\nu$, összetétele $\vect{c}$ és $\vect{c}+\dd\vect{c}$,
+hőmérséklete $T$ és $T+\dd T$ között van. A populációs mérleg (zárt rendszerre):
+\begin{equation}\label{eq:dr-populacios}
+  \frac{\partial n}{\partial t}
+  +\frac{\partial}{\partial\nu}\Bigl(\frac{\dd\nu}{\dd t}n\Bigr)
+  +\nabla_{\vect{c}}\cdot\Bigl(\frac{\dd\vect{c}}{\dd t}n\Bigr)
+  +\frac{\partial}{\partial T}\Bigl(\frac{\dd T}{\dd t}n\Bigr)
+  =M_\mathrm{a}+M_\mathrm{b}+M_\mathrm{c/r} .
+\end{equation}
+A bal oldal az elemek tulajdonságainak \emph{folytonos} változását (reakció, növekedés, hőátadás) írja le,
+mint egy ,,áramlás'' a tulajdonságtérben. A jobb oldali forrástagok az \emph{események}:
+\begin{itemize}[nosep]
+  \item $M_\mathrm{a}$ -- \textbf{aggregáció}: két elem egyesül; a tag az aggregációs frekvenciát ($S_\mathrm{a}$) és a
+        két elem tulajdonságaiból az új elemét adó szabályt tartalmazó kettős integrál;
+  \item $M_\mathrm{b}$ -- \textbf{törés}: egy elem kettő (vagy több) részre esik; a törési frekvenciával ($S_\mathrm{b}$) és a
+        darabok méreteloszlásával;
+  \item $M_\mathrm{c/r}$ -- \textbf{koaleszcencia--rediszperzió}: két elem összeolvad, majd az eredeti méretekben szétválik,
+        közben összetételük és hőmérsékletük részben kiegyenlítődik (az ütközési frekvenciával és a kiegyenlítődés
+        mértékét leíró valószínűségi változóval, $\omega$).
+\end{itemize}
+Az egyenlet integro-differenciálegyenlet a többdimenziós tulajdonságtérben; megoldására két út kínálkozik:
+\begin{itemize}[nosep]
+  \item \textbf{momentumok módszere:} a $\nu$, $\vect{c}$ szerinti momentumokra közönséges differenciálegyenleteket
+        írunk fel. Előnye a kis számítási igény, hátránya, hogy csak átlagokat ad, és többnyire csak ideális
+        (pl.\ méretfüggetlen frekvenciájú) esetekben zárható;
+  \item \textbf{Monte-Carlo (MC) módszer:} az elemek egy véges mintáját szimuláljuk, az eseményeket véletlenszámokkal
+        sorsoljuk. Előnye, hogy az egyes elemekről is ad információt, és nem ideális körülmények is könnyen
+        leképezhetők; hátránya a nagyobb programozási és számítási igény.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{A Monte-Carlo módszer és a véletlenszámok}\label{sec:dr-mc}
+% ---------------------------------------------------------------------
+
+A módszer alapötlete Enrico Fermi (1930-as évek) és Stanisław Ulam (1946, neutrondiffúzió a
+Manhattan-tervben) nevéhez fűződik; a nevet Neumann János adta a monacói kaszinó után. A Monte-Carlo
+szimuláció lépései: (1) a bemenő valószínűségi eloszlások mintavételezése; (2) a minták alapján a
+lehetséges kimenetek kiszámítása; (3) a kimenetek statisztikai értékelése.
+
+\paragraph{Monte-Carlo integrálás.} Az $I=\int_\Omega f(\vect{x})\,\dd\vect{x}$ integrált $N$ véletlen
+pontban kiértékelt függvényértékek átlagával becsüljük:
+\begin{equation}\label{eq:dr-mcint}
+  I\approx\frac{|\Omega|}{N}\sum_{i=1}^Nf(\vect{x}_i),\qquad
+  \text{a becslés szórása}\quad\sigma_I=\frac{|\Omega|\,\sigma_f}{\sqrt N} .
+\end{equation}
+A hiba a nagy számok törvénye és a centrális határeloszlás-tétel alapján $1/\sqrt N$ szerint csökken,
+\emph{a dimenziótól függetlenül}. A rácsalapú numerikus integrálás hibája $d$ dimenzióban
+$\sim N^{-p/d}$ ($p$ a módszer rendje), így nagy dimenzióban az MC módszer verhetetlen.
+
+\paragraph{Véletlenszámok.} A Monte-Carlo módszerek lelke a véletlenszám-generátor:
+\begin{itemize}[nosep]
+  \item \textbf{valódi véletlenszámok:} fizikai folyamatokból (légköri zaj, radioaktív bomlás, hardvermegszakítások,
+        kvantummechanikai folyamatok). Lassúak, elsősorban titkosításra használják;
+  \item \textbf{álvéletlen számok:} determinisztikus algoritmusok (pl.\ a MATLAB alapértelmezett Mersenne-Twister
+        generátora), amelyek kaotikusak és nagyon hosszú periódusúak. Ugyanabból a kezdőállapotból (\texttt{rng(2026)})
+        ugyanaz a sorozat jön ki – ez teszi a szimulációkat reprodukálhatóvá. Hibáik: bizonyos kezdőállapotoknál
+        rövidülő periódus, korreláció a minták között, nagy dimenzióban romló eloszlás;
+  \item \textbf{kvázi-véletlen számok:} alacsony diszkrepanciájú sorozatok (van der Corput, Halton, Sobol), amelyek a teret
+        szándékosan egyenletesen töltik ki. Integrálásnál a hibájuk közel $1/N$ szerint csökken, de nagy dimenzióban
+        nehézkesek, és események sorsolására nem alkalmasak (a sorozat nem ,,véletlen'').
+\end{itemize}
+A generátor minőségét statisztikai tesztekkel (pl.\ Diehard), a periódushosszal és a diszkrepanciával
+(a térkitöltés egyenetlenségével) jellemezzük.
+
+\begin{pelda}{$\pi$ becslése Monte-Carlo integrálással}{dr-pi}
+Becsüljük meg $\pi$ értékét az egységnégyzetbe dobott pontok közül a negyed egységkörbe esők arányából,
+álvéletlen és Halton-pontokkal, $N=10^2\dots10^5$ mintával!
+
+\Modell
+$\pi/4=P(x^2+y^2\le1)$, ha $(x,y)$ egyenletes eloszlású az egységnégyzetben; a becslés
+$\hat\pi=4N_\text{belül}/N$. Az indikátorfüggvény szórása $\sigma_f=\sqrt{p(1-p)}$, $p=\pi/4$, így
+\eqref{eq:dr-mcint} szerint $\sigma_{\hat\pi}=4\sqrt{p(1-p)}/\sqrt N=1{,}64/\sqrt N$. A Halton-pontok koordinátái
+az $i$ index 2-es, illetve 3-as alapú számjegyeinek a tizedesvesszőre való tükrözései.
+
+\Szamitas
+\matlabkod{ch09/halton.m}
+\matlabresz{ch09/fejezet09_peldak.m}{pelda1}
+\begin{kimenet}
+N =    100: álvéletlen 3.24000 (hiba 9.8e-02), Halton 3.24000 (hiba 9.8e-02)
+N =    316: álvéletlen 3.17722 (hiba 3.6e-02), Halton 3.20253 (hiba 6.1e-02)
+N =   1000: álvéletlen 3.18000 (hiba 3.8e-02), Halton 3.14800 (hiba 6.4e-03)
+N =   3162: álvéletlen 3.17015 (hiba 2.9e-02), Halton 3.15117 (hiba 9.6e-03)
+N =  10000: álvéletlen 3.17040 (hiba 2.9e-02), Halton 3.14480 (hiba 3.2e-03)
+N =  31623: álvéletlen 3.16124 (hiba 2.0e-02), Halton 3.14353 (hiba 1.9e-03)
+N = 100000: álvéletlen 3.14816 (hiba 6.6e-03), Halton 3.14208 (hiba 4.9e-04)
+\end{kimenet}
+
+\Eredmeny
+$10^5$ ponttal az álvéletlen becslés hibája $6{,}6\cdot10^{-3}$, a Halton-pontoké $4{,}9\cdot10^{-4}$
+(\cref{fig:dr-pi}).
+
+\Ertelmezes
+Az álvéletlen becslés hibája a $1{,}64/\sqrt N$ elméleti szórás körül ingadozik: százszor több pont
+csak tízszer pontosabb eredményt ad. A Halton-sorozat hibája gyorsabban, közel $1/N$ szerint csökken,
+mert a pontok nem csomósodnak és nem hagynak hézagot. Egyetlen futtatás hibája véletlen mennyiség – a
+megbízható értékeléshez több független futtatás szórását kell nézni.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch09_mc_integral.pdf}
+\caption{A $\pi$ Monte-Carlo becslésének hibája a mintaszám függvényében.}
+\label{fig:dr-pi}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Eseményvezérelt szimuláció: jelzőanyag elkeveredése}\label{sec:dr-jelzo}
+% ---------------------------------------------------------------------
+
+Vizsgáljuk egy zárt diszperz rendszerben a jelzőanyag elkeveredését koaleszcencia--rediszperzió
+révén (\cref{fig:dr-algoritmus}). Kezdetben az $N$ elemből $M$ tartalmaz jelzőanyagot. Minden
+eseményben két véletlenszerűen kiválasztott elem ütközik, és összetételük $\omega$ mértékben
+kiegyenlítődik:
+\begin{equation}\label{eq:dr-utkozes}
+  c_1'=c_1+\omega\,(\bar c-c_1),\qquad c_2'=c_2+\omega\,(\bar c-c_2),\qquad \bar c=\frac{c_1+c_2}2,
+\end{equation}
+$\omega=1$ a teljes kiegyenlítődés, $\omega\sim U(0,1)$ véletlen mértékű anyagátadás. Az egyenlő térfogatú
+elemek összes jelzőanyag-tartalma ütközéskor nem változik.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,node distance=0.55cm,
+  doboz/.style={draw,rounded corners,align=center,text width=6.4cm,inner sep=4pt},
+  dont/.style={draw,diamond,aspect=2.2,align=center,inner sep=1pt}]
+  \node[doboz,fill=pekek!10] (start) {\textbf{START}: $N$ elem, ebből $M$ tartalmaz jelzőanyagot;\\ $g$ esemény; $n_\text{ütk}=1$};
+  \node[doboz,below=of start] (utk) {két véletlen elem ütközik;\\ kiegyenlítődés $\omega$ mértékben \eqref{eq:dr-utkozes}};
+  \node[dont,below=of utk] (d) {$n_\text{ütk}=g$?};
+  \node[doboz,fill=pezold!12,below=of d] (stop) {\textbf{STOP}: eredmények (eloszlás, variációs együttható)};
+  \draw[->] (start) -- (utk);  \draw[->] (utk) -- (d);
+  \draw[->] (d) -- node[right]{igen} (stop);
+  \draw[->] (d.east) -- node[below]{nem} ++(2.6,0) |- node[pos=0.25,right,align=left]{$n_\text{ütk}=$\\$n_\text{ütk}+1$} (utk.east);
+\end{tikzpicture}
+\caption{Az eseményvezérelt Monte-Carlo szimuláció algoritmusa.}
+\label{fig:dr-algoritmus}
+\end{figure}
+
+A kevertségi állapotot a \emph{variációs együttható} ($\mathrm{CV}=s/\bar c$) méri. Egy ütközés várhatóan
+\begin{equation}\label{eq:dr-cv}
+  \mathrm{CV}_{g+1}^2=\mathrm{CV}_g^2\Bigl(1-\frac{\mathrm{E}\bigl[1-(1-\omega)^2\bigr]}{N-1}\Bigr)
+  \quad\Longrightarrow\quad
+  \mathrm{CV}_g\approx\mathrm{CV}_0\Bigl(1-\frac{\mathrm{E}[1-(1-\omega)^2]}{N-1}\Bigr)^{g/2}
+\end{equation}
+szerint csökkenti: egy véletlen elempár $d$ különbsége $(1-\omega)$-szorosára csökken, ezzel az elemek négyzetes
+eltéréseinek $S$ összege $\bigl(1-(1-\omega)^2\bigr)d^2/2$-vel kisebb lesz, egy véletlen párra pedig
+$\mathrm{E}[d^2]=2S/(N-1)$. Teljes kiegyenlítődésnél $\mathrm{E}[1-(1-\omega)^2]=1$,
+$\omega\sim U(0,1)$ esetén $1-\mathrm{E}[(1-\omega)^2]=1-1/3=2/3$.
+
+\begin{pelda}{Jelzőanyag elkeveredése}{dr-jelzo}
+$N=1000$ elemből $M=100$ tartalmaz $c=1$ koncentrációban jelzőanyagot. Szimuláljunk $g=20\,000$ ütközést
+teljes és véletlen ($\omega\sim U(0,1)$) kiegyenlítődéssel, és vessük össze a variációs együttható csökkenését
+\eqref{eq:dr-cv}-vel!
+
+\Modell
+\eqref{eq:dr-utkozes} eseményenként; a kezdeti $\mathrm{CV}_0=s/\bar c=3{,}00$ (a 0,1 átlag körül 10\,\% egyes, 90\,\% nulla érték).
+
+\Szamitas
+\matlabkod{ch09/jelzoanyag_mc.m}
+\matlabresz{ch09/fejezet09_peldak.m}{pelda2}
+\begin{kimenet}
+kezdeti CV = 3.0015;  összes mennyiség: kezdet 100.0000, vég 100.0000 / 100.0000
+g =  5000: CV teljes 0.2450 (elmélet 0.2455);  CV véletlen omega 0.5400 (elmélet 0.5657)
+g = 10000: CV teljes 0.0167 (elmélet 0.0201);  CV véletlen omega 0.1117 (elmélet 0.1066)
+g = 20000: CV teljes 0.0001 (elmélet 0.0001);  CV véletlen omega 0.0036 (elmélet 0.0038)
+\end{kimenet}
+
+\Eredmeny
+A variációs együttható exponenciálisan csökken; teljes kiegyenlítődésnél $20\,000$ ütközés (elemenként 40)
+után $10^{-4}$, véletlen kiegyenlítődésnél $3{,}6\cdot10^{-3}$. A szimuláció követi az elméleti lecsengést,
+és a jelzőanyag összmennyisége pontosan megmarad (\cref{fig:dr-jelzo}).
+
+\Ertelmezes
+A koncentrációeloszlás a kezdeti kétértékű (0 és 1) eloszlásból sokcsúcsú, majd egyre keskenyebb, az átlag
+(0,1) körüli eloszlássá alakul. A véletlen kiegyenlítődés ugyanannyi ütközés alatt lassabban kever: a
+kitevőben $2/3$ szerepel 1 helyett, tehát másfélszer annyi ütközés kell ugyanahhoz a kevertséghez. Az
+elmélettől való eltérés az egyetlen futtatás véletlen ingadozása.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch09_jelzoanyag.pdf}
+\caption{Jelzőanyag elkeveredése: a variációs együttható az események számának függvényében
+(balra) és az elemenkénti koncentráció eloszlása véletlen kiegyenlítődésnél (jobbra).}
+\label{fig:dr-jelzo}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Reakció ütköző elemekben}\label{sec:dr-reakcio}
+% ---------------------------------------------------------------------
+
+Ha az elemekben reakció is zajlik, az eseményvezérelt szimulációt időlépésekre bontjuk: egy $\Delta t$ lépésben
+$\nu N\Delta t/2$ véletlen elempár ütközik ($\nu$ az elemenkénti ütközési frekvencia), majd minden elemben $\Delta t$ ideig
+szakaszos reakció zajlik. Az $\mathrm{A}+\mathrm{B}\to\mathrm{C}$ reakcióban ($r=kc_\mathrm{A}c_\mathrm{B}$) a
+$c_\mathrm{A}-c_\mathrm{B}$ különbség elemenként állandó, így a reakciólépés analitikusan elvégezhető (\cref{sec:mk-curl}).
+A reakció és a keveredés versenyét a $\nu/(kc_0)$ arány szabja meg.
+
+\begin{pelda}{$\mathrm{A}+\mathrm{B}\to\mathrm{C}$ reakció ütköző elemekben}{dr-reakcio}
+Egy zárt rendszerben $N=1000$ elem van, felük csak A-t, másik felük csak B-t tartalmaz ($c_0=1$). Szimuláljuk
+a reakciót $kc_0t=5$-ig $\nu=0;\ 1;\ 10;\ 100$ ütközési frekvenciával ($\Delta t=0{,}01$, minden komponens azonos,
+véletlen mértékben adódik át), és vessük össze a homogén (tökéletesen kevert) rendszerrel!
+
+\Modell
+\texttt{reakcio\_mc.m}; időegység $1/(kc_0)$. Homogén rendszerben $c_\mathrm{A}=c_\mathrm{B}=0{,}5/(1+0{,}5t)$,
+$c_\mathrm{C}=0{,}5-c_\mathrm{A}$.
+
+\Szamitas
+\matlabkod{ch09/reakcio_mc.m}
+\matlabresz{ch09/fejezet09_peldak.m}{pelda3}
+\begin{kimenet}
+nu =   0: t = 5-nél <cC> = 0.0000, konverzió = 0.0 %
+nu =   1: t = 5-nél <cC> = 0.2237, konverzió = 44.7 %
+nu =  10: t = 5-nél <cC> = 0.3503, konverzió = 70.1 %
+nu = 100: t = 5-nél <cC> = 0.3567, konverzió = 71.3 %
+homogén rendszer: <cC> = 0.3571 (konverzió 71.4 %)
+\end{kimenet}
+
+\Eredmeny
+Ütközések nélkül nincs reakció; $\nu=1$ mellett a konverzió \SI{44.7}{\percent}, $\nu=10$ felett gyakorlatilag
+eléri a homogén rendszer \SI{71.4}{\percent}-át (\cref{fig:dr-reakcio}).
+
+\Ertelmezes
+Ha az ütközési idő ($1/\nu$) jóval rövidebb a reakcióidőnél ($1/(kc_0)$), a rendszer homogénnek tekinthető, és az
+egyszerű kinetikai modell elegendő. Ha összemérhetők, a reakciósebességet a keveredés korlátozza – ilyenkor
+csak a diszperz (populációs) modell ad helyes eredményt. A $\nu=1$ görbe elején a reakció lassan indul: előbb
+ütközéseknek kell A-t és B-t ugyanabba az elembe juttatniuk.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch09_reakcio.pdf}
+\caption{A termék átlagos koncentrációja különböző ütközési frekvenciáknál.}
+\label{fig:dr-reakcio}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:dr-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A diszperz rendszerek modellje makro-, mezo- és mikroszintű; az elemeken belüli változások determinisztikusak,
+        az elemek kölcsönhatásai (aggregáció, törés, koaleszcencia--rediszperzió) sztochasztikusak.
+  \item A populációs mérleg a számsűrűség-függvény integro-differenciálegyenlete; megoldható momentumokkal vagy Monte-Carlo módszerrel.
+  \item A Monte-Carlo becslés hibája $1/\sqrt N$ szerint, a dimenziótól függetlenül csökken; kvázi-véletlen
+        sorozatokkal integrálásnál gyorsabb konvergencia érhető el.
+  \item Eseményvezérelt szimulációban az elemek variációs együtthatója exponenciálisan csökken; a sebesség
+        a kiegyenlítődés mértékétől és az elemszámtól függ.
+  \item Ha a keveredés és a reakció időállandója összemérhető, a reakciósebességet a keveredés korlátozza.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch09} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet09\_peldak.m} -- a 9.1--9.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet09\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{halton.m}, \texttt{jelzoanyag\_mc.m}, \texttt{reakcio\_mc.m}.
+\end{itemize}
+A Monte-Carlo eredmények a véletlenszám-generátortól függenek: más szoftverrel (Octave, Python) statisztikusan
+azonos, de a harmadik tizedesjegyben eltérő számokat kapunk.
+\medskip
+
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/09\_diszperz\_rendszerek.ipynb}
+és \texttt{python/09\_diszperz\_rendszerek\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:dr-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Szükséges mintaszám}{dr-f1}
+Hány álvéletlen pont kell ahhoz, hogy a \ref{pel:dr-pi}.\ példa módszerével $\pi$-t \SI{95}{\percent}-os valószínűséggel
+$\pm0{,}0005$ pontossággal (három tizedesjegyre) becsüljük?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f1}]
+\Modell
+A becslés közel normális eloszlású, szórása $\sigma_{\hat\pi}=4\sqrt{p(1-p)}/\sqrt N$; \SI{95}{\percent}-os
+konfidenciánál $1{,}96\,\sigma_{\hat\pi}\le0{,}0005$.
+
+\Szamitas
+$N=\bigl(1{,}96\cdot4\sqrt{0{,}7854\cdot0{,}2146}/0{,}0005\bigr)^2=\bigl(1{,}96\cdot1{,}642/0{,}0005\bigr)^2=4{,}14\cdot10^7$.
+
+\Eredmeny
+Kb.\ 41 millió pont kell.
+
+\Ertelmezes
+Minden további tizedesjegy százszoros mintaszámot igényel. A Monte-Carlo módszer ezért nem a pontos
+számítás eszköze kis dimenzióban, hanem ott hasznos, ahol más módszer nem működik (sok dimenzió, bonyolult
+geometria, sztochasztikus folyamatok). Kvázi-véletlen pontokkal ugyanez a pontosság nagyságrendekkel kevesebb
+ponttal elérhető (\cref{fig:dr-pi}).
+\end{megoldas}
+
+\begin{feladat}{A kevertség eléréséhez szükséges események száma}{dr-f2}
+A \ref{pel:dr-jelzo}.\ példa rendszerében hány esemény után csökken a variációs együttható a kezdeti
+érték \SI{1}{\percent}-ára teljes, illetve véletlen kiegyenlítődésnél?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f2}]
+\Modell
+\eqref{eq:dr-cv}: $(1-a/(N-1))^{g/2}=0{,}01$, $a=1$ vagy $2/3$, $N=1000$; $g=2\ln0{,}01/\ln(1-a/(N-1))$.
+
+\Szamitas
+$a=1$: $g=2\cdot(-4{,}605)/(-1{,}0015\cdot10^{-3})=9197$; $a=2/3$: $g=13\,797$.
+
+\Eredmeny
+Teljes kiegyenlítődésnél kb.\ \num{9200}, véletlen kiegyenlítődésnél kb.\ \num{13800} esemény kell; ez elemenként
+18,4, illetve 27,6 ütközés.
+
+\Ertelmezes
+A szükséges ütközésszám \emph{elemenként} közel független az elemszámtól ($\approx2\ln(100)/a$): a keveredés
+mértékét az egy elemre jutó ütközések száma szabja meg. Ezért írtuk az \ref{pel:mk-curl}.\ példában a keveredési
+intenzitást is elemenkénti ütközésszámmal ($I$).
+\end{megoldas}
+
+\begin{feladat}{A kezdeti eloszlás hatása}{dr-f3}
+Ugyanannyi (100 egység) jelzőanyagot $M=10$, $100$ vagy $500$ elembe osztunk el egyenletesen. Mekkora a
+variációs együttható $10\,000$ véletlen kiegyenlítődésű ütközés után?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f3}]
+\Modell
+$c=100/M$ az $M$ elemben, a többiben 0; $\mathrm{CV}_0=\sqrt{(N-M)/M}$ (közelítőleg); \texttt{jelzoanyag\_mc} $g=10\,000$-rel.
+
+\Szamitas
+A szkript kimenete: $M=10$: $\mathrm{CV}_0=9{,}955$, a végén $0{,}298$; $M=100$: $3{,}002\to0{,}123$; $M=500$: $1{,}001\to0{,}035$.
+
+\Eredmeny
+Minél koncentráltabb a kezdeti eloszlás, annál nagyobb a végső variációs együttható; az arány
+($\mathrm{CV}_g/\mathrm{CV}_0\approx0{,}03$--$0{,}04$) viszont közel azonos.
+
+\Ertelmezes
+\eqref{eq:dr-cv} szerint a csökkenés \emph{relatív} mértéke nem függ a kezdeti eloszlástól, ezért a kezdetben
+rosszabbul elosztott jelzőanyag ugyanannyi ütközés után is rosszabbul kevert marad. A gyakorlatban: a
+reagenst több ponton, eleve elosztva érdemes betáplálni.
+\end{megoldas}
+
+\begin{feladat}{Halton-pontok}{dr-f4}
+Számítsa ki kézzel a kétdimenziós Halton-sorozat (2-es és 3-as bázis) első öt pontját!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f4}]
+\Modell
+Az $i$ index $b$ alapú alakja $i=\sum d_jb^j$; a tükrözött érték $\sum d_jb^{-j-1}$.
+
+\Szamitas
+2-es bázis: $1=1_2\to0{,}1_2=0{,}5$; $2=10_2\to0{,}01_2=0{,}25$; $3=11_2\to0{,}75$; $4=100_2\to0{,}125$; $5=101_2\to0{,}625$.
+3-as bázis: $1\to1/3$; $2\to2/3$; $3=10_3\to1/9$; $4=11_3\to1/9+1/3=4/9$; $5=12_3\to2/9+1/3=7/9$.
+
+\Eredmeny
+$(0{,}5;\ 0{,}333)$, $(0{,}25;\ 0{,}667)$, $(0{,}75;\ 0{,}111)$, $(0{,}125;\ 0{,}444)$, $(0{,}625;\ 0{,}778)$ – egyezik a \texttt{halton.m} kimenetével.
+
+\Ertelmezes
+Az új pontok mindig a meglévők közötti legnagyobb hézagokba kerülnek: ez az alacsony diszkrepancia. A két
+koordináta azért különböző bázisú, mert azonos bázissal a pontok az átlón sorakoznának.
+\end{megoldas}
+
+\begin{feladat}{A termék eltérő átadódása}{dr-f5}
+A \ref{pel:dr-reakcio}.\ példában ($\nu=2$) a termék (C) csak 0,2-szer olyan mértékben adódik át az ütközéskor, mint a
+reagensek. Hogyan változik a konverzió és a termék elemek közötti eloszlása?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:dr-f5}]
+\Modell
+\texttt{reakcio\_mc} $\omega_\mathrm{C}=0{,}2$ szorzóval; azonos véletlenszám-sorozattal futtatjuk mindkét esetet, és a
+végállapotban a C-koncentráció variációs együtthatóját hasonlítjuk össze.
+
+\Szamitas
+A szkript kimenete: $\omega_\mathrm{C}=1$: $\langle c_\mathrm{C}\rangle=0{,}2900$, $\mathrm{CV}(c_\mathrm{C})=0{,}102$;
+$\omega_\mathrm{C}=0{,}2$: $\langle c_\mathrm{C}\rangle=0{,}2900$, $\mathrm{CV}(c_\mathrm{C})=0{,}227$.
+
+\Eredmeny
+A konverzió nem változik, a termék eloszlása viszont kétszer olyan egyenetlen.
+
+\Ertelmezes
+A reakció csak a reagensek találkozásától függ, a termék mozgásától nem. A termék eloszlása azonban
+fontos lehet: polimerizációnál például a cseppenkénti polimertartalom határozza meg a termék minőségét
+(molekulatömeg-eloszlás, szemcseméret). Ilyen kérdésekre csak az elemenkénti információt adó Monte-Carlo
+modell ad választ.
+\end{megoldas}
