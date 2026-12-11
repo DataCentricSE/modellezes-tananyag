@@ -156,21 +156,22 @@ az $i$ index 2-es, illetve 3-as alapú számjegyeinek a tizedesvesszőre való t
 \matlabresz{ch09/fejezet09_peldak.m}{pelda1}
 \begin{kimenet}
 N =    100: álvéletlen 3.24000 (hiba 9.8e-02), Halton 3.24000 (hiba 9.8e-02)
-N =    316: álvéletlen 3.17722 (hiba 3.6e-02), Halton 3.20253 (hiba 6.1e-02)
-N =   1000: álvéletlen 3.18000 (hiba 3.8e-02), Halton 3.14800 (hiba 6.4e-03)
-N =   3162: álvéletlen 3.17015 (hiba 2.9e-02), Halton 3.15117 (hiba 9.6e-03)
-N =  10000: álvéletlen 3.17040 (hiba 2.9e-02), Halton 3.14480 (hiba 3.2e-03)
-N =  31623: álvéletlen 3.16124 (hiba 2.0e-02), Halton 3.14353 (hiba 1.9e-03)
-N = 100000: álvéletlen 3.14816 (hiba 6.6e-03), Halton 3.14208 (hiba 4.9e-04)
+N =    316: álvéletlen 2.98734 (hiba 1.5e-01), Halton 3.20253 (hiba 6.1e-02)
+N =   1000: álvéletlen 3.08800 (hiba 5.4e-02), Halton 3.14800 (hiba 6.4e-03)
+N =   3162: álvéletlen 3.12840 (hiba 1.3e-02), Halton 3.15117 (hiba 9.6e-03)
+N =  10000: álvéletlen 3.14360 (hiba 2.0e-03), Halton 3.14480 (hiba 3.2e-03)
+N =  31623: álvéletlen 3.13974 (hiba 1.9e-03), Halton 3.14353 (hiba 1.9e-03)
+N = 100000: álvéletlen 3.14520 (hiba 3.6e-03), Halton 3.14208 (hiba 4.9e-04)
 \end{kimenet}
 
 \Eredmeny
-$10^5$ ponttal az álvéletlen becslés hibája $6{,}6\cdot10^{-3}$, a Halton-pontoké $4{,}9\cdot10^{-4}$
+$10^5$ ponttal az álvéletlen becslés hibája $3{,}6\cdot10^{-3}$, a Halton-pontoké $4{,}9\cdot10^{-4}$
 (\cref{fig:dr-pi}).
 
 \Ertelmezes
 Az álvéletlen becslés hibája a $1{,}64/\sqrt N$ elméleti szórás körül ingadozik: százszor több pont
-csak tízszer pontosabb eredményt ad. A Halton-sorozat hibája gyorsabban, közel $1/N$ szerint csökken,
+csak tízszer pontosabb eredményt ad, és egy-egy szerencsés mintánál ($N=10^4$) véletlenül kisebb
+is lehet a hiba, mint a kvázi-véletlen pontoké. A Halton-sorozat hibája gyorsabban, közel $1/N$ szerint csökken,
 mert a pontok nem csomósodnak és nem hagynak hézagot. Egyetlen futtatás hibája véletlen mennyiség – a
 megbízható értékeléshez több független futtatás szórását kell nézni.
 \end{pelda}
@@ -237,14 +238,14 @@ teljes és véletlen ($\omega\sim U(0,1)$) kiegyenlítődéssel, és vessük ös
 \matlabresz{ch09/fejezet09_peldak.m}{pelda2}
 \begin{kimenet}
 kezdeti CV = 3.0015;  összes mennyiség: kezdet 100.0000, vég 100.0000 / 100.0000
-g =  5000: CV teljes 0.2450 (elmélet 0.2455);  CV véletlen omega 0.5400 (elmélet 0.5657)
-g = 10000: CV teljes 0.0167 (elmélet 0.0201);  CV véletlen omega 0.1117 (elmélet 0.1066)
-g = 20000: CV teljes 0.0001 (elmélet 0.0001);  CV véletlen omega 0.0036 (elmélet 0.0038)
+g =  5000: CV teljes 0.2164 (elmélet 0.2455);  CV véletlen omega 0.5158 (elmélet 0.5657)
+g = 10000: CV teljes 0.0182 (elmélet 0.0201);  CV véletlen omega 0.0969 (elmélet 0.1066)
+g = 20000: CV teljes 0.0001 (elmélet 0.0001);  CV véletlen omega 0.0032 (elmélet 0.0038)
 \end{kimenet}
 
 \Eredmeny
 A variációs együttható exponenciálisan csökken; teljes kiegyenlítődésnél $20\,000$ ütközés (elemenként 40)
-után $10^{-4}$, véletlen kiegyenlítődésnél $3{,}6\cdot10^{-3}$. A szimuláció követi az elméleti lecsengést,
+után $10^{-4}$, véletlen kiegyenlítődésnél $3{,}2\cdot10^{-3}$. A szimuláció követi az elméleti lecsengést,
 és a jelzőanyag összmennyisége pontosan megmarad (\cref{fig:dr-jelzo}).
 
 \Ertelmezes
@@ -286,14 +287,14 @@ $c_\mathrm{C}=0{,}5-c_\mathrm{A}$.
 \matlabresz{ch09/fejezet09_peldak.m}{pelda3}
 \begin{kimenet}
 nu =   0: t = 5-nél <cC> = 0.0000, konverzió = 0.0 %
-nu =   1: t = 5-nél <cC> = 0.2237, konverzió = 44.7 %
-nu =  10: t = 5-nél <cC> = 0.3503, konverzió = 70.1 %
+nu =   1: t = 5-nél <cC> = 0.2209, konverzió = 44.2 %
+nu =  10: t = 5-nél <cC> = 0.3501, konverzió = 70.0 %
 nu = 100: t = 5-nél <cC> = 0.3567, konverzió = 71.3 %
 homogén rendszer: <cC> = 0.3571 (konverzió 71.4 %)
 \end{kimenet}
 
 \Eredmeny
-Ütközések nélkül nincs reakció; $\nu=1$ mellett a konverzió \SI{44.7}{\percent}, $\nu=10$ felett gyakorlatilag
+Ütközések nélkül nincs reakció; $\nu=1$ mellett a konverzió \SI{44.2}{\percent}, $\nu=10$ felett gyakorlatilag
 eléri a homogén rendszer \SI{71.4}{\percent}-át (\cref{fig:dr-reakcio}).
 
 \Ertelmezes
@@ -402,7 +403,7 @@ variációs együttható $10\,000$ véletlen kiegyenlítődésű ütközés utá
 $c=100/M$ az $M$ elemben, a többiben 0; $\mathrm{CV}_0=\sqrt{(N-M)/M}$ (közelítőleg); \texttt{jelzoanyag\_mc} $g=10\,000$-rel.
 
 \Szamitas
-A szkript kimenete: $M=10$: $\mathrm{CV}_0=9{,}955$, a végén $0{,}298$; $M=100$: $3{,}002\to0{,}123$; $M=500$: $1{,}001\to0{,}035$.
+A szkript kimenete: $M=10$: $\mathrm{CV}_0=9{,}955$, a végén $0{,}377$; $M=100$: $3{,}002\to0{,}095$; $M=500$: $1{,}001\to0{,}035$.
 
 \Eredmeny
 Minél koncentráltabb a kezdeti eloszlás, annál nagyobb a végső variációs együttható; az arány
@@ -445,8 +446,8 @@ reagensek. Hogyan változik a konverzió és a termék elemek közötti eloszlá
 végállapotban a C-koncentráció variációs együtthatóját hasonlítjuk össze.
 
 \Szamitas
-A szkript kimenete: $\omega_\mathrm{C}=1$: $\langle c_\mathrm{C}\rangle=0{,}2900$, $\mathrm{CV}(c_\mathrm{C})=0{,}102$;
-$\omega_\mathrm{C}=0{,}2$: $\langle c_\mathrm{C}\rangle=0{,}2900$, $\mathrm{CV}(c_\mathrm{C})=0{,}227$.
+A szkript kimenete: $\omega_\mathrm{C}=1$: $\langle c_\mathrm{C}\rangle=0{,}2895$, $\mathrm{CV}(c_\mathrm{C})=0{,}108$;
+$\omega_\mathrm{C}=0{,}2$: $\langle c_\mathrm{C}\rangle=0{,}2895$, $\mathrm{CV}(c_\mathrm{C})=0{,}232$.
 
 \Eredmeny
 A konverzió nem változik, a termék eloszlása viszont kétszer olyan egyenetlen.

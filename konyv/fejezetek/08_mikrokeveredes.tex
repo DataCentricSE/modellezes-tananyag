@@ -183,11 +183,11 @@ a betáplálás $c_\mathrm{A}=c_\mathrm{B}=0{,}5$, és $\mathrm{Da}\,c_\mathrm{A
 \matlabkod{ch08/curl_modell.m}
 \matlabresz{ch08/fejezet08_peldak.m}{pelda3}
 \begin{kimenet}
-I =   0: <cA> = 0.5124 kmol/m3 (5 < theta < 10 átlag)
-I =   2: <cA> = 0.3620 kmol/m3 (5 < theta < 10 átlag)
-I =  10: <cA> = 0.2856 kmol/m3 (5 < theta < 10 átlag)
-I =  50: <cA> = 0.2435 kmol/m3 (5 < theta < 10 átlag)
-I = 200: <cA> = 0.2298 kmol/m3 (5 < theta < 10 átlag)
+I =   0: <cA> = 0.4886 kmol/m3 (5 < theta < 10 átlag)
+I =   2: <cA> = 0.3776 kmol/m3 (5 < theta < 10 átlag)
+I =  10: <cA> = 0.2855 kmol/m3 (5 < theta < 10 átlag)
+I =  50: <cA> = 0.2390 kmol/m3 (5 < theta < 10 átlag)
+I = 200: <cA> = 0.2359 kmol/m3 (5 < theta < 10 átlag)
 tökéletes mikrokeveredés (TKE): cA = 0.2317;  teljes szegregáció: cA = 0,5000 kmol/m3
 \end{kimenet}
 
@@ -329,7 +329,7 @@ Curl-modell \texttt{kulon = false}-szal. Határesetek TKE-eloszlásra: szegregá
 $\bar c=\int_0^\infty\frac{0{,}5}{1+0{,}5\,\mathrm{Da}\,\theta}e^{-\theta}\dd\theta$; mikrokevert: $0{,}2317$.
 
 \Szamitas
-A szkript kimenete: $I=0$: $\langle c_\mathrm{A}\rangle=0{,}2082$; $I=10$: $0{,}2211$; elmélet: szegregált $0{,}2096$,
+A szkript kimenete: $I=0$: $\langle c_\mathrm{A}\rangle=0{,}2085$; $I=10$: $0{,}2208$; elmélet: szegregált $0{,}2096$,
 mikrokevert $0{,}2317$.
 
 \Eredmeny
@@ -352,14 +352,15 @@ Vizsgálja meg, hogyan függ a \ref{pel:mk-curl}.\ példa átlagkoncentrációj�
 A szimulációt különböző $N$-nel futtatjuk; a $5<\theta<10$ szakaszon számítjuk $\langle c_\mathrm{A}\rangle(\theta)$ átlagát és szórását.
 
 \Szamitas
-A szkript kimenete: $N=250$: átlag $0{,}2689$, szórás $0{,}0132$; $N=1000$: $0{,}2879$, $0{,}0089$; $N=4000$: $0{,}2778$, $0{,}0044$.
+A szkript kimenete: $N=250$: átlag $0{,}2690$, szórás $0{,}0125$; $N=1000$: $0{,}2728$, $0{,}0097$; $N=4000$: $0{,}2775$, $0{,}0042$.
 
 \Eredmeny
-Az elemszám négyszerezésével a szórás kb.\ a felére csökken.
+Tizenhatszoros elemszámnál a szórás kb.\ harmadára csökken (az elmélet szerint negyedére).
 
 \Ertelmezes
 A Monte-Carlo becslés hibája $\sim N^{-1/2}$: egy tizedesjeggyel pontosabb eredményhez százszor annyi elem kell.
-Az átlagok eltérése (0,27--0,29) a véletlen ingadozás nagyságrendjébe esik; megbízható összehasonlításhoz
+Az átlagok eltérése (0,27--0,28) a véletlen ingadozás nagyságrendjébe esik; egyetlen futtatásból a
+$N^{-1/2}$ törvény is csak durván olvasható ki, ezért megbízható összehasonlításhoz
 hosszabb átlagolási idő vagy több független futtatás kell. A szimuláció számítási igénye a lépésszámmal
 és az elemszámmal arányos.
 \end{megoldas}
