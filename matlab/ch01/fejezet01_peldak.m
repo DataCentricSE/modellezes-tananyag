@@ -47,7 +47,11 @@ abra_mentes(f2, 'ch01_recirkulacio', [15 7]);
 % <<pelda4>>
 y0 = [1; 2; 3];
 tic; [t1, Y1] = ode45(@oregonator, [0 25], y0);  c1 = toc;
-tic; [t2, Y2] = ode15s(@oregonator, [0 25], y0); c2 = toc;
+try
+    tic; [t2, Y2] = ode15s(@oregonator, [0 25], y0); c2 = toc;
+catch   % SUNDIALS nélkül fordított Octave-ban nincs ode15s: helyette ode23s
+    tic; [t2, Y2] = ode23s(@oregonator, [0 25], y0); c2 = toc;
+end
 fprintf('[0, 25]:  ode45 %d lépés (%.2f s),  ode15s %d lépés (%.2f s)\n', ...
     numel(t1) - 1, c1, numel(t2) - 1, c2);
 fprintf('y(25): ode45 %s, ode15s %s\n', mat2str(Y1(end,:), 5), mat2str(Y2(end,:), 5));
