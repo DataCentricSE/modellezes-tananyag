@@ -1,0 +1,373 @@
+% =====================================================================
+%  19. fejezet – Háromfázisú reaktorok
+%  Forrás: VEMKFOM458M_16._HáromFázReakt.pdf (Németh S.)
+% =====================================================================
+\chapter{Háromfázisú (gáz--folyadék--szilárd) reaktorok}\label{ch:haromfazis}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Hidrogénezés, katalitikus oxidáció folyadékfázisban, hidrogénező kéntelenítés: a gáz
+reaktáns a folyadékban oldódik, a folyadékon át jut a szilárd katalizátorhoz, és a szemcse pórusaiban reagál. A modell
+az eddigi fejezetek szintézise: gáz--folyadék átadás (\cref{ch:anyagatadas}), folyadék--szilárd átadás (\cref{ch:oldas}),
+pórusdiffúzió és reakció a szemcsében (\cref{sec:szm-kvazi}), valamint a fázisok áramlási modellje. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item ismeri a háromfázisú reaktorok fő típusait;
+  \item le tudja vezetni egy felületi mechanizmusból a Langmuir--Hinshelwood--Hougen--Watson- (LHHW-) típusú sebességi egyenletet;
+  \item fel tudja írni a soros ellenállások eredőjét, és meg tudja határozni a meghatározó lépést;
+  \item fel tudja írni és meg tudja oldani egy csörgedező ágyas reaktor stacionárius modelljét.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Reaktortípusok}\label{sec:hf-tipusok}
+% ---------------------------------------------------------------------
+
+\begin{itemize}
+  \item \textbf{Csörgedező ágyas reaktor:} álló katalizátorágy, a gáz és a folyadék felülről lefelé egyenáramban halad. Nagy
+        a szilárd hányad, kis szemcséknél nagy a nyomásesés; a radiális hőátadás gyenge, a folyadék egyenletes elosztása nehéz.
+  \item \textbf{Elárasztásos (töltött buborékos) reaktor:} álló ágy, a folyadék alulról felfelé áramlik, a gáz egyen- vagy
+        ellenáramban; a folyadék-visszatartás nagyobb, mint a csörgedező ágyban.
+  \item \textbf{Zagyfázisú (szuszpenziós) reaktor:} finom katalizátorszemcsék lebegnek a folyadékban, kis szilárd hányad; a
+        folyadék gyakran szakaszos, a gáz folyamatosan alulról lép be (buborékoszlop).
+  \item \textbf{Kevert reaktor:} zagyfázisú reaktor mechanikus keveréssel.
+\end{itemize}
+A modell hierarchiája (\cref{fig:hf-hierarchia}): reaktor (köpeny + belső tér) $\to$ fázisok (gáz, folyadék, szilárd) $\to$ a
+szilárd fázis szemcséi.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,level distance=1.25cm,
+  every node/.style={draw,rounded corners,fill=pekek!8,align=center,minimum width=1.9cm},
+  level 1/.style={sibling distance=4.2cm}, level 2/.style={sibling distance=2.4cm},
+  level 3/.style={sibling distance=2.0cm}]
+  \node {reaktor}
+    child {node {köpeny}}
+    child {node {belső tér}
+      child {node {gáz}}
+      child {node {folyadék}}
+      child {node {szilárd}
+        child {node {szemcse 1}}
+        child {node {\dots}}
+        child {node {szemcse $N$}}}};
+\end{tikzpicture}
+\caption{A háromfázisú reaktor modelljének szintjei.}
+\label{fig:hf-hierarchia}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Mikrokinetika: felületi mechanizmus és LHHW-sebesség}\label{sec:hf-lhhw}
+% ---------------------------------------------------------------------
+
+Tekintsük az $\mathrm{A}+\mathrm{O_2}\xrightarrow{\text{Pt}}\mathrm{S}+\mathrm{H_2O}$ reakciót (pl.\ glükóz oxidációja
+glükonsavvá). Az aktív helyet $s$ jelöli, a borítottságokat $\theta$. Egy lehetséges (II.\ típusú) mechanizmus:
+\begin{enumerate}[nosep]
+  \item $\mathrm{O_2}+s\rightleftharpoons\mathrm{O_2}s$ \hfill $r_1=k_1c_\mathrm{O}\,(1-\theta_\mathrm{O}-\theta_\mathrm{A}-\theta_\mathrm{S})-k_{-1}\theta_\mathrm{O}$
+  \item $\mathrm{A}+s\rightleftharpoons\mathrm{A}s$ \hfill $r_2=k_2c_\mathrm{A}\,(1-\theta_\mathrm{O}-\theta_\mathrm{A}-\theta_\mathrm{S})-k_{-2}\theta_\mathrm{A}$
+  \item $\mathrm{A}+\mathrm{O_2}s\rightleftharpoons\mathrm{S}s+\mathrm{H_2O}$ \hfill $r_3=k_3c_\mathrm{A}\theta_\mathrm{O}-k_{-3}\theta_\mathrm{S}$
+  \item $\mathrm{S}s\rightleftharpoons\mathrm{S}+s$ \hfill $r_4=k_4\theta_\mathrm{S}-k_{-4}c_\mathrm{S}(1-\theta_\mathrm{O}-\theta_\mathrm{A}-\theta_\mathrm{S})$
+\end{enumerate}
+(Az I.\ típusú mechanizmusban mindkét reaktáns adszorbeálódik, és a felületen reagál: $\mathrm{O_2}s+\mathrm{A}s\to\mathrm{S}s+s$.)
+Ha az egyik lépés lassú (\emph{sebességmeghatározó}), a többi egyensúlyban van: $K_i=k_i/k_{-i}$. Ha például az O$_2$
+adszorpciója a meghatározó, a 2--4.\ lépés egyensúlyából
+\[
+  \theta_\mathrm{A}=K_2c_\mathrm{A}\theta_v,\qquad \theta_\mathrm{S}=\frac{c_\mathrm{S}}{K_4}\theta_v,\qquad
+  \theta_\mathrm{O}=\frac{c_\mathrm{S}}{K_3K_4c_\mathrm{A}}\theta_v,\qquad
+  \theta_v=1-\theta_\mathrm{O}-\theta_\mathrm{A}-\theta_\mathrm{S},
+\]
+és behelyettesítve
+\begin{equation}\label{eq:hf-lhhw}
+  r_1=k_1\frac{c_\mathrm{O}-\dfrac{c_\mathrm{S}}{Kc_\mathrm{A}}}{1+K_\mathrm{AS}\dfrac{c_\mathrm{S}}{c_\mathrm{A}}+K_\mathrm{S}c_\mathrm{S}+K_\mathrm{A}c_\mathrm{A}} ,
+\end{equation}
+ahol $K=K_1K_3K_4$, $K_\mathrm{AS}=1/(K_3K_4)$, $K_\mathrm{S}=1/K_4$ és $K_\mathrm{A}=K_2$.
+A felületi reakció (3.\ lépés) meghatározó volta más alakot ad, pl.\ $r_3=kc_\mathrm{O}c_\mathrm{A}/(1+K_\mathrm{O}c_\mathrm{O}+K_\mathrm{A}c_\mathrm{A}+K_\mathrm{S}c_\mathrm{S})$
+(kis konverziónál, a visszafelé irányú tag nélkül). A lehetséges mechanizmusok közül \emph{kísérlettervezéssel} és
+paraméterbecsléssel választunk: kezdeti sebességek mérése különböző $c_\mathrm{O}$, $c_{\mathrm{A}0}$, $c_{\mathrm{S}0}$, $T$ mellett,
+modellszelekció, majd a kiválasztott modell paramétereinek identifikálása és hibaelemzése.
+
+A továbbiakban az egyszerűsített alakot használjuk: a sebesség O$_2$-ben elsőrendű, A-ban telítődő,
+\begin{equation}\label{eq:hf-seb}
+  r=\frac{kc_\mathrm{A}}{1+Kc_\mathrm{A}}\,c_\mathrm{O}=r^*(c_\mathrm{A})\,c_\mathrm{O}\quad[\si{mol/(m^3.s)}\text{ katalizátor}] .
+\end{equation}
+
+\begin{pelda}{Az LHHW-sebesség telítődése}{hf-lhhw}
+$k=\SI{0.05}{m^3/(mol.s)}$, $c_\mathrm{O}=\SI{1}{mol/m^3}$. Hogyan függ a sebesség $c_\mathrm{A}$-tól $K=0{,}001$; $0{,}01$ és
+\SI{0.1}{m^3/mol} adszorpciós állandó mellett?
+
+\Modell
+\eqref{eq:hf-seb}; a maximális sebesség ($c_\mathrm{A}\to\infty$) $k/K\cdot c_\mathrm{O}$, a félmaximumot $c_\mathrm{A}=1/K$-nál éri el.
+
+\Szamitas
+\matlabresz{ch19/fejezet19_peldak.m}{pelda1}
+\begin{kimenet}
+K = 0.001 m3/mol: r =   0.050   0.495   4.545  25.000  mol/(m3 s);  r_max = k/K = 50.0
+K = 0.010 m3/mol: r =   0.050   0.455   2.500   4.545  mol/(m3 s);  r_max = k/K = 5.0
+K = 0.100 m3/mol: r =   0.045   0.250   0.455   0.495  mol/(m3 s);  r_max = k/K = 0.5
+\end{kimenet}
+
+\Eredmeny
+Kis $c_\mathrm{A}$-nál a sebesség $kc_\mathrm{A}c_\mathrm{O}$ (elsőrendű A-ban), nagy $c_\mathrm{A}$-nál $k/K\cdot c_\mathrm{O}$ (nulladrendű A-ban);
+az átmenet $c_\mathrm{A}\approx1/K$ körül van (\cref{fig:hf-lhhw}).
+
+\Ertelmezes
+Az erősen adszorbeálódó A ,,elfoglalja'' az aktív helyeket; ekkor koncentrációjának növelése nem gyorsítja a reakciót. A
+látszólagos reakciórend a koncentrációval változik – ez egyszerű hatványfüggvényes kinetikával nem írható le.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{ch19_lhhw.pdf}
+\caption{Az LHHW-sebesség pszeudo-elsőrendű állandója $c_\mathrm{A}$ függvényében három adszorpciós állandóval.}
+\label{fig:hf-lhhw}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Forrás a háromfázisú rendszerben: soros ellenállások}\label{sec:hf-forras}
+% ---------------------------------------------------------------------
+
+Az O$_2$ útja: gázfázis $\to$ (gáz--folyadék átadás, $\beta_\mathrm{L}a_\mathrm{L}$) $\to$ folyadék főrésze $\to$ (folyadék--szilárd
+átadás, $\beta_\mathrm{S}a_\mathrm{S}$) $\to$ szemcse felülete $\to$ (pórusdiffúzió + reakció, $\eta$) (\cref{fig:hf-ut}). A
+folyadék- és a szilárd fázis forrástagjai ($\varepsilon$ a térfogathányadok):
+\begin{align}
+  \frac{\dd(\varepsilon_\mathrm{L}c_\mathrm{O})}{\dd t}&=\beta_\mathrm{L}a_\mathrm{L}\bigl(c^*_\mathrm{O}-c_\mathrm{O}\bigr)-\beta_\mathrm{S}a_\mathrm{S}\bigl(c_\mathrm{O}-c_{\mathrm{OS}}\bigr),\\
+  \frac{\dd(\varepsilon_\mathrm{S}c_{\mathrm{OS}})}{\dd t}&=\beta_\mathrm{S}a_\mathrm{S}\bigl(c_\mathrm{O}-c_{\mathrm{OS}}\bigr)-\varepsilon_\mathrm{S}\eta\,r^*c_{\mathrm{OS}} ,
+\end{align}
+és hasonlóan A-ra és S-re. Stacionárius állapotban az áramok egyenlők:
+\begin{equation}\label{eq:hf-soros}
+  J_\mathrm{O}=\beta_\mathrm{L}a_\mathrm{L}\bigl(c^*_\mathrm{O}-c_\mathrm{O}\bigr)=\beta_\mathrm{S}a_\mathrm{S}\bigl(c_\mathrm{O}-c_{\mathrm{OS}}\bigr)
+   =\varepsilon_\mathrm{S}\eta r^*c_{\mathrm{OS}}
+  \quad\Longrightarrow\quad
+  J_\mathrm{O}=\frac{c^*_\mathrm{O}}{\dfrac1{\beta_\mathrm{L}a_\mathrm{L}}+\dfrac1{\beta_\mathrm{S}a_\mathrm{S}}+\dfrac1{\varepsilon_\mathrm{S}\eta r^*}} .
+\end{equation}
+A hatásossági tényező gömb alakú szemcsére \eqref{eq:szm-eta}: $\eta=\frac3{\Phi^2}(\Phi\coth\Phi-1)$, $\Phi=R\sqrt{r^*/D_\mathrm{e}}$;
+nagy Thiele-modulusnál $\eta\approx3/\Phi$. Ha A koncentrációja is változik a szemcse felé, a sztöchiometria köti össze a
+két komponens hajtóerejét: $c_\mathrm{O}-c_{\mathrm{OS}}=\frac{\beta_\mathrm{S,A}}{\beta_\mathrm{S,O}}\bigl(c_\mathrm{A}-c_{\mathrm{AS}}\bigr)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+  \fill[pekek!8] (0,0) rectangle (2.2,3); \node at (1.1,3.3) {gáz};
+  \fill[pekek!20] (2.2,0) rectangle (6.2,3); \node at (4.2,3.3) {folyadék};
+  \shade[ball color=black!25] (8,1.5) circle (1.2); \node at (8,3.3) {katalizátorszemcse};
+  \draw[thick,pebordo] (0.2,2.6) -- (2.2,2.6) -- (2.6,1.9) -- (5.8,1.6) -- (6.8,1.0) .. controls (7.4,0.5) and (7.8,0.35) .. (8,0.3);
+  \node[font=\footnotesize] at (2.4,0.4) {$\frac{1}{\beta_\mathrm{L}a_\mathrm{L}}$};
+  \node[font=\footnotesize] at (6.4,0.4) {$\frac{1}{\beta_\mathrm{S}a_\mathrm{S}}$};
+  \node[font=\footnotesize] at (8,-0.2) {$\frac{1}{\varepsilon_\mathrm{S}\eta r^*}$};
+  \node[font=\footnotesize,above] at (1.1,2.6) {$c_\mathrm{G}$};
+  \node[font=\footnotesize,above] at (4.2,1.8) {$c_\mathrm{O}$};
+  \node[font=\footnotesize,right] at (6.8,1.2) {$c_\mathrm{OS}$};
+\end{tikzpicture}
+\caption{Az O$_2$ koncentrációja a gáztól a katalizátorszemcse belsejéig, és a soros ellenállások.}
+\label{fig:hf-ut}
+\end{figure}
+
+\begin{pelda}{Ellenállások egy csörgedező ágyban}{hf-soros}
+Tiszta O$_2$ (\SI{1}{bar}, $c_\mathrm{G}=\SI{37}{mol/m^3}$) oldódik a folyadékban, $c^*=Hc_\mathrm{G}$, $H=0{,}03$;
+$\beta_\mathrm{L}a_\mathrm{L}=\SI{0.05}{s^{-1}}$, $\beta_\mathrm{S}a_\mathrm{S}=\SI{0.2}{s^{-1}}$, $\varepsilon_\mathrm{S}=0{,}6$; katalizátor:
+$R=\SI{1.5}{mm}$, $D_\mathrm{e}=\SI{1e-9}{m^2/s}$, \eqref{eq:hf-seb} $k=0{,}05$, $K=\SI{0.01}{m^3/mol}$, $c_\mathrm{A}=\SI{50}{mol/m^3}$. Melyik
+ellenállás a meghatározó a reaktor bemeneténél?
+
+\Modell
+\eqref{eq:hf-soros}; $r^*=kc_\mathrm{A}/(1+Kc_\mathrm{A})$; $\eta$ gömbre.
+
+\Szamitas
+\matlabkod{ch19/helyi_sebesseg.m}
+\matlabresz{ch19/fejezet19_peldak.m}{pelda2}
+\begin{kimenet}
+c* = 1.11 mol/m3, kv = 1.667 1/s, Thiele = 61.2, eta = 0.0482
+ellenállások [s]: gáz-foly. 20.0, foly.-szil. 5.0, szemcse 20.8  (44 / 11 / 45 %)
+eredő sebesség: 0.0243 mol/(m3 s)
+\end{kimenet}
+
+\Eredmeny
+A szemcse hatásossága csupán \SI{4.8}{\percent}; az eredő ellenállás \SI{45}{\percent}-a a szemcsében (pórusdiffúzió),
+\SI{44}{\percent}-a a gáz--folyadék átadásban van, a folyadék--szilárd átadás \SI{11}{\percent}. Az eredő sebesség
+\SI{0.0243}{mol/(m^3.s)}.
+
+\Ertelmezes
+A katalizátor \SI{95}{\percent}-a kihasználatlan: az O$_2$ csak a szemcse külső, kb.\ $R/\Phi\approx\SI{25}{\micro m}$-es rétegébe hatol be.
+Két szűk keresztmetszet van, ezért egyik javítása önmagában csak részleges eredményt ad (\ref{fel:hf-f3}.\ és
+\ref{fel:hf-f4}.\ feladat). Héjkatalizátor (csak a külső rétegben aktív komponens) ugyanezt a teljesítményt kevesebb
+nemesfémmel adja.
+\end{pelda}
+
+% ---------------------------------------------------------------------
+\section{A reaktor modellje}\label{sec:hf-reaktor}
+% ---------------------------------------------------------------------
+
+Az egyes fázisok mérlegegyenletei egydimenziós, axiálisan diszperz áramlásra ($f$ a fázis, $i$ a komponens):
+\begin{equation}\label{eq:hf-altalanos}
+  \frac{\partial(\varepsilon_fc_i^f)}{\partial t}=-\frac{\partial}{\partial z}\Bigl(u_fc_i^f-\varepsilon_fE_f\frac{\partial c_i^f}{\partial z}\Bigr)
+  +\sum_{f'}\beta_{ff'}a_{ff'}\bigl(c_i^{f*}-c_i^f\bigr)+\varepsilon_fR_i^f ,
+\end{equation}
+a jobb oldal tagjai a konvektív és a vezetéses (diszperziós) áram, a fázisok közötti átadás és a kémiai reakció. A
+hidrodinamikai jellemzők (visszatartás, nyomásesés, fajlagos felület, átadási tényezők) a reakciótól függetlenek, a
+reaktortípusra jellemző korrelációkból számíthatók. Csörgedező ágyban, diszperzió nélkül, stacionárius állapotban (a
+szemcse felületi koncentrációját \eqref{eq:hf-soros} kvázistacionárius egyensúlyából számítva):
+\begin{equation}\label{eq:hf-csorgedezo}
+  u_\mathrm{G}\frac{\dd c_\mathrm{G}}{\dd z}=-\beta_\mathrm{L}a_\mathrm{L}\bigl(Hc_\mathrm{G}-c_\mathrm{O}\bigr),\quad
+  u_\mathrm{L}\frac{\dd c_\mathrm{O}}{\dd z}=\beta_\mathrm{L}a_\mathrm{L}\bigl(Hc_\mathrm{G}-c_\mathrm{O}\bigr)-J_\mathrm{O},\quad
+  u_\mathrm{L}\frac{\dd c_\mathrm{A}}{\dd z}=-J_\mathrm{O},
+\end{equation}
+$J_\mathrm{O}=\varepsilon_\mathrm{S}\eta r^*c_\mathrm{OS}$, $c_\mathrm{OS}=\beta_\mathrm{S}a_\mathrm{S}c_\mathrm{O}/(\beta_\mathrm{S}a_\mathrm{S}+\varepsilon_\mathrm{S}\eta r^*)$;
+peremfeltételek $z=0$-nál: $c_\mathrm{G}=c_{\mathrm{G},0}$, $c_\mathrm{O}=0$, $c_\mathrm{A}=c_{\mathrm{A}0}$.
+
+\begin{pelda}{Csörgedező ágyas reaktor}{hf-reaktor}
+A \ref{pel:hf-soros}.\ példa adataival, $u_\mathrm{G}=\SI{0.02}{m/s}$, $u_\mathrm{L}=\SI{0.002}{m/s}$ látszólagos sebességgel és
+\SI{3}{m} ágymagassággal számítsuk ki a koncentrációprofilokat és A konverzióját!
+
+\Modell
+\eqref{eq:hf-csorgedezo}, kezdetiérték-feladat $z$ szerint (\texttt{ode45}).
+
+\Szamitas
+\matlabkod{ch19/csorgedezo_agy.m}
+\matlabresz{ch19/fejezet19_peldak.m}{pelda3}
+\begin{kimenet}
+kilépés: cGO = 33.75 mol/m3 (8.8 % O2 fogyott), cLO = 0.649 mol/m3
+         cLA = 18.14 mol/m3, X_A = 0.637
+a kilépő folyadék O2-telítettsége: c_LO/c* = 64 %
+\end{kimenet}
+
+\Eredmeny
+A konverzió \SI{63.7}{\percent}; a gáz oxigéntartalmának csak \SI{8.8}{\percent}-a fogy el. A folyadék oxigénkoncentrációja az ágy első
+néhány deciméterén beáll egy kvázistacionárius szintre, majd A fogyásával lassan nő (\cref{fig:hf-reaktor}).
+
+\Ertelmezes
+A ,,gyorsan beálló'' folyadékkoncentráció a gáz--folyadék átadás és a fogyasztás egyensúlya: a folyadékot ilyenkor nem lehet
+oxigénnel telíteni, mert a katalizátor elfogyasztja. A végén A fogyásával $r^*$ csökken, ezért nő $c_\mathrm{O}$, és az A-profil
+enyhén lassul. Mivel az O$_2$ rosszul oldódik, a folyadékbeli oxigénhiány korlátozza a folyamatot; a nyomás növelése
+($c_\mathrm{G}$ és $c^*$ arányos növelése) közvetlenül gyorsítana.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch19_csorgedezo.pdf}
+\caption{Az oxigén (balra) és az A reaktáns (jobbra) koncentrációja a csörgedező ágy mentén.}
+\label{fig:hf-reaktor}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:hf-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item A felületi mechanizmusból a sebességmeghatározó lépés és a többi lépés egyensúlyának feltételezésével LHHW-típusú
+        sebességi egyenlet adódik; a mechanizmust kísérlettervezéssel és modellszelekcióval kell kiválasztani.
+  \item A háromfázisú rendszerben a gáz--folyadék, a folyadék--szilárd átadás és a szemcsén belüli reakció soros ellenállások;
+        az eredő sebesség $c^*/\sum R_i$.
+  \item A reaktormodell a fázisonkénti mérlegegyenletekből áll; csörgedező ágyra kezdetiérték-feladat $z$ szerint.
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch19} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet19\_peldak.m} -- a 19.1--19.3.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet19\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{haromfazis\_parameterek.m}, \texttt{helyi\_sebesseg.m}, \texttt{csorgedezo\_agy.m}
+        (és a \texttt{ch10/hatasossag.m}).
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/19\_haromfazisu\_reaktorok.ipynb} és
+\texttt{python/19\_haromfazisu\_reaktorok\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:hf-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{Szemcseméret és hatásosság}{hf-f1}
+Számítsa ki a hatásossági tényezőt a \ref{pel:hf-soros}.\ példa körülményei között 0,5; 1,5 és \SI{3}{mm} sugarú szemcsére,
+és hasonlítsa össze a $3/\Phi$ közelítéssel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:hf-f1}]
+\Modell
+$\Phi=R\sqrt{r^*/D_\mathrm{e}}$, $r^*=\SI{1.667}{s^{-1}}$; $\eta=3(\Phi\coth\Phi-1)/\Phi^2$.
+
+\Szamitas
+$R=0{,}5$: $\Phi=20{,}4$, $\eta=0{,}140$ ($3/\Phi=0{,}147$); $R=1{,}5$: $61{,}2$, $0{,}0482$ ($0{,}0490$); $R=3$: $122{,}5$, $0{,}0243$ ($0{,}0245$).
+
+\Eredmeny
+$\eta=0{,}140$; $0{,}048$; $0{,}024$ – fordítottan arányos a mérettel.
+
+\Ertelmezes
+Erős pórusdiffúziós gátlásnál az egységnyi ágytérfogatra jutó reakciósebesség $\varepsilon_\mathrm{S}\eta r^*\sim1/R$, mert csak a
+külső felület közelében zajlik a reakció; a szemcse fajlagos felülete $3/R$.
+\end{megoldas}
+
+\begin{feladat}{Félmaximális sebesség}{hf-f2}
+Milyen A-koncentrációnál éri el a sebesség a maximum felét \eqref{eq:hf-seb} szerint, ha $K=\SI{0.01}{m^3/mol}$?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:hf-f2}]
+\Modell
+$\frac{kc_\mathrm{A}}{1+Kc_\mathrm{A}}=\frac12\frac kK$ $\Rightarrow$ $c_\mathrm{A}=1/K$.
+
+\Szamitas
+$c_\mathrm{A}=1/0{,}01=\SI{100}{mol/m^3}$.
+
+\Eredmeny
+\SI{100}{mol/m^3}.
+
+\Ertelmezes
+A példa betáplálása (\SI{50}{mol/m^3}) ez alatt van, tehát a sebesség A-ban még közel elsőrendű – ezért csökken a reaktor
+mentén a sebesség A fogyásával.
+\end{megoldas}
+
+\begin{feladat}{Kisebb szemcsék}{hf-f3}
+Mekkora a konverzió a \ref{pel:hf-reaktor}.\ példában \SI{0.5}{mm} sugarú szemcsékkel (a többi adat változatlan)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:hf-f3}]
+\Modell
+\eqref{eq:hf-csorgedezo}, $R=\SI{0.5}{mm}$.
+
+\Szamitas
+$X_\mathrm{A}=0{,}885$ (\SI{1.5}{mm}-rel $0{,}637$).
+
+\Eredmeny
+A konverzió \SI{63.7}{\percent}-ról \SI{88.5}{\percent}-ra nő.
+
+\Ertelmezes
+A háromszor kisebb szemcse háromszoros $\eta$-t ad, de a konverzió kevésbé nő, mert a gáz--folyadék ellenállás változatlan
+marad. A kisebb szemcse ára a nagyobb nyomásesés és az egyenetlenebb folyadékeloszlás.
+\end{megoldas}
+
+\begin{feladat}{Intenzívebb gáz--folyadék átadás}{hf-f4}
+Mekkora a konverzió, ha $\beta_\mathrm{L}a_\mathrm{L}$ kétszeresére nő (pl.\ nagyobb gázsebességgel)?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:hf-f4}]
+\Modell
+\eqref{eq:hf-csorgedezo}, $\beta_\mathrm{L}a_\mathrm{L}=\SI{0.1}{s^{-1}}$.
+
+\Szamitas
+$X_\mathrm{A}=0{,}763$.
+
+\Eredmeny
+\SI{76.3}{\percent}.
+
+\Ertelmezes
+A gáz--folyadék ellenállás felezése kisebb javulást ad, mint a szemcseméret harmadolása, mert az utóbbi a nagyobb ellenállást
+csökkenti. A meghatározó lépés ismerete tehát közvetlenül megmutatja, hova érdemes fejleszteni.
+\end{megoldas}
+
+\begin{feladat}{Ágymagasság}{hf-f5}
+Mekkora ágymagasság kell \SI{90}{\percent}-os konverzióhoz az eredeti adatokkal?
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:hf-f5}]
+\Modell
+\eqref{eq:hf-csorgedezo} integrálása $z=\SI{20}{m}$-ig, majd a $X_\mathrm{A}(z)=0{,}9$ pont lineáris interpolációval.
+
+\Szamitas
+$L=\SI{4.71}{m}$.
+
+\Eredmeny
+\SI{4.7}{m} (\SI{57}{\percent}-kal magasabb ágy \SI{90}{\percent}-hoz a \SI{63.7}{\percent}-hoz képest).
+
+\Ertelmezes
+A konverzió vége felé a sebesség A-ban elsőrendűvé válik és csökken, ezért a hiányzó konverzió egyre drágább – csakúgy,
+mint homogén csőreaktorban.
+\end{megoldas}
