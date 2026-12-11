@@ -1,0 +1,537 @@
+% =====================================================================
+%  5. fejezet – Nemlineáris dinamika: bifurkáció és káosz
+%  Forrás: VEMKFOM458M_3_1.pdf (Populáció növekedése, Lorenz-modell, Németh S.)
+% =====================================================================
+\chapter{Nemlineáris dinamika: bifurkáció és káosz}\label{ch:nemlinearis}
+
+\begin{megjegyzes}
+\textbf{A fejezet célja.} Az előző fejezetben láttuk, hogy egy nemlineáris
+modellnek több stacionárius állapota lehet, és egy paraméter változásával a
+stabilis munkapontból lengés (határciklus) születhet. Most továbbmegyünk:
+két egyszerű, de nagyon tanulságos modellen – a diszkrét logisztikus
+populációs modellen és a Lorenz-féle konvekciós modellen – megmutatjuk,
+hogy determinisztikus, néhány változós modellek is mutathatnak
+\emph{kaotikus}, gyakorlatilag előrejelezhetetlen viselkedést. A fejezet végére az olvasó
+\begin{itemize}[nosep]
+  \item meg tudja határozni egy diszkrét leképezés fixpontjait és azok stabilitását;
+  \item értelmezi a pókhálódiagramot, a periódus-kettőződést és a bifurkációs diagramot;
+  \item ki tudja számítani és értelmezni a Ljapunov-exponenst;
+  \item egy háromváltozós folytonos modell (Lorenz) stacionárius állapotait,
+        stabilitását és kaotikus viselkedését elemezni tudja;
+  \item felismeri, hogy a túl nagy lépésközű numerikus megoldás maga is
+        „kaotikussá” teheti egy egyébként egyszerű modell megoldását.
+\end{itemize}
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Diszkrét populációs modellek}\label{sec:nd-populacio}
+% ---------------------------------------------------------------------
+
+\subsection{Exponenciális növekedés}
+Egy populáció (sejtek, mikroorganizmusok) egyedszámát diszkrét időpontokban
+– például generációnként – figyeljük: $n_k$ a $k$-adik generáció mérete.
+Ha egy lépés alatt a születések száma $b_k=b\,n_k$, a pusztulásoké
+$d_k=d\,n_k$, akkor
+\begin{equation}\label{eq:nd-exp}
+  n_{k+1}=n_k+b_k-d_k=(1+b-d)\,n_k=\lambda\,n_k
+  \qquad\Longrightarrow\qquad n_k=\lambda^k n_0 .
+\end{equation}
+$\lambda>1$ esetén a populáció korlátlanul (exponenciálisan) nő, $\lambda<1$
+esetén kihal, $\lambda=1$ esetén állandó. A modell nyilvánvalóan
+nem reális: a valóságban a tápanyag és a hely korlátos.
+
+\subsection{A logisztikus leképezés}
+Vegyük figyelembe, hogy a szaporodási ráta a populáció növekedésével
+csökken. Megfelelő skálázással ($0\le n_k\le1$, ahol $n=1$ a tápanyag
+által eltartható maximum) a \emph{logisztikus leképezést} kapjuk
+\footnote{R. M. May: Simple mathematical models with very complicated dynamics. \textit{Nature} 261 (1976) 459--467.}:
+\begin{equation}\label{eq:nd-logisztikus}
+  \boxed{\;n_{k+1}=g(n_k)=\alpha\,n_k\,(1-n_k),\qquad 0<\alpha\le4 .\;}
+\end{equation}
+Ez egy \emph{iterációs képlet}: a következő állapotot az előzőből egy
+nemlineáris függvény adja. Az $\alpha$ paraméter a szaporodás intenzitása.
+
+\paragraph{Fixpontok.} A stacionárius megoldás (fixpont) az
+$n^*=g(n^*)$ egyenlet gyöke:
+\[
+  n^*=\alpha n^*(1-n^*)\quad\Longrightarrow\quad n^*_1=0,\qquad n^*_2=1-\frac1\alpha .
+\]
+A második fixpont csak $\alpha>1$ esetén van a fizikailag értelmes $[0,1]$
+tartományban.
+
+\paragraph{Stabilitás.} A fixpont körül linearizálva
+$n_{k+1}-n^*\approx g'(n^*)\,(n_k-n^*)$, azaz az eltérés minden lépésben
+$g'(n^*)$-szorosára változik. A fixpont tehát akkor stabil, ha
+\begin{equation}\label{eq:nd-stab-diszkret}
+  |g'(n^*)|<1 .
+\end{equation}
+(A folytonos rendszerek $\operatorname{Re}\lambda<0$ feltételének a diszkrét
+megfelelője: a sajátérték az egységkörön belül van.) A logisztikus leképezésre
+$g'(n)=\alpha(1-2n)$, így $g'(0)=\alpha$ és $g'(1-1/\alpha)=2-\alpha$: a nemtriviális
+fixpont $1<\alpha<3$ esetén stabil; ha $2<\alpha<3$, akkor $g'(n^*)<0$, és a megoldás
+\emph{lengve} konvergál.
+
+\paragraph{Pókhálódiagram.} Az iteráció grafikusan is követhető
+(\cref{fig:nd-logisztikus}, alsó sor): az $n_{k+1}=g(n_k)$ parabolát és az
+$n_{k+1}=n_k$ egyenest rajzoljuk fel; egy pontból függőlegesen a parabolához,
+onnan vízszintesen az egyeneshez lépve kapjuk a következő értéket. A fixpont a
+két görbe metszéspontja; ha ott a parabola meredeksége kisebb egynél
+abszolút értékben, a „pókháló” befelé tekeredik.
+
+\begin{pelda}{A logisztikus leképezés négy jellegzetes viselkedése}{nd-log}
+Iteráljuk a \eqref{eq:nd-logisztikus} leképezést $n_0=0{,}2$-ből 100 lépésig
+$\alpha=2{,}95;\ 3{,}2;\ 3{,}5;\ 3{,}75$ mellett!
+
+\Modell
+$n_{k+1}=\alpha n_k(1-n_k)$; a fixpont $n^*=1-1/\alpha$, stabilitásának mértéke
+$g'(n^*)=2-\alpha$.
+
+\Szamitas
+\matlabkod{ch05/logisztikus.m}
+\matlabresz{ch05/fejezet05_peldak.m}{pelda1}
+\begin{kimenet}
+alfa = 2.95: n* = 0.6610, g'(n*) = -0.950;  n_97..n_100 = 0.6606 0.6614 0.6606 0.6614
+alfa = 3.20: n* = 0.6875, g'(n*) = -1.200;  n_97..n_100 = 0.5130 0.7995 0.5130 0.7995
+alfa = 3.50: n* = 0.7143, g'(n*) = -1.500;  n_97..n_100 = 0.5009 0.8750 0.3828 0.8269
+alfa = 3.75: n* = 0.7333, g'(n*) = -1.750;  n_97..n_100 = 0.8916 0.3624 0.8665 0.4338
+\end{kimenet}
+
+\Eredmeny
+\begin{itemize}[nosep]
+  \item $\alpha=2{,}95$: a sorozat lengve, lassan konvergál az $n^*=0{,}661$ fixponthoz;
+  \item $\alpha=3{,}2$: a fixpont instabil; a sorozat két érték, $0{,}513$ és $0{,}7995$ között leng (2-ciklus);
+  \item $\alpha=3{,}5$: négy érték ismétlődik (4-ciklus);
+  \item $\alpha=3{,}75$: nincs ismétlődés, a sorozat \emph{kaotikus} (\cref{fig:nd-logisztikus}).
+\end{itemize}
+
+\Ertelmezes
+$\alpha=2{,}95$-nél $|g'(n^*)|=0{,}95$ közel van egyhez, ezért a lengés csak
+lassan csillapodik (100 lépés után is $\pm0{,}0004$). $\alpha>3$ esetén a fixpont
+elveszti stabilitását, és helyette egy kétperiódusú pálya lesz stabil; ezt a
+jelenséget \emph{periódus-kettőződésnek} nevezzük. A kaotikus esetben a
+sorozat determinisztikus (ugyanabból az $n_0$-ból mindig ugyanazt kapjuk), mégsem periodikus.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch05_logisztikus.pdf}
+\caption{A logisztikus leképezés $\alpha=2{,}95;\ 3{,}2;\ 3{,}5;\ 3{,}75$ mellett:
+idősor (fent) és pókhálódiagram az első 60 lépésre (lent).}
+\label{fig:nd-logisztikus}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Bifurkáció és káosz}\label{sec:nd-bifurkacio}
+% ---------------------------------------------------------------------
+
+\begin{definicio}{Bifurkáció}{nd-bifurkacio}
+Egy dinamikai rendszer \emph{bifurkációja} az a paraméterérték, amelynél a
+rendszer viselkedése minőségileg megváltozik: stacionárius állapotok
+keletkeznek vagy szűnnek meg, stabilitásuk megváltozik, periodikus pálya születik
+vagy periódusa megkétszereződik.
+\end{definicio}
+
+A \emph{bifurkációs diagramon} a paraméter függvényében ábrázoljuk a
+rendszer hosszú távon felvett állapotait: minden $\alpha$-ra elvégezzük az
+iterációt, eldobjuk az első néhány száz lépést (az átmenetet), és a
+további értékeket pontként felrajzoljuk (\cref{fig:nd-bifurkacio}). Egy stabil
+fixpont egyetlen pont, egy $p$-ciklus $p$ pont, a kaotikus pálya egy egész
+szakaszt kitölt. A logisztikus leképezésen a periódus-kettőződések egyre sűrűbben
+követik egymást ($\alpha=3$, $1+\sqrt6=3{,}449$, $3{,}544$, \dots), és
+$\alpha_\infty\approx3{,}5699$-nél torlódnak; e fölött kezdődik a kaotikus
+tartomány, amelyet periodikus „ablakok” szakítanak meg (pl.\ $\alpha\approx3{,}83$-nál 3-ciklus).
+
+\begin{definicio}{Ljapunov-exponens}{nd-ljapunov}
+Egy $n_{k+1}=g(n_k)$ leképezés \emph{Ljapunov-exponense} a szomszédos pályák
+lépésenkénti átlagos széttartási sebességének logaritmusa:
+\begin{equation}\label{eq:nd-ljapunov}
+  \Lambda=\lim_{N\to\infty}\frac1N\sum_{k=0}^{N-1}\ln\bigl|g'(n_k)\bigr| .
+\end{equation}
+$\Lambda<0$: a közeli pályák összetartanak (stabil fixpont vagy ciklus);
+$\Lambda>0$: a közeli pályák exponenciálisan széttartanak – ez a \emph{káosz} ismérve.
+\end{definicio}
+
+A pozitív Ljapunov-exponens gyakorlati következménye az
+\emph{érzékenység a kezdeti feltételre}: a kezdeti állapot $\delta_0$
+bizonytalansága $N$ lépés alatt kb.\ $\delta_0e^{\Lambda N}$-re nő, így
+a hosszú távú előrejelzés lehetetlen, bármilyen pontos is a modell.
+
+\begin{pelda}{Bifurkációs diagram és Ljapunov-exponens}{nd-bif}
+Készítsük el a logisztikus leképezés bifurkációs diagramját és Ljapunov-exponensét
+a $2{,}5\le\alpha\le4$ tartományban!
+
+\Modell
+\eqref{eq:nd-logisztikus} $n_0=0{,}2$-ből, 500 átmeneti és 200 ábrázolt lépéssel,
+1501 $\alpha$-értékre; $\Lambda$ a \eqref{eq:nd-ljapunov} képlettel, $g'(n)=\alpha(1-2n)$,
+az ábrázolt 200 lépésre átlagolva.
+
+\Szamitas
+\matlabresz{ch05/fejezet05_peldak.m}{pelda2}
+\begin{kimenet}
+alfa = 3.200:   2 különböző érték, Ljapunov-exponens = -0.9163
+alfa = 3.500:   4 különböző érték, Ljapunov-exponens = -0.8725
+alfa = 3.560:   8 különböző érték, Ljapunov-exponens = -0.0771
+alfa = 3.750: 200 különböző érték, Ljapunov-exponens =  0.3654
+alfa = 3.830:   3 különböző érték, Ljapunov-exponens = -0.3778
+\end{kimenet}
+
+\Eredmeny
+A diagram (\cref{fig:nd-bifurkacio}) mutatja a periódus-kettőződési sorozatot
+(1, 2, 4, 8 érték), a kaotikus tartományt ($\Lambda>0$, pl.\ $\alpha=3{,}75$-nél
+$\Lambda=0{,}365$) és a periodikus ablakot $\alpha=3{,}83$-nál (3-ciklus, $\Lambda<0$).
+
+\Ertelmezes
+A bifurkációs pontokban $\Lambda=0$: itt egy ciklus éppen elveszti stabilitását
+($|g'|=1$). $\alpha=3{,}56$ közel van a torlódási ponthoz, ezért $\Lambda$ csak
+kicsit negatív. A kaotikus tartományban $\Lambda\approx0{,}37$ azt jelenti, hogy egy
+kezdeti eltérés lépésenként átlagosan $e^{0{,}37}\approx1{,}44$-szeresére nő:
+$10^{-10}$-es eltérésből kb.\ 60 lépés alatt teljes bizonytalanság lesz.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{ch05_bifurkacio.pdf}
+\caption{A logisztikus leképezés bifurkációs diagramja (fent) és Ljapunov-exponense (lent).}
+\label{fig:nd-bifurkacio}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{A Lorenz-modell}\label{sec:nd-lorenz}
+% ---------------------------------------------------------------------
+
+\subsection{A fizikai háttér}
+Egy alulról melegített, felülről hűtött vízszintes folyadékrétegben ($T_1>T_2$)
+kis hőmérséklet-különbségnél a hő vezetéssel terjed, nagyobbnál
+konvekciós cellák (hengerek) alakulnak ki, még nagyobbnál az áramlás
+szabálytalanná válik (Rayleigh–Bénard-konvekció). Lorenz (1963) a
+mozgásegyenletek és a hőmérleg erős egyszerűsítésével (három Fourier-módusra
+csonkolva) a következő modellt kapta \footnote{E. N. Lorenz: Deterministic nonperiodic flow. \textit{J. Atmos. Sci.} 20 (1963) 130--141; a modell vegyészmérnöki tárgyalása: B. W. Bequette: \textit{Process Dynamics: Modeling, Analysis and Simulation}. Prentice Hall, 1998.}:
+\begin{equation}\label{eq:nd-lorenz}
+\begin{aligned}
+  \ddt{x_1}&=\sigma\,(x_2-x_1),\\
+  \ddt{x_2}&=r\,x_1-x_2-x_1x_3,\\
+  \ddt{x_3}&=-b\,x_3+x_1x_2,
+\end{aligned}
+\end{equation}
+ahol $x_1$ a konvekciós áramlás sebességével, $x_2$ a fel- és leáramló ágak
+hőmérséklet-különbségével, $x_3$ a függőleges hőmérséklet-profil lineáristól
+való eltérésével arányos (dimenziótlan) mennyiség. A paraméterek:
+$\sigma=\mathrm{Pr}=\nu/a$ a Prandtl-szám (folyadékra jellemző anyagjellemző),
+$r=\mathrm{Ra}/\mathrm{Ra}_\mathrm{c}$ a Rayleigh-szám és a konvekció megindulásához
+tartozó kritikus értékének aránya, ahol
+$\mathrm{Ra}=g\beta H^3\Delta T/(\nu a)$ ($\beta$ hőtágulási együttható, $H$ a
+rétegvastagság, $\Delta T=T_1-T_2$), $b$ pedig geometriai tényező. A klasszikus
+értékek $\sigma=10$, $b=8/3$; az $r$ paraméter – a fűtés intenzitása – a
+bifurkációs paraméter. Ugyanez a modell írja le a vízikerék
+(„káoszkerék”) mozgását is.
+
+\subsection{Stacionárius állapotok és stabilitásuk}
+$\dot{\vect{x}}=\vect{0}$-ból: $x_1=x_2$; $x_1(r-1-x_3)=0$; $x_1^2=bx_3$. A megoldások:
+\begin{equation}\label{eq:nd-lorenz-stac}
+  \vect{x}_{\mathrm{s}0}=(0,0,0),\qquad
+  \vect{x}_{\mathrm{s}\pm}=\bigl(\pm\sqrt{b(r-1)},\ \pm\sqrt{b(r-1)},\ r-1\bigr)\quad(r>1).
+\end{equation}
+Az origó a nyugvó, csak hővezetéses állapot; $\vect{x}_{\mathrm{s}\pm}$ a két
+ellentétes forgásirányú konvekciós henger. A Jacobi-mátrix
+\begin{equation}\label{eq:nd-lorenz-A}
+  \mat{A}=\begin{pmatrix}-\sigma & \sigma & 0\\ r-x_3 & -1 & -x_1\\ x_2 & x_1 & -b\end{pmatrix}.
+\end{equation}
+Az origóban a karakterisztikus egyenlet
+$(\lambda+b)\bigl[\lambda^2+(\sigma+1)\lambda+\sigma(1-r)\bigr]=0$, azaz
+\[
+  \lambda_1=-b,\qquad
+  \lambda_{2,3}=\frac{-(\sigma+1)\pm\sqrt{(\sigma+1)^2-4\sigma(1-r)}}{2}:
+\]
+$r<1$ esetén mindhárom negatív (stabil), $r>1$ esetén $\lambda_2>0$, az origó
+instabil, és megjelenik a két konvekciós állapot (\emph{vasvilla-bifurkáció}).
+Ezek $r<r_\mathrm{H}$ esetén stabilak, ahol (\ref{fel:nd-f3}.\ feladat)
+\begin{equation}\label{eq:nd-rH}
+  r_\mathrm{H}=\frac{\sigma(\sigma+b+3)}{\sigma-b-1}=24{,}74 .
+\end{equation}
+
+\begin{pelda}{A Lorenz-modell munkapontjai}{nd-lorenz-stac}
+Határozzuk meg a Lorenz-modell stacionárius állapotait és azok sajátértékeit
+$\sigma=10$, $b=8/3$ és $r=0{,}5;\ 21;\ 28$ esetén!
+
+\Modell
+\eqref{eq:nd-lorenz-stac} és a \eqref{eq:nd-lorenz-A} Jacobi-mátrix sajátértékei.
+
+\Szamitas
+\matlabkod{ch05/lorenz.m}
+\matlabkod{ch05/lorenz_jacobi.m}
+\matlabresz{ch05/fejezet05_peldak.m}{pelda3}
+\begin{kimenet}
+r = 0.5
+  x_s = [0 0 0]                    sajátértékek [-10.52 -2.667 -0.4751]
+r = 21
+  x_s = [0 0 0]                    sajátértékek [-20.67 -2.667 9.674]
+  x_s = [7.303 7.303 20]           sajátértékek [-13.43 -0.12+8.912i -0.12-8.912i]
+  x_s = [-7.303 -7.303 20]         sajátértékek [-13.43 -0.12+8.912i -0.12-8.912i]
+r = 28
+  x_s = [0 0 0]                    sajátértékek [-22.83 -2.667 11.83]
+  x_s = [8.485 8.485 27]           sajátértékek [-13.85 0.09396+10.19i 0.09396-10.19i]
+  x_s = [-8.485 -8.485 27]         sajátértékek [-13.85 0.09396+10.19i 0.09396-10.19i]
+\end{kimenet}
+
+\Eredmeny
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+$r$ & munkapont & stabilitás\\
+\midrule
+0,5 & $(0,0,0)$ & stabil (három negatív valós sajátérték)\\
+21  & $(0,0,0)$ & instabil nyeregpont ($\lambda=9{,}67$)\\
+    & $(\pm7{,}30,\pm7{,}30,20)$ & stabil fókusz ($-0{,}12\pm8{,}91i$)\\
+28  & $(0,0,0)$ & instabil nyeregpont ($\lambda=11{,}83$)\\
+    & $(\pm8{,}49,\pm8{,}49,27)$ & instabil fókusz ($0{,}094\pm10{,}19i$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Ertelmezes
+$r=0{,}5$-nél nincs konvekció. $r=21$-nél a két konvekciós henger stabil, de a
+komplex pár valós része kicsi ($-0{,}12$), ezért a lengések lassan
+($\tau\approx8$ időegység) csillapodnak. $r=28$-nál \emph{mindhárom} munkapont
+instabil, és – mint a következő példa mutatja – nincs stabil határciklus sem: a
+pálya a munkapontok körül szabálytalanul kering.
+\end{pelda}
+
+\begin{pelda}{A Lorenz-modell szimulációja}{nd-lorenz-szim}
+Szimuláljuk a Lorenz-modellt $r=0{,}5$-nél $(0,1,0)$-ból, $r=21$-nél $(0,-1,0)$,
+$(-20,10,8)$ és $(-20,10,10)$ kezdőpontból, valamint $r=28$-nál $(0,1,0)$-ból!
+Vizsgáljuk meg az $r=28$-as esetben, hogyan távolodik el egymástól két,
+$10^{-8}$-nal eltérő kezdőpontból induló pálya!
+
+\Modell
+\eqref{eq:nd-lorenz}, ode45, $\mathrm{RelTol}=10^{-10}$, $\mathrm{AbsTol}=10^{-12}$;
+a pályák távolsága $d(t)=\|\vect{x}_a(t)-\vect{x}_b(t)\|$.
+
+\Szamitas
+\matlabresz{ch05/fejezet05_peldak.m}{pelda4}
+\begin{kimenet}
+r =  0.5, x0 = [0 1 0]      t = 10: x = [0.00652 0.00621 2.36e-05]
+r = 21.0, x0 = [0 -1 0]     t = 40: x = [7.28 7.31 19.9]
+r = 21.0, x0 = [-20 10 8]   t = 50: x = [7.35 7.36 20]
+r = 21.0, x0 = [-20 10 10]  t = 50: x = [7.4 7.23 20.4]
+r = 28: a két pálya távolsága t = 32.07-nél éri el az 1-et
+\end{kimenet}
+
+\Eredmeny
+$r=0{,}5$-nél a megoldás az origóhoz tart. $r=21$-nél a pályák egy ideig
+szabálytalanul ugrálnak a két munkapont között (\emph{átmeneti káosz}), majd az
+egyik konvekciós állapothoz tartanak csillapodó lengéssel (\cref{fig:nd-lorenz}).
+$r=28$-nál a pálya soha nem nyugszik meg: a jellegzetes pillangószárny alakú
+\emph{különös attraktoron} kering; a $10^{-8}$-os kezdeti eltérés kb.\ 32
+időegység alatt egységnyire nő (\cref{fig:nd-lorenz28}).
+
+\Ertelmezes
+Az átmeneti szakasz hossza és az, hogy a pálya melyik hengerhez jut, a kezdőponttól
+érzékenyen függ; ezt már $r=21$-nél is érdemes észrevenni. A $d(t)$ görbe
+logaritmikus skálán átlagosan egyenes (exponenciális növekedés), amelynek
+meredeksége a legnagyobb Ljapunov-exponens (\ref{fel:nd-f4}.\ feladat). A kaotikus
+pálya végpontja ezért a számítógéptől, a megoldótól és a tűrésektől is függ: ezt a
+számot nem írjuk ki, csak statisztikus tulajdonságai (az attraktor alakja,
+$\Lambda$) reprodukálhatók. Még a szétválás ideje is kissé függ a megoldótól:
+az Octave 36,7-et, a Python-változat (\texttt{solve\_ivp}) 35,6-ot ad ugyanerre.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch05_lorenz.pdf}
+\caption{A Lorenz-modell megoldásai $r=0{,}5$ és $r=21$ mellett különböző kezdőpontokból:
+időfüggvények (fent) és az $(x_1,x_3)$ fázissík (lent).}
+\label{fig:nd-lorenz}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{ch05_lorenz28.pdf}
+\caption{$r=28$: a Lorenz-attraktor (balra) és két, $10^{-8}$-nal eltérő
+kezdőpontból induló pálya távolsága (jobbra).}
+\label{fig:nd-lorenz28}
+\end{figure}
+
+\begin{megjegyzes}
+\textbf{Káosz a vegyipari gyakorlatban.} Kaotikus viselkedést mutathat például
+exoterm reakciót tartalmazó, hűtött kevert tartályreaktor periodikus
+betáplálással, az oszcilláló reakciók (Belouszov–Zsabotyinszkij, \cref{pel:sz-orego})
+folyamatos reaktorban, a fluidizált ágyak buborékdinamikája, vagy egymáshoz
+csatolt reaktorok. A tervezés szempontjából a legfontosabb tanulság: a
+munkapont stabilitását és környezetének bifurkációit a modell alapján még
+az üzembe helyezés előtt fel kell térképezni.
+\end{megjegyzes}
+
+% ---------------------------------------------------------------------
+\section{Összefoglalás}\label{sec:nd-osszefoglalas}
+% ---------------------------------------------------------------------
+
+\begin{osszefoglalo}
+\begin{itemize}[leftmargin=*]
+  \item Diszkrét leképezés $n^*$ fixpontja stabil, ha $|g'(n^*)|<1$; ha $g'(n^*)<0$, a
+        konvergencia lengő.
+  \item A logisztikus leképezésen a paraméter növelésével periódus-kettőződési sorozat,
+        majd káosz jelenik meg; ezt a bifurkációs diagram foglalja össze.
+  \item A pozitív Ljapunov-exponens a káosz ismérve: a közeli pályák exponenciálisan
+        széttartanak, a hosszú távú előrejelzés lehetetlen.
+  \item A Lorenz-modellben $r=1$-nél vasvilla-, $r_\mathrm{H}=24{,}74$-nél Hopf-bifurkáció
+        van; $r=28$-nál a három munkapont mind instabil, a pálya kaotikus.
+  \item A túl nagy lépésközű explicit Euler-módszer egy egyszerű differenciálegyenlet
+        megoldását is lengővé vagy kaotikussá teheti (\ref{fel:nd-f5}.\ feladat).
+\end{itemize}
+\end{osszefoglalo}
+
+\begin{kodbox}
+A fejezet MATLAB-fájljai a \texttt{matlab/ch05} mappában találhatók:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{fejezet05\_peldak.m} -- az 5.1--5.4.\ példák, a fejezet ábrái és a feladatok ellenőrző számításai;
+  \item \texttt{fejezet05\_feladatok.m} -- a feladatok kiindulási szkriptje;
+  \item függvények: \texttt{logisztikus.m}, \texttt{pokhalo.m}, \texttt{lorenz.m}, \texttt{lorenz\_jacobi.m}.
+\end{itemize}
+\medskip
+\textbf{Python-változat.} A fejezet példái és feladatai Python nyelven is elérhetők a
+tárgy GitHub-repójában (\url{\repourl}): \texttt{python/05\_nemlinearis\_dinamika.ipynb}
+és \texttt{python/05\_nemlinearis\_dinamika\_exercises.ipynb}.
+\end{kodbox}
+
+% ---------------------------------------------------------------------
+\section{Feladatok}\label{sec:nd-feladatok}
+% ---------------------------------------------------------------------
+
+\begin{feladat}{A 2-ciklus}{nd-f1}
+Határozza meg analitikusan a logisztikus leképezés 2-ciklusának két pontját
+$\alpha=3{,}2$ esetén, és adja meg, milyen $\alpha$ tartományban stabil a 2-ciklus!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nd-f1}]
+\Modell
+A 2-ciklus pontjai a kétszer alkalmazott leképezés fixpontjai: $n=g(g(n))$, az
+$n^*=0$ és $n^*=1-1/\alpha$ kivételével. Stabilitás: a $g\circ g$ deriváltja a
+ciklus pontjában $g'(n_1)\,g'(n_2)$, a feltétel $|g'(n_1)g'(n_2)|<1$.
+
+\Szamitas
+A negyedfokú egyenletet az ismert fixpontokkal elosztva:
+$\alpha^2n^2-\alpha(\alpha+1)n+(\alpha+1)=0$, ahonnan
+\[
+  n_{1,2}=\frac{(\alpha+1)\mp\sqrt{(\alpha+1)(\alpha-3)}}{2\alpha}
+  \overset{\alpha=3{,}2}{=}0{,}5130;\ 0{,}7995 .
+\]
+$g'(n_1)g'(n_2)=\alpha^2(1-2n_1)(1-2n_2)=-\alpha^2+2\alpha+4$, ami $\alpha=3{,}2$-nél
+$0{,}16$. A $-\alpha^2+2\alpha+4>-1$ feltételből $\alpha<1+\sqrt6=3{,}4495$.
+
+\Eredmeny
+$n_{1,2}=0{,}5130$ és $0{,}7995$ (egyezik az \ref{pel:nd-log}.\ példa iterációjával);
+a 2-ciklus $3<\alpha<3{,}4495$ esetén stabil.
+
+\Ertelmezes
+$\alpha=3$-nál a gyök alatti kifejezés nulla: a két pont egybeesik a fixponttal, onnan
+ágazik el (periódus-kettőződési bifurkáció). $\alpha=3{,}4495$-nél a 2-ciklus is
+instabillá válik, és 4-ciklus lép a helyére – ez látszik a bifurkációs diagramon.
+\end{megoldas}
+
+\begin{feladat}{Ljapunov-exponens}{nd-f2}
+Számítsa ki a logisztikus leképezés Ljapunov-exponensét $\alpha=3{,}5$ és
+$\alpha=3{,}75$ esetén $10^5$ lépésre átlagolva (500 átmeneti lépés után)!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nd-f2}]
+\Modell
+\eqref{eq:nd-ljapunov}, $g'(n)=\alpha(1-2n)$, $n_0=0{,}2$, $N=10^5$.
+
+\Szamitas
+A szkript kimenete: $\alpha=3{,}5$: $\Lambda=-0{,}8725$; $\alpha=3{,}75$: $\Lambda=0{,}3616$.
+
+\Eredmeny
+$\alpha=3{,}5$-nél $\Lambda<0$ (stabil 4-ciklus), $\alpha=3{,}75$-nél $\Lambda>0$ (káosz).
+
+\Ertelmezes
+A periodikus esetben az átlag már néhány ciklus után pontos (a 200 lépéses
+becslés is ugyanennyi volt), kaotikus esetben a 200 lépéses becslés ($0{,}3654$)
+és a $10^5$ lépéses ($0{,}3616$) eltér: a kaotikus pálya mentén $|g'|$ szabálytalanul
+változik, ezért hosszú átlag kell. Egy $10^{-6}$ pontosságú kezdeti
+érték $\ln(10^6)/0{,}36\approx38$ lépés után már semmit sem mond a populáció méretéről.
+\end{megoldas}
+
+\begin{feladat}{A Lorenz-modell Hopf-pontja}{nd-f3}
+Határozza meg numerikusan azt az $r$ értéket, amelynél a Lorenz-modell
+konvekciós munkapontjai elvesztik stabilitásukat ($\sigma=10$, $b=8/3$), és vesse
+össze a \eqref{eq:nd-rH} képlettel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nd-f3}]
+\Modell
+$h(r)=\max_j\operatorname{Re}\lambda_j\bigl(\mat{A}(\vect{x}_{\mathrm{s}+}(r))\bigr)=0$;
+$h(21)<0$, $h(28)>0$ (\ref{pel:nd-lorenz-stac}.\ példa), tehát a gyök a $[20,30]$ intervallumban van.
+
+\Szamitas
+\texttt{fzero} a $[20,30]$ intervallumon: $r_\mathrm{H}=24{,}7368$. A képlet:
+$10\,(10+8/3+3)/(10-8/3-1)=156{,}67/6{,}333=24{,}7368$.
+
+\Eredmeny
+$r_\mathrm{H}=24{,}74$, a numerikus és az analitikus érték megegyezik.
+
+\Ertelmezes
+A Lorenz-modellben ez a Hopf-bifurkáció \emph{szubkritikus}: a stabil fókusz
+mellett instabil határciklus van, ezért a bifurkáción áthaladva nem kis
+amplitúdójú, stabil lengés születik (mint a \ref{pel:st-ragadozo}.\ példában),
+hanem a pálya rögtön a kaotikus attraktorra kerül.
+\end{megoldas}
+
+\begin{feladat}{A Lorenz-attraktor Ljapunov-exponense}{nd-f4}
+Becsülje meg a Lorenz-modell legnagyobb Ljapunov-exponensét $r=28$ esetén!
+A pályák távolságát időegységenként állítsa vissza $d_0=10^{-8}$-ra
+(Benettin-módszer), és átlagoljon 200 időegységre!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nd-f4}]
+\Modell
+Két pályát integrálunk egy időegységig; a távolság $d_0$-ról $d_m$-re nő; a
+második pályát a $\vect{x}_a$-tól $d_0$ távolságra, de az eltérés irányában állítjuk vissza.
+$\Lambda\approx\frac1M\sum_{m=1}^{M}\ln(d_m/d_0)$, $M=200$; a visszaállítás azért kell, hogy
+az eltérés kicsi maradjon (lineáris tartomány), és ne telítődjön az attraktor méreténél.
+
+\Szamitas
+A szkript kimenete: $\Lambda=0{,}89$ (időegység$^{-1}$), $\ln2/\Lambda=0{,}78$.
+
+\Eredmeny
+$\Lambda\approx0{,}9$; a pályák távolsága átlagosan 0,78 időegységenként megkétszereződik.
+
+\Ertelmezes
+Az irodalmi érték $0{,}906$; az eltérés a véges átlagolási időből adódik
+(a Python-változat ugyanezzel az eljárással $0{,}91$-et kap, mert a kaotikus pálya
+a megoldótól függően más-más szakaszát járja be az attraktornak). Az
+\ref{pel:nd-lorenz-szim}.\ példában a $10^{-8}$-os eltérés kb.\ 32 időegység alatt
+nőtt egységnyire, ami átlagosan $\ln(10^8)/32\approx0{,}58$ növekedési ütem: a pálya
+eleje (a kezdőpontból az attraktorra jutás) lassabban szétválik, és a pálya
+mentén a helyi növekedési ütem erősen ingadozik (\cref{fig:nd-lorenz28}).
+\end{megoldas}
+
+\begin{feladat}{Káosz a numerikus megoldásban}{nd-f5}
+A logisztikus differenciálegyenletet, $\dd n/\dd t=r\,n(1-n/K)$, $r=\SI{1}{h^{-1}}$,
+$K=1$, $n(0)=0{,}1$, explicit Euler-módszerrel oldjuk meg. Mutassa meg, hogy a
+módszer a logisztikus leképezésre vezet, és vizsgálja meg a megoldást
+$h=0{,}5;\ 1{,}5;\ 2{,}2;\ 2{,}7$ h lépésközzel!
+\end{feladat}
+
+\begin{megoldas}[\ref{fel:nd-f5}]
+\Modell
+$n_{k+1}=n_k+hr\,n_k(1-n_k)$. Az $m_k=\dfrac{hr}{1+hr}\,n_k$ helyettesítéssel
+$m_{k+1}=(1+hr)\,m_k(1-m_k)$: logisztikus leképezés $\alpha=1+rh$-val. A pontos
+megoldás minden esetben monoton tart $K=1$-hez.
+
+\Szamitas
+A szkript kimenete (az utolsó 32 lépés különböző értékei):
+$h=0{,}5$ ($\alpha=1{,}5$): 1; $h=1{,}5$ ($\alpha=2{,}5$): 1;
+$h=2{,}2$ ($\alpha=3{,}2$): $0{,}7462$ és $1{,}1628$; $h=2{,}7$ ($\alpha=3{,}7$): 32 különböző érték.
+
+\Eredmeny
+$h<1$: monoton konvergencia; $1<h<2$: lengő konvergencia; $2<h<2{,}45$: 2-ciklus,
+nagyobb lépésköznél periódus-kettőződés, $h>2{,}57$ felett káosz.
+
+\Ertelmezes
+A numerikus módszer maga is egy diszkrét dinamikai rendszer, amelynek saját
+bifurkációi vannak. Az Euler-módszer stabilitási feltétele ($|1+h\lambda|<1$, a
+fixpont körül $\lambda=-r$, \cref{sec:red-numerika}) éppen $h<2/r$; ezen túl a
+számított megoldásnak semmi köze a modellhez. A 2-ciklus értékei még
+$K$ fölé is mennek ($1{,}16$), ami fizikailag értelmetlen. Tanulság: egy szimulációban
+látott lengést vagy káoszt mindig ellenőrizni kell kisebb lépésközzel vagy szigorúbb tűréssel.
+\end{megoldas}
