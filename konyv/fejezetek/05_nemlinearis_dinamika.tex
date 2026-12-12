@@ -7,7 +7,7 @@
 \begin{megjegyzes}
 \textbf{A fejezet célja.} Az előző fejezetben láttuk, hogy egy nemlineáris
 modellnek több stacionárius állapota lehet, és egy paraméter változásával a
-stabilis munkapontból lengés (határciklus) születhet. Most továbbmegyünk:
+stabil munkapontból lengés (határciklus) születhet. Most továbbmegyünk:
 két egyszerű, de nagyon tanulságos modellen – a diszkrét logisztikus
 populációs modellen és a Lorenz-féle konvekciós modellen – megmutatjuk,
 hogy determinisztikus, néhány változós modellek is mutathatnak
@@ -43,8 +43,7 @@ nem reális: a valóságban a tápanyag és a hely korlátos.
 \subsection{A logisztikus leképezés}
 Vegyük figyelembe, hogy a szaporodási ráta a populáció növekedésével
 csökken. Megfelelő skálázással ($0\le n_k\le1$, ahol $n=1$ a tápanyag
-által eltartható maximum) a \emph{logisztikus leképezést} kapjuk
-\footnote{R. M. May: Simple mathematical models with very complicated dynamics. \textit{Nature} 261 (1976) 459--467.}:
+által eltartható maximum) a \emph{logisztikus leképezést} kapjuk\footnote{R. M. May: Simple mathematical models with very complicated dynamics. \textit{Nature} 261 (1976) 459--467.}:
 \begin{equation}\label{eq:nd-logisztikus}
   \boxed{\;n_{k+1}=g(n_k)=\alpha\,n_k\,(1-n_k),\qquad 0<\alpha\le4 .\;}
 \end{equation}
@@ -125,10 +124,10 @@ idősor (fent) és pókhálódiagram az első 60 lépésre (lent).}
 % ---------------------------------------------------------------------
 
 \begin{definicio}{Bifurkáció}{nd-bifurkacio}
-Egy dinamikai rendszer \emph{bifurkációja} az a paraméterérték, amelynél a
-rendszer viselkedése minőségileg megváltozik: stacionárius állapotok
-keletkeznek vagy szűnnek meg, stabilitásuk megváltozik, periodikus pálya születik
-vagy periódusa megkétszereződik.
+\emph{Bifurkációnak} nevezzük, ha egy dinamikai rendszer viselkedése egy paraméter változtatásakor
+minőségileg megváltozik: stacionárius állapotok keletkeznek vagy szűnnek meg, stabilitásuk megváltozik,
+periodikus pálya születik vagy periódusa megkétszereződik. Azt a paraméterértéket, amelynél ez
+bekövetkezik, \emph{bifurkációs pontnak} hívjuk.
 \end{definicio}
 
 A \emph{bifurkációs diagramon} a paraméter függvényében ábrázoljuk a
@@ -205,7 +204,7 @@ kis hőmérséklet-különbségnél a hő vezetéssel terjed, nagyobbnál
 konvekciós cellák (hengerek) alakulnak ki, még nagyobbnál az áramlás
 szabálytalanná válik (Rayleigh–Bénard-konvekció). Lorenz (1963) a
 mozgásegyenletek és a hőmérleg erős egyszerűsítésével (három Fourier-módusra
-csonkolva) a következő modellt kapta \footnote{E. N. Lorenz: Deterministic nonperiodic flow. \textit{J. Atmos. Sci.} 20 (1963) 130--141; a modell vegyészmérnöki tárgyalása: B. W. Bequette: \textit{Process Dynamics: Modeling, Analysis and Simulation}. Prentice Hall, 1998.}:
+csonkolva) a következő modellt kapta\footnote{E. N. Lorenz: Deterministic nonperiodic flow. \textit{J. Atmos. Sci.} 20 (1963) 130--141; a modell vegyészmérnöki tárgyalása: B. W. Bequette: \textit{Process Dynamics: Modeling, Analysis and Simulation}. Prentice Hall, 1998.}:
 \begin{equation}\label{eq:nd-lorenz}
 \begin{aligned}
   \ddt{x_1}&=\sigma\,(x_2-x_1),\\

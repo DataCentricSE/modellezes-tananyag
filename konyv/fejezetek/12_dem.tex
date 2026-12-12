@@ -305,8 +305,8 @@ $v_0=\sqrt{2\cdot9{,}81\cdot0{,}006}=\SI{0.3431}{m/s}$; $\delta_{\max}=0{,}3431\
 $\delta_{\max}\approx\SI{92}{\micro m}$ ($0{,}046R$).
 
 \Ertelmezes
-Az átfedés néhány százalékos – a lágy gömbös modell szokásos határán belül (1--5\,\%). A \ref{pel:dem-dt}.\ példa szimulált
-$\approx\SI{86}{\micro m}$-es értéke kisebb, mert ott a csillapítás is fékez. Nagyobb ütközési sebességnél (pl.\ fluidizációban) a
+Az átfedés néhány százalékos – a lágy gömbös modell szokásos határán belül (1--5\,\%). A \ref{pel:dem-dt}.\ példában (\SI{0.4}{m/s}-os becsapódás) csillapítás nélkül $0{,}4\sqrt{m/k}=\SI{107}{\micro m}$
+adódna; a szimulált $\approx\SI{86}{\micro m}$ ennél kisebb, mert ott a csillapítás is fékez. Nagyobb ütközési sebességnél (pl.\ fluidizációban) a
 rugóállandót növelni kell, különben a részecskék ,,átmennek'' egymáson.
 \end{megoldas}
 
@@ -327,7 +327,8 @@ A javasolt időlépés \SI{3.8}{\micro s}, a szimuláció kb.\ 11-szer több lé
 
 \Ertelmezes
 A rugóállandó 125-szörösére növelése 11-szeres számítási időt jelent. Valódi anyagjellemzőkkel (pl.\ üveggolyóra a
-Hertz-modellből $k\sim10^6$--$10^7$ N/m) a lépésköz \si{ns} nagyságrendű lenne; ezért alkalmaznak lágyított rugót.
+Hertz-modellből $k\sim10^6$--$10^7$ N/m) az ütközési idő néhány \si{\micro s}, a lépésköz pedig tized
+mikroszekundum nagyságrendű lenne ($k=\SI{1e7}{N/m}$-rel $t_\mathrm{c}\approx\SI{7.5}{\micro s}$, $\Delta t\approx\SI{0.4}{\micro s}$); ezért alkalmaznak lágyított rugót.
 \end{megoldas}
 
 \begin{feladat}{Visszapattanási magasság}{dem-f4}

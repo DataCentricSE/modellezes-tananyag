@@ -308,6 +308,8 @@ $\mathrm{X}_1+\mathrm{X}_2\to\mathrm{X}_2+\mathrm{dX}_2$. A mérlegek
   \ddt{x_2} &= -Dx_2 + \mu_2x_2 .
 \end{aligned}
 \end{equation}
+Itt $Y_{S/X_1}$ az egységnyi zsákmány ($x_1$) képződéséhez elfogyó szubsztrát, $Y_{X_1/X_2}$ az egységnyi
+ragadozó ($x_2$) képződéséhez elfogyó zsákmány mennyisége (fajlagos fogyások, a hozamok reciprokai).
 Az együttélési stacionárius állapotban $\mu_2(x_1)=D$, amiből
 $x_{1,\mathrm{s}}=K_{X_1}D/(\mu_{2,\max}-D)$; $S_\mathrm{s}$ a szubsztrátmérlegből,
 $x_{2,\mathrm{s}}$ a zsákmány-mérlegből adódik (\texttt{stac\_ragadozo.m}).
@@ -425,7 +427,7 @@ $D_\mathrm{krit}=\SI{0.515}{h^{-1}}$; $D_\mathrm{opt}=\SI{0.440}{h^{-1}}$, $P_{\
 
 \Ertelmezes
 A termelékenység maximuma közel van a kimosódási határhoz: a $D=0{,}3$-as
-üzemhez képest kétszer annyi biomassza állítható elő ($0{,}46\to0{,}60$),
+üzemhez képest \SI{30}{\percent}-kal több biomassza állítható elő ($0{,}46\to\SI{0.60}{g/(l.h)}$),
 de a kimosódástól már csak \SI{15}{\percent}-os biztonsági tartalékkal. A
 gyakorlatban ezért kissé $D_\mathrm{opt}$ alatt üzemeltetnek.
 \end{megoldas}
@@ -458,8 +460,8 @@ határ közelében, ahol $S_\mathrm{s}(D)$ meredeken nő – a nemlineáris mode
 \end{megoldas}
 
 \begin{feladat}{A bistabilitás tartománya}{st-f3}
-Inhibíciós kinetikánál mely hígítási sebességeknél van két üzemi stacionárius
-állapot ($S_\mathrm{be}=\SI{4}{g/l}$)?
+Inhibíciós kinetikánál mely hígítási sebességeknél van a kimosódott állapot mellett két további
+($X>0$) stacionárius állapot, azaz mikor bistabil a rendszer ($S_\mathrm{be}=\SI{4}{g/l}$)?
 \end{feladat}
 
 \begin{megoldas}[\ref{fel:st-f3}]

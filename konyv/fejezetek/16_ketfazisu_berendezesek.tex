@@ -25,6 +25,9 @@ térfogata $V_e$; gömbre $F_e=4\pi r_e^2$, $V_e=\frac43\pi r_e^3$. Egy elem kom
 \begin{equation}\label{eq:kb-elem}
   V_e\ddt{c_{\mathrm{AF}}}=F_e\,\beta\bigl(c^*_{\mathrm{AF}}-c_{\mathrm{AF}}\bigr)\quad[\si{kmol/s}],\qquad c^*_{\mathrm{AF}}=Hc_{\mathrm{AG}} .
 \end{equation}
+Itt $H$ a folyadék--gáz megoszlási hányados ($c^*_{\mathrm{AF}}/c_{\mathrm{AG}}$, dimenziótlan): a \eqref{eq:m-henry} egyenlet
+$H$-jának és a \cref{sec:aa-ketfilm} $m$ megoszlási hányadosának reciproka. A tervezési példában a nyomással felírt
+Henry-állandót $\mathcal{H}=p_\mathrm{A}/c_\mathrm{A}$ jelöli.
 
 \paragraph{Két fázis egy térfogatelemben.} A $\Delta V=V_\mathrm{G}+V_\mathrm{F}$ térfogatelemben a
 térfogathányadok $\varepsilon_\mathrm{G}=V_\mathrm{G}/\Delta V$, $\varepsilon_\mathrm{F}=1-\varepsilon_\mathrm{G}$. Ha
@@ -178,6 +181,14 @@ gázhányad $\varepsilon_\mathrm{G}=0{,}336$, a fajlagos felület $\omega=6\vare
 folyadékoldali átadási tényező
 $\beta_\mathrm{L}=0{,}42\,(g\mu_\mathrm{L}/\rho_\mathrm{L})^{1/3}\mathrm{Sc}^{-1/2}=\SI{4.14e-4}{m/s}$.
 
+\begin{megjegyzes}
+\textbf{A korreláció megválasztása.} A Calderbank--Moo-Young-féle $\mathrm{Sc}^{-1/2}$-es összefüggés a nagy (kb.\
+\SI{2.5}{mm}-nél nagyobb), mozgékony felületű buborékokra érvényes; \SI{1}{mm} körüli buborékokra szigorúan a merev
+felületre vonatkozó, $\mathrm{Sc}^{-2/3}$-os összefüggés illene (ezt használjuk alább a buborékoszlopra). A kevert reaktorra
+az előadás számítását követve a mozgékony felületű korrelációt tartjuk meg – a keverő intenzív turbulenciája megújítja a
+felületet –, de a két reaktor összehasonlításakor erre figyelni kell (lásd a \ref{pel:kb-oszlop}.\ példa értelmezését).
+\end{megjegyzes}
+
 \begin{pelda}{Kevert gáz--folyadék reaktor méretezése}{kb-kevert}
 Határozzuk meg a reaktor térfogatát és átmérőjét, ha a gáz és a folyadék is tökéletesen kevert, és az átadás
 folyadékoldali!
@@ -238,8 +249,11 @@ $Z=\SI{3.8}{m}$, $V=\SI{12}{m^3}$; az oldott oxigén koncentrációja \SI{1.1}{m
 helyi hajtóerő a magassággal exponenciálisan csökken (\cref{fig:kb-oszlop}).
 
 \Ertelmezes
-A buborékoszlop egyszerűbb (nincs keverő, tömítés), de kisebb $\beta_\mathrm{L}$ és $\omega$ miatt nagyobb térfogat kell. Az
-eredmény igen érzékeny $\beta_\mathrm{L}$-re: a mozgékony felületre érvényes korrelációval $Z=\SI{1.5}{m}$ adódna
+A buborékoszlop egyszerűbb (nincs keverő, tömítés), de a kisebb $\omega$ és – a fenti korrelációválasztással – a kisebb
+$\beta_\mathrm{L}$ miatt nagyobb térfogat adódik. Az összevetés azonban nem azonos alapú: ha a kevert reaktort is a merev
+felületű $\beta_\mathrm{L}=\SI{1.257e-4}{m/s}$ értékkel számítjuk, annak térfogata \SI{13.7}{m^3}-re nő
+($c_\mathrm{A}=\SI{1.26}{mol/m^3}$), vagyis nagyobb, mint a buborékoszlopé. Az
+eredmény tehát igen érzékeny $\beta_\mathrm{L}$-re: a mozgékony felületre érvényes korrelációval $Z=\SI{1.5}{m}$ adódna
 (\ref{fel:kb-f5}.\ feladat); az előadásbeli számítás, köztes $\beta_\mathrm{L}$-lel, $Z=\SI{2.3}{m}$-t és $V=\SI{7.4}{m^3}$-t
 adott. A korrelációk bizonytalansága tehát nagyobb, mint a két reaktortípus közti különbség egy része – a döntés előtt
 kísérleti $\beta_\mathrm{L}\omega$-mérés indokolt.

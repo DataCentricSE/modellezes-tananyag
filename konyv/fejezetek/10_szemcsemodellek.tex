@@ -76,7 +76,7 @@ tehát minden szilárd anyag feloldódhat.
 \matlabresz{ch10/fejezet10_peldak.m}{pelda1}
 \begin{kimenet}
 szemcseszám = 4.775e+07;  teljes oldódás: t = 835.6 s;  végső c = 500.0 mol/m3
-állandó (c = 0) hajtóerővel: t = rho*r0/(k*M*c*) = 500.0 s
+állandó (c = 0) hajtóerővel: t = rho*r0/(beta*M*c*) = 500.0 s
 a sugár felére csökken: t = 350.2 s (c = 437.5 mol/m3)
 \end{kimenet}
 
@@ -117,7 +117,7 @@ szilárd B mérlegéből kapjuk: $-\rho_\mathrm{B}4\pi r_\mathrm{c}^2\,\dd r_\ma
 ahol $\rho_\mathrm{B}$ a B moláris sűrűsége. A konverzió $X_\mathrm{B}=1-(r_\mathrm{c}/R)^3$.
 
 \paragraph{Gázfilm a meghatározó.} A mag felületén a koncentráció nulla, a fluxus állandó:
-$\frac{\dd N_\mathrm{B}}{\dd t}=b\,4\pi R^2k_\mathrm{g}c_\mathrm{A}$; integrálva
+$-\frac{\dd N_\mathrm{B}}{\dd t}=b\,4\pi R^2k_\mathrm{g}c_\mathrm{A}$; integrálva
 \begin{equation}\label{eq:szm-film}
   \frac{t}{\tau_\mathrm{f}}=1-\Bigl(\frac{r_\mathrm{c}}{R}\Bigr)^3=X_\mathrm{B},\qquad
   \tau_\mathrm{f}=\frac{\rho_\mathrm{B}R}{3bk_\mathrm{g}c_\mathrm{A}} .

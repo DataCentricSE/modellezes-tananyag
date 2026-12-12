@@ -159,7 +159,7 @@ a penetrációs elmélettel ($t^*=\SI{0.1}{s}$) és a Danckwerts-elmélettel ($s
 ($D=\SI{2.4e-9}{m^2/s}$) átadási tényezője a CO$_2$-éhez?
 
 \Modell
-\eqref{eq:aa-film-j}, \eqref{eq:aa-higbie}, \eqref{eq:aa-danckwerts}; az arány a filmelméletben $D_2/D_1$, a másik kettőben $\sqrt{D_2/D_1}$.
+\eqref{eq:aa-film-j}, \eqref{eq:aa-higbie}, \eqref{eq:aa-danckwerts} (a kimenetben $k_\mathrm{L}\equiv\beta$ a folyadékoldali átadási tényező); az arány a filmelméletben $D_2/D_1$, a másik kettőben $\sqrt{D_2/D_1}$.
 
 \Szamitas
 \matlabresz{ch14/fejezet14_peldak.m}{pelda2}
@@ -332,9 +332,10 @@ $s=10^{-8}/1{,}9\cdot10^{-9}=\SI{5.26}{s^{-1}}$; $1/s=\SI{0.190}{s}$.
 $s=\SI{5.3}{s^{-1}}$, átlagos életkor \SI{0.19}{s}.
 
 \Ertelmezes
-Az átlagos életkor a penetrációs $t^*$-nál ($\SI{0.24}{s}$) kisebb: mivel $j\sim t^{-1/2}$, a sok fiatal felületelem
-többet ad, mint amennyit a kevés idős elveszít, ezért ugyanakkora $\beta$-hoz rövidebb átlagos életkor is elég, ha az
-életkorok szórnak.
+A felületelemek átlagos élettartama ($1/s=\SI{0.19}{s}$) rövidebb a penetrációs $t^*$-nál ($\SI{0.24}{s}$). Ha az élettartamok
+szórnak, a sokáig élő – már csak kis fluxust adó – elemek aránytalanul nagy részt foglalnak el a felületből, ami rontja az
+átlagot; ugyanakkora $\beta$-hoz ezért rövidebb átlagos élettartam kell. Azonos átlagos élettartam mellett a
+penetrációs elmélet $2/\sqrt\pi=1{,}13$-szor nagyobb $\beta$-t ad, mint a felületmegújulási.
 \end{megoldas}
 
 \begin{feladat}{SO$_2$ abszorpciója}{aa-f5}

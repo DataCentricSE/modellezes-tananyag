@@ -16,7 +16,8 @@ elmélet, kidolgozott példák, megoldott feladatok. A könyvben a **MATLAB**-k�
 | `python/` | fejezetenként `NN_nev.ipynb` (példák, ábrák) és `NN_nev_exercises.ipynb` (feladatok); a `.py` fájlok a notebookok jupytext-párjai |
 | `matlab/chNN/` | fejezetenként `fejezetNN_peldak.m`, `fejezetNN_feladatok.m` és a függvényfájlok |
 | `matlab/k2/chNN/`, `python/k2/` | a II. kötet kódjai: fejezetenként `fejezetNN_peldak.m` (a feladatok ellenőrző számításai a végén) és a notebookok |
-| `docs/` | tervezési dokumentumok (fejezetszerkezet, leltár), diasor-hibajegyzék (`docs/diasor_hibak.md`) |
+| `docs/` | tervezési dokumentumok (fejezetszerkezet, leltár), diasor-hibajegyzék (`docs/diasor_hibak.md`), az I. kötet kritikai átnézése (`docs/atnezes_kotet1.md`) |
+| `ellenorzes/` | független újraszámoló szkript az I. kötet eredményeihez (`fuggetlen_kotet1.py`, SciPy) |
 
 A fájlnevek a nyomtatott fejezetszámmal kezdődnek (pl. `03_…` ↔ 3. fejezet).
 

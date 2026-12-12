@@ -108,7 +108,7 @@ következőket tételezzük fel:
 Az utolsó feltételezés az áramlási modell megválasztása: a tartályt
 egyetlen tökéletesen kevert egységnek (TKE) tekintjük, így a
 modell \emph{koncentrált paraméterű}, és közönséges differenciálegyenletekre vezet.
-(Az áramlási modellekkel egy későbbi fejezet foglalkozik részletesen.)
+(Az áramlási modellekkel a \cref{ch:rtd} foglalkozik részletesen.)
 
 \begin{figure}[htbp]
 \centering
@@ -150,7 +150,7 @@ reakciók sebességének előjeles összege, azaz a sztöchiometriai együtthat�
 \end{aligned}
 \end{equation}
 A források összege nulla, $R_\mathrm{B}+R_\mathrm{C}+R_\mathrm{D}=0$: a
-reakciók csak átrendezik az anyagot, a teljes (móltömegre vetített) anyagmennyiség megmarad.
+reakciók csak átrendezik az anyagot: mivel mindhárom reakció 1:1 sztöchiometriájú, az összes anyagmennyiség megmarad.
 
 \subsection{A részletes modell (M)}
 
@@ -697,18 +697,20 @@ A kis paraméter ezért
 Normáljuk a koncentrációkat a saját kezdeti, ill.\ maximális értékükkel:
 $s=c_\mathrm{S}/c_\mathrm{S}^0$, $e=c_\mathrm{E}/c_\mathrm{E}^0$,
 $[es]=c_\mathrm{ES}/c_\mathrm{E}^0$ (mindhárom 0 és 1 közé esik, $e=1-[es]$).
-Behelyettesítve:
+Az időt a szubsztrát fogyásának jellemző idejével, $1/(k_1c_\mathrm{E}^0)$-lal tesszük dimenziótlanná:
+$\tau=k_1c_\mathrm{E}^0\,t$. Behelyettesítve:
 \begin{equation}\label{eq:red-enzim-dimtlan}
 \begin{aligned}
-  \frac{\dd s}{\dd t} &= -k_1c_\mathrm{E}^0\,s\,e + k_2\frac{c_\mathrm{E}^0}{c_\mathrm{S}^0}\,[es],\\
-  \frac{c_\mathrm{E}^0}{c_\mathrm{S}^0}\,\frac{\dd[es]}{\dd t} &=
-     \frac{c_\mathrm{E}^0}{c_\mathrm{S}^0}\Bigl(k_1c_\mathrm{S}^0\,s\,e - (k_2+k_3)\,[es]\Bigr).
+  \frac{\dd s}{\dd\tau} &= -s\,e + \kappa_2\,[es],\\
+  \varepsilon\,\frac{\dd[es]}{\dd\tau} &= s\,e - \kappa_\mathrm{M}\,[es],
 \end{aligned}
+\qquad
+\kappa_2=\frac{k_2}{k_1c_\mathrm{S}^0},\quad \kappa_\mathrm{M}=\frac{k_2+k_3}{k_1c_\mathrm{S}^0}=\frac{\KM}{c_\mathrm{S}^0}.
 \end{equation}
-Az első egyenlet jobb oldalán minden tag $c_\mathrm{E}^0$-lal arányos – $s$
-tehát lassan változik, hiszen kevés enzim dolgozik sok szubsztráton.
-A második egyenlet sebessége $k_1c_\mathrm{S}^0$ nagyságrendű:
-a komplex koncentrációja gyorsan áll be. A \emph{lassú változók} $s$ és
+Ez éppen a \eqref{eq:red-szingularis} szingulárisan perturbált alak: az első egyenlet jobb oldala
+$\mathcal{O}(1)$ – $s$ tehát lassan változik, hiszen kevés enzim dolgozik sok szubsztráton –, a második
+egyenlet bal oldalán viszont a kis $\varepsilon$ paraméter áll: a komplex koncentrációja gyorsan,
+$1/(k_1c_\mathrm{S}^0)$ nagyságrendű idő alatt áll be. A \emph{lassú változók} $s$ és
 a termék, a \emph{gyors változók} $[es]$ és $e$.
 
 \subsection{Gyors redukált modell (RM1)}
