@@ -12,7 +12,7 @@ végére az olvasó
   \item fel tudja ismerni az idősor összetevőit (trend, szezonalitás, ciklus, zaj), és el tudja végezni a klasszikus felbontást;
   \item tud exponenciális simítást (egyszerű, Holt, Holt--Winters) illeszteni és előrejelzésre használni;
   \item érti a stacionaritást, a differenciálást, az autokorrelációt és a parciális autokorrelációt;
-  \item ismeri az AR, MA, ARMA, ARIMA és SARIMA modelleket, és AR-modellt tud illeszteni, rendet választani (AIC, BIC);
+  \item ismeri az AR, MA, ARMA, ARIMA és SARIMA modelleket, AR- és ARX-modellt tud illeszteni, rendet választani (AIC, BIC);
   \item időrendben bontja az adatokat, és helyesen értékeli az egy- és többlépéses előrejelzést.
 \end{itemize}
 \end{megjegyzes}
@@ -21,10 +21,13 @@ végére az olvasó
 \section{Mikor idősor-elemzés?}\label{sec:ts-mikor}
 % ---------------------------------------------------------------------
 
-Egy kávézó tulajdonosa tudni szeretné, mennyi készlettel és személyzettel készüljön: hétfő reggel nagy a forgalom, pénteken és
-ünnepnapok előtt nyugalom van, hétvégén több sütemény fogy, nyáron a jegeskávé – a forgalom a naptártól függ. Az idősor-elemzést
+Egy vegyipari telephely energetikusa tudni szeretné, mennyi gőzt, villamos energiát és hűtővizet kell a következő hetekben
+biztosítani: hétköznap minden üzem termel, hétvégén a szakaszos üzemek állnak, télen a fűtés és a csőkísérő fűtés, nyáron a
+hűtés igénye nő – a fogyasztás a naptártól függ. Ugyanilyen feladat a földgáz- és villamosenergia-beszerzés menetrendezése, az
+alapanyag- és késztermékkészletek tervezése vagy egy hőcserélő lassú elpiszkolódásának (a tisztítás időpontjának) előrejelzése.
+Az idősor-elemzést
 akkor alkalmazzuk, ha a függő változó jövőbeli értékeit a \emph{korábbi} értékei alapján, a múltban feltárt mintázatok
-(trend, szezonalitás) segítségével akarjuk előre jelezni; tipikusan keresletet, forgalmat, fogyasztást modellezünk.
+(trend, szezonalitás) segítségével akarjuk előre jelezni; tipikusan keresletet, közműfogyasztást, készletet, lassan változó állapotjellemzőt modellezünk.
 \emph{Figyelem:} attól, hogy az adatok időbélyeggel vannak rögzítve, még nem biztos, hogy idősor-módszer kell. Egy üzemi paraméter
 becslésénél (soft sensor, \cref{ch:regresszio}) általában más üzemi változók segítségével dolgozunk – a paraméter elsősorban nem
 attól függ, hogy vasárnap vagy nyár van-e, hanem a beállításoktól.
@@ -38,7 +41,7 @@ az $y_{t-2}$ értékéből becsüljük (\cref{sec:ts-ar}).
 
 \paragraph{Összetevők.} A \emph{trend} az adatok hosszú távú növekedése vagy csökkenése – nem kell lineárisnak lennie, és irányt is
 válthat. A \emph{szezonalitás} rögzített és ismert gyakoriságú ismétlődés, amelyet a naptár (évszak, a hét napja, napszak) okoz. A
-\emph{ciklus} nem rögzített gyakoriságú emelkedés és csökkenés (pl.\ gazdasági ciklusok, többnyire legalább kétéves időtartammal).
+\emph{ciklus} nem rögzített gyakoriságú emelkedés és csökkenés (pl.\ a konjunktúrát követő termékkereslet, vagy egy katalizátor dezaktiválódási--regenerálási periódusai).
 Nem szabad összekeverni őket: ha az ingadozás frekvenciája változó, ciklikus, ha állandó és a naptárhoz kötött, szezonális; a ciklusok
 általában hosszabbak és változóbb nagyságúak a szezonális mintázatnál. A maradék a \emph{zaj} (hiba). Az elemzés első lépése, hogy
 felismerjük, miből áll az idősor (ehhez jó eszköz a szezononként külön görbékre bontott ábra), majd ehhez választunk módszert.
@@ -299,10 +302,10 @@ előrejelzés hibája 0,0053 – harmada a naiv becslésének –, de 20 lépés
 (\cref{fig:ts-acf}).
 
 \Ertelmezes
-A butántartalom sima, erősen autokorrelált jel (a mért értéket a gázkromatográf ritkán frissíti, köztük interpolálódik): a következő
+A butántartalom sima, erősen autokorrelált jel (a kolonna lassú dinamikája és az analizátor jelének simítása miatt): a következő
 érték a két előzőből nagyon jól becsülhető – ezért elég már egy AR(2) is. A rövid távú előrejelzés tehát könnyű, de keveset ér:
 az irányításhoz a holtidőn (\cref{ch:adatelokeszites}: kb.\ 14 minta) túli előrejelzés kell, és ott a csak saját múltra épülő modell
-már alig jobb az átlagnál. A bemenetek késleltetett értékei (ARX-modell, \cref{sec:rg-soft-sensor}) éppen ezt a hiányt pótolják. A BIC
+már alig jobb az átlagnál. A bemenetek késleltetett értékei (ARX-modell, \ref{pel:ts-arx}.\ példa) éppen ezt a hiányt pótolják. A BIC
 erősebben bünteti a paraméterek számát, ezért kisebb modellt választ – nagy mintánál ez a takarékosabb választás.
 \end{pelda}
 
@@ -311,6 +314,64 @@ erősebben bünteti a paraméterek számát, ezért kisebb modellt választ – 
 \includegraphics[width=0.85\textwidth]{k2_ch09_acf.pdf}
 \caption{A debutanizer butántartalmának autokorrelációs és parciális autokorrelációs függvénye a $\pm1{,}96/\sqrt n$ sávval (MATLAB).}
 \label{fig:ts-acf}
+\end{figure}
+
+\paragraph{ARX-modell: külső bemenetek.} Ha a kimenetet mért bemenetek ($\vect u$) is befolyásolják, az autoregresszív modellt
+ezekkel bővítjük (AutoRegressive with eXogenous inputs):
+\begin{equation}
+  y_t=c+\sum_{i=1}^{n_a}a_i\,y_{t-h-i+1}+\sum_{j}\vect b_j^\mathsf T\vect u_{t-d_j}+\varepsilon_t ,
+  \label{eq:ts-arx}
+\end{equation}
+ahol $d_j$ a bemenetek késleltetései, $h$ pedig az, hogy a kimenet legfrissebb \emph{ismert} értéke hány mintával régebbi a
+becsülendőnél. Soft sensornál $h$ az analizátor (labor, gázkromatográf) mérési késése: a modell a késve érkező mérést a gyors
+üzemi mérésekkel ,,hozza előre''. A csak bemenetekre épülő modell (FIR, véges impulzusválasz) az $n_a=0$, az AR-modell a
+$\vect b_j=\vect 0$ speciális eset. Az együtthatók a legkisebb négyzetek módszerével becsülhetők, mert a modell a
+paramétereiben lineáris.
+
+\begin{pelda}{ARX soft sensor a debutanizerhez}{ts-arx}
+A debutanizer butántartalmát a gázkromatográf $h$ mintányi késéssel méri. Becsüljük a pillanatnyi értéket (a) csak a legutóbbi
+ismert mérésekből (naiv és AR), (b) csak a bemenetek késleltetett értékeiből (FIR, mint a \ref{pel:rg-debutanizer}.\ példában), (c)
+mindkettőből (ARX), $h=1$, 5, 10, 14 és 20 mintás késésre!
+
+\Modell
+\eqref{eq:ts-arx} $n_a=2$-vel: a kimenet két legfrissebb ismert értéke, $y_{t-h}$ és $y_{t-h-1}$, valamint a 7 bemenet 0, 5, 10, 15
+és 20 mintával késleltetett értékei (35 bemenet). Minden $h$-ra külön (közvetlen $h$ lépéses) modellt illesztünk a legkisebb
+négyzetek módszerével; tanító- és teszthalmaz, mint a \ref{pel:rg-debutanizer}.\ példában. A naiv becslés $\hat y_t=y_{t-h}$.
+
+\Szamitas
+\matlabresz{k2/ch09/fejezet09_peldak.m}{pelda4}
+\begin{kimenet}
+h       naiv       AR      FIR      ARX  R2(ARX)
+1     0.0150   0.0056   0.1278   0.0052    0.999
+5     0.0712   0.0334   0.1278   0.0241    0.981
+10    0.1321   0.0844   0.1278   0.0469    0.927
+14    0.1710   0.1214   0.1278   0.0669    0.852
+20    0.2128   0.1592   0.1278   0.0863    0.754
+\end{kimenet}
+
+\Eredmeny
+Az ARX-modell minden késésnél a legjobb. A 14 mintás késésnél – ennyi a 6.\ tányér hőmérséklete és a butántartalom közötti
+holtidő (\ref{pel:ae-skalazas}.\ példa) – a teszthibája $0{,}067$ ($R^2=0{,}85$), szemben a csak bemenetekre épülő modell
+$0{,}128$-as ($R^2=0{,}46$) és a csak a múltbeli mérésekre épülő AR-modell $0{,}121$-es hibájával (\cref{fig:ts-arx}).
+
+\Ertelmezes
+A két információforrás kiegészíti egymást. A késve érkező mérés rögzíti a \emph{szintet} (az üzemállapotot, amelyet a csak
+bemenetekből számoló modell a két adatfél eltérése miatt elvét), a bemenetek pedig megmondják, merre \emph{változott} a
+butántartalom a mérés óta. Rövid késésnél ($h\le5$) a mérés szinte mindent tud, a bemenetek keveset tesznek hozzá; hosszú késésnél
+az AR-modell az átlaghoz tart, az ARX viszont még $h=20$-nál is $R^2=0{,}75$-öt ad. Ez a debutanizer-adatsoron az összes
+módszerünk közül a legjobb eredmény (lineáris FIR 0,128; PLS 0,125; neurális háló 0,119) – nem bonyolultabb modellel, hanem a
+rendelkezésre álló információ jobb felhasználásával értük el. Az ipari gyakorlatban a soft sensorokat éppen így üzemeltetik:
+a modell becslését a ritka, késve érkező labor- vagy analizátoreredménnyel folyamatosan korrigálják (,,bias update''). Figyelni
+kell arra, hogy az analizátor kiesésekor a modell a régi mérésre támaszkodna – ilyenkor a csak bemenetekre épülő modell a
+tartalék.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{k2_ch09_arx.pdf}
+\caption{Balra a négy becslő teszthibája a mérés késésének függvényében; jobbra a teszthalmaz egy szakasza: a mért butántartalom,
+a csak bemenetekre épülő (FIR) és az ARX-modell becslése 14 mintás mérési késés mellett (MATLAB).}
+\label{fig:ts-arx}
 \end{figure}
 
 % ---------------------------------------------------------------------
@@ -324,6 +385,8 @@ erősebben bünteti a paraméterek számát, ezért kisebb modellt választ – 
   \item Exponenciális simítás: SES (sík előrejelzés), Holt (trend), Holt--Winters (trend és szezon); paraméterek az egylépéses SSE minimumából.
   \item Stacionaritás, differenciálás, késleltető operátor; ACF és PACF a modellszerkezet felismerésére.
   \item AR, MA, ARMA, ARIMA, SARIMA(X), VAR; rendválasztás AIC, BIC alapján; a többlépéses előrejelzés hibája a horizonttal nő.
+  \item ARX-modell: a kimenet késve ismert értékei és a bemenetek együtt; soft sensornál a késve érkező analizátormérés és a
+        gyors üzemi mérések kombinációja adja a legjobb becslést.
   \item Az értékelés időrendben történik: a teszthalmaz a legfrissebb időszak, a keresztvalidáció gördülő ablakkal.
 \end{itemize}
 \end{osszefoglalo}

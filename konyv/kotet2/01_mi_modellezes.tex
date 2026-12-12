@@ -127,7 +127,26 @@ mátrixinvertálással számítható (Rippa-képlet): $e_i=w_i/(\mat A^{-1})_{ii
 
 \paragraph{Kísérleti terv.} A tanítópontokat tértöltő tervvel helyezzük el: latin hiperkocka (LHS) vagy kvázi-véletlen
 (Halton-, Sobol-) sorozat. Itt a Halton-sorozatot használjuk (I.\ kötet, 9.\ fejezet), mert determinisztikus, így a MATLAB- és a
-Python-eredmény azonos.
+Python-eredmény azonos. A teljes munkamenetet a \cref{fig:mi-surrogate-menet} foglalja össze.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,node distance=5mm,
+  f/.style={draw,rounded corners,fill=pekek!8,align=center,minimum height=1.0cm,text width=2.55cm}]
+  \node[f] (a) {kísérleti terv\\ (LHS, Halton)};
+  \node[f,right=of a,fill=pebordo!8] (b) {,,drága'' modell\\ futtatása\\ (szimulátor, mérés)};
+  \node[f,right=of b] (c) {surrogate\\ illesztése\\ (RSM, RBF, GP, NN)};
+  \node[f,right=of c] (d) {validálás\\ (LOO, független\\ pontok)};
+  \node[f,below=14mm of d,fill=pezold!12] (e) {optimalizálás,\\ érzékenység\\ a surrogate-on};
+  \node[f,left=of e,fill=pebordo!8] (g) {ellenőrzés a\\ ,,drága'' modellel};
+  \node[f,left=14mm of g,fill=pezold!12] (h) {elfogadott\\ munkapont};
+  \draw[->,thick] (a) -- (b); \draw[->,thick] (b) -- (c); \draw[->,thick] (c) -- (d); \draw[->,thick] (d) -- (e);
+  \draw[->,thick] (e) -- (g); \draw[->,thick] (g) -- node[above,font=\scriptsize]{egyezik} (h);
+  \draw[->,thick,dashed] (g.north) -- node[left,font=\scriptsize,align=right]{eltér: új pont\\ a tanítóhalmazba} (g.north|-c.south);
+\end{tikzpicture}
+\caption{A surrogate-modellezés munkamenete: a szaggatott visszacsatolás a szekvenciális (aktív tanulásos) finomítás.}
+\label{fig:mi-surrogate-menet}
+\end{figure}
 
 \begin{pelda}{Surrogate modell a metanolreaktorhoz}{mi-surrogate}
 Az I.\ kötet 21.\ fejezetének metanolreaktor-modelljét ,,drága'' szimulátornak tekintjük: a szelektivitást ($S$) kell
@@ -160,7 +179,7 @@ A szelektivitás egy éles gerinc mentén maximális (I.\ kötet, 21.\ fejezet),
 rugalmasabb. A surrogate optimuma azonban csak jelölt: a szimulátorral ellenőrizni kell, és a tartomány peremén – ahol kevés
 a tanítópont – a surrogate alulbecsül (a valódi optimum a rács szerint \SI{150}{bar}-on van). Ezért a gyakorlatban
 \emph{szekvenciális} (aktív tanulásos) eljárást használunk: az optimum környékére új pontokat teszünk, és a modellt
-frissítjük – ez a Bayes-optimalizálás alapgondolata.
+frissítjük (\ref{pel:mi-finomitas}.\ példa) – ez a Bayes-optimalizálás alapgondolata.
 \end{pelda}
 
 \begin{figure}[htbp]
@@ -170,18 +189,66 @@ frissítjük – ez a Bayes-optimalizálás alapgondolata.
 \label{fig:mi-surrogate}
 \end{figure}
 
+\begin{pelda}{A surrogate szekvenciális finomítása}{mi-finomitas}
+Az előző példa surrogate-optimuma ($S=9{,}64$) elmarad a valóditól. Javítsuk a modellt ott, ahol számít: minden lépésben
+futtassuk le a szimulátort a surrogate aktuális optimumában, vegyük fel az új pontot a tanítóhalmazba, és illesszük újra az
+RBF-modellt! Hány további szimuláció kell az optimum megtalálásához?
+
+\Modell
+Kiindulás: a 30 Halton-pont. Egy lépés: (1) RBF-illesztés az eddigi pontokra ($\varepsilon$ a LOO-hiba alapján); (2) a surrogate
+maximuma a $121\times101$ pontos rácson (\SI{0.5}{\celsius}, \SI{1}{bar} felbontás); (3) szimuláció ebben a pontban; (4) a pont
+felvétele. Leállás, ha a surrogate optimuma már mért pont. Ellenőrzésül a valódi modellt $P=\SI{150}{bar}$ mellett a
+hőmérséklet szerint letapogatjuk.
+
+\Szamitas
+\matlabresz{k2/ch01/fejezet01_peldak.m}{pelda2}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+lépés    T [°C]  P [bar]   S_surr  S_valódi eddigi max
+1         255.0      144    9.432     9.636     9.636
+2         257.5      148    9.779     9.938     9.938
+3         258.0      150   10.024    10.065    10.065
+4         257.0      150   10.090    10.073    10.073
+5         257.5      150   10.074    10.074    10.074
+35 szimuláció után a legjobb pont: T = 257.5 °C, P = 150 bar, S = 10.074
+ellenőrzés a valódi modellel (P = 150 bar, T = 254...261 °C, 0,5 °C lépés): maximum 10.074, T = 257.5 °C
+\end{kimenet}
+
+\Eredmeny
+Öt további szimuláció után az eljárás megáll: az optimum $T=\SI{257.5}{\celsius}$, $P=\SI{150}{bar}$, $S=10{,}07$ – ez a valódi
+modell maximuma is (a rács felbontásán belül). A szelektivitás a kiinduló surrogate-optimumhoz képest 9,64-ről 10,07-re
+(4,5\,\%-kal) nőtt; a surrogate és a szimulátor az 5.\ lépésre három tizedesre megegyezik (\cref{fig:mi-finomitas}).
+
+\Ertelmezes
+A 30 tértöltő pont a teljes tartományt egyenletesen fedi le, de az optimum a tartomány peremén (a nyomás felső korlátján) van,
+ahol kevés a pont. A szekvenciális finomítás a szimulációs keretet oda költi, ahol a döntés születik: 35 szimulációval
+pontosabb optimumot kapunk, mint amilyet akárhány további egyenletesen elszórt pont adna. Két tanulság: (1) a surrogate
+optimumát \emph{mindig} ellenőrizni kell a valódi modellel; (2) a tisztán ,,mohó'' finomítás (mindig az aktuális optimumba
+teszünk pontot) lokális optimumban ragadhat – ezért használ a Bayes-optimalizálás a becsült érték mellett bizonytalanságot is.
+A kapott munkapont egyúttal aktív korláton van: a nyomás felső határa a tényleges korlát, tehát a tartomány kijelölése
+(berendezés-szilárdság, kompresszor) mérnöki döntés, nem az optimalizáló dolga.
+\end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{k2_ch01_finomitas.pdf}
+\caption{Szekvenciális finomítás. Balra a finomított surrogate az optimum környékén a kiinduló (fekete) és az új (piros)
+pontokkal; jobbra a surrogate és a valódi modell értéke az egymást követő optimumjelöltekben (MATLAB).}
+\label{fig:mi-finomitas}
+\end{figure}
+
 \paragraph{Bayes-optimalizálás.} A surrogate modell (jellemzően Gauss-folyamat) nemcsak becslést, hanem bizonytalanságot is ad;
 a következő kísérleti pontot egy \emph{akvizíciós függvény} (pl.\ várható javulás, \emph{expected improvement}) maximuma
-jelöli ki, amely a kiaknázás (jó becsült érték) és a felfedezés (nagy bizonytalanság) között egyensúlyoz. Anyagmodellek
-illesztésénél a szekvenciális (részparaméterenkénti, lokális) illesztéssel szemben az összes paraméter együttes, globális
-illesztését teszi lehetővé. MATLAB-ban a \texttt{bayesopt} függvény valósítja meg.
+jelöli ki, amely a kiaknázás (jó becsült érték) és a felfedezés (nagy bizonytalanság) között egyensúlyoz. Kinetikai és
+fázisegyensúlyi modellek illesztésénél a szekvenciális (részparaméterenkénti, lokális) illesztéssel szemben az összes
+paraméter együttes, globális illesztését teszi lehetővé; ugyanígy használható drága kísérletek (pl.\ katalizátor-összetétel,
+receptúra, kristályosítási hűtési profil) tervezésére. MATLAB-ban a \texttt{bayesopt} függvény valósítja meg.
 
 % ---------------------------------------------------------------------
 \section{Paraméteridentifikáció és kísérlettervezés}\label{sec:mi-doe}
 % ---------------------------------------------------------------------
 
-A szimulátorokban alkalmazott mérnöki modellek (pl.\ kompozitok tönkremeneteli modellje, viszkoelasztikus anyagmodellek,
-kinetikai modellek) paramétereit mérésekből kell meghatározni. Két kérdés merül fel: \emph{identifikálható}-e egy paraméter az
+A szimulátorokban alkalmazott mérnöki modellek (reakciókinetikai és adszorpciós modellek, aktivitási
+együttható-modellek, anyag- és hőátadási összefüggések) paramétereit mérésekből kell meghatározni. Két kérdés merül fel: \emph{identifikálható}-e egy paraméter az
 adott mérésekből, és \emph{hol} kell mérni, hogy a becslés a legpontosabb legyen.
 
 \paragraph{Fisher-információs mátrix.} Az $y_k=f(\vect x_k,\vect\theta)+e_k$ modellre, $e_k\sim N(0,\sigma_k^2)$ független hibával
@@ -211,7 +278,7 @@ $\sigma=\sqrt{0{,}01^2+(0{,}05S)^2}$ \si{g/l}. Hasonlítsuk össze a nyolc egyen
 tervet a $0{,}05\le D_1<D_2\le0{,}45$ rácson keressük (\SI{0.01}{h^{-1}} lépés), mindkét pontban négy méréssel.
 
 \Szamitas
-\matlabresz{k2/ch01/fejezet01_peldak.m}{pelda2}
+\matlabresz{k2/ch01/fejezet01_peldak.m}{pelda3}
 \begin{kimenet}
 terv                     det(F)      tr(V)  max eig V    sd(mu)    sd(Ks)     rho
 egyenletes, 8 pont    3.149e+08  3.175e-04  3.071e-04    0.0106    0.0143   0.928
@@ -222,7 +289,7 @@ D-opt. 0.32/0.45      1.002e+10  7.381e-05  7.244e-05    0.0026    0.0082   0.88
 \Eredmeny
 A D-optimális terv ($D=0{,}32$ és \SI{0.45}{h^{-1}}) mindhárom kritérium szerint a legjobb: $\mu_\text{max}$ szórása négyszer, $K_S$-é
 kétszer kisebb, mint az egyenletes tervnél. A szélső pontokra helyezett terv a legrosszabb, mert ott a két paraméter
-szinte teljesen korrelált ($\rho=0{,}995$).
+szinte teljesen korrelált ($\rho=0{,}995$). A \cref{fig:mi-doe} a becslés 95\,\%-os konfidenciatartományait mutatja.
 
 \Ertelmezes
 $D=0{,}05$-nél $S$ kicsi és alig érzékeny a paraméterekre (és ott a mérési hiba abszolút része dominál); a kimosódás közelében
@@ -231,8 +298,17 @@ kell. A Fisher-mátrix a névleges paraméterektől függ – az optimális terv
 (mérés, becslés, újratervezés) finomítható.
 \end{pelda}
 
-\paragraph{Modellszerkezet meghatározása.} Ha a modell szerkezete is ismeretlen (pl.\ melyik hiperelasztikus anyagmodell írja le
-egy elasztomer viselkedését), különböző kísérletekre (egytengelyű húzás, nyomás, síkbeli nyírás stb.) tanított osztályozók
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{k2_ch01_doe.pdf}
+\caption{A $(\mu_\text{max},K_S)$ becslés 95\,\%-os konfidenciaellipszisei a három kísérleti tervre: az ellipszis területe
+$\det(\mat F)^{-1/2}$-nel arányos, elnyúltsága a paraméterek korrelációját mutatja (MATLAB).}
+\label{fig:mi-doe}
+\end{figure}
+
+\paragraph{Modellszerkezet meghatározása.} Ha a modell szerkezete is ismeretlen (pl.\ melyik sebességi egyenlet – hatványkitevős,
+Langmuir--Hinshelwood vagy Eley--Rideal – írja le egy katalitikus reakció kinetikáját, vagy melyik izoterma egy
+adszorbenst), a különböző kísérletekre (más-más hőmérséklet, parciális nyomás, tartózkodási idő) tanított osztályozók
 ,,szavazhatnak'' a legvalószínűbb modellszerkezetről. Az adatokat ilyenkor is \emph{tanító}, \emph{validációs} (melyik modell a
 legjobb?) és \emph{teszt} (valójában mennyire jó?) halmazra bontjuk (4.\ fejezet).
 

@@ -20,10 +20,12 @@ regressziót, osztályozást, képfelismerést vagy dinamikus modellt. A fejezet
 \section{Miért neurális háló?}\label{sec:nn-miert}
 % ---------------------------------------------------------------------
 
-Egy kép a kamera számára csak számok mátrixa: mit illesszünk rá, melyik sor vagy oszlop a fontos? Annak eldöntésére, hogy a képen
-autó van-e, nem tudunk egyszerű képletet felírni – a gépet, mint a gyerekeket, példákkal kell megtanítani. A neurális hálózatok erre
-képesek, és ugyanez a képesség hasznos a folyamatmérnökségben is, ahol a bemenetek és a kimenet kapcsolata nemlineáris és nem ismert
-(soft sensorok, surrogate modellek, képalapú minőségellenőrzés). A módszer nem új: a mesterséges neuron (McCulloch és Pitts, 1943), a
+Egy kép a kamera számára csak számok mátrixa: mit illesszünk rá, melyik sor vagy oszlop a fontos? Annak eldöntésére, hogy egy
+kristályosító mikroszkópos képén tűs vagy lemezes kristályok vannak-e, vagy hogy egy fáklya lángja kormoz-e, nem tudunk egyszerű
+képletet felírni – a gépet példákkal kell megtanítani. A neurális hálózatok erre képesek, és ugyanez a képesség hasznos a
+folyamatmérnökség más feladataiban is, ahol a bemenetek és a kimenet kapcsolata nemlineáris és nem ismert: soft sensorok
+(minőségbecslés üzemi mérésekből), surrogate modellek (drága szimulátor gyors közelítése optimalizáláshoz), nemlineáris
+modellprediktív szabályozás, anyagtulajdonságok becslése a molekulaszerkezetből, spektrumok kiértékelése. A módszer nem új: a mesterséges neuron (McCulloch és Pitts, 1943), a
 perceptron (Rosenblatt, 1958) és a hiba-visszaterjesztés (Rumelhart, Hinton és Williams, 1986) évtizedek óta ismert; az áttörést a nagy
 adatmennyiség és a számítási kapacitás hozta.
 
@@ -39,7 +41,40 @@ neuronokból vagy a környezetből érkeznek; ehhez jön egy konstans, $x_0=1$ �
   I=w_0x_0+w_1x_1+\dots+w_px_p=\vect w^\mathsf T\vect x,\qquad V=f(I).
   \label{eq:nn-neuron}
 \end{equation}
-A kimenet más neuronok bemenete lehet. A bemeneteket standardizáljuk, hogy a súlyozott összeg ne telítse az aktivációs függvényt.
+A kimenet más neuronok bemenete lehet. A bemeneteket standardizáljuk, hogy a súlyozott összeg ne telítse az aktivációs függvényt
+(\cref{fig:nn-halo}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  n/.style={circle,draw,minimum size=6.5mm,inner sep=0pt},
+  be/.style={n,fill=pekek!15}, re/.style={n,fill=pezold!20}, ki/.style={n,fill=pebordo!20}]
+  % egy neuron
+  \foreach \i/\y/\t in {0/1.8/$x_0=1$,1/0.9/$x_1$,2/0/$x_2$,3/-1.4/$x_p$} \node[be] (x\i) at (0,\y) {}; 
+  \node[left] at (-0.35,1.8) {$x_0=1$}; \node[left] at (-0.35,0.9) {$x_1$}; \node[left] at (-0.35,0) {$x_2$}; \node[left] at (-0.35,-1.4) {$x_p$};
+  \node at (0,-0.65) {$\vdots$};
+  \node[circle,draw,fill=pezold!20,minimum size=11mm] (s) at (2.3,0.2) {$\Sigma$};
+  \node[draw,fill=pezold!20,minimum size=9mm] (f) at (4.0,0.2) {$f$};
+  \foreach \i/\w in {0/$w_0$,1/$w_1$,2/$w_2$,3/$w_p$} \draw[->] (x\i) -- node[above,sloped,font=\scriptsize,pos=0.45]{\w} (s);
+  \draw[->] (s) -- node[above,font=\scriptsize]{$I$} (f); \draw[->] (f) -- node[above,font=\scriptsize]{$V=f(I)$} (5.6,0.2);
+  \node at (2.3,-2.1) {(a) egy neuron};
+  % háló
+  \begin{scope}[xshift=7.8cm,yshift=0.2cm]
+    \foreach \i/\t in {1/AT,2/V,3/AP,4/RH} \node[be] (b\i) at (0,2.25-0.9*\i) {};
+    \foreach \i/\t in {1/AT,2/V,3/AP,4/RH} \node[left] at (-0.35,2.25-0.9*\i) {\t};
+    \foreach \j in {1,...,6} \node[re] (h\j) at (2.0,2.45-0.7*\j) {};
+    \node[ki] (o) at (4.0,0) {};
+    \foreach \i in {1,...,4} \foreach \j in {1,...,6} \draw[gray] (b\i) -- (h\j);
+    \foreach \j in {1,...,6} \draw[gray] (h\j) -- (o);
+    \draw[->] (o) -- (4.9,0) node[right] {$\hat{PE}$};
+    \node[font=\scriptsize] at (0,2.0) {bemeneti}; \node[font=\scriptsize] at (2.0,2.2) {rejtett (tanh)}; \node[font=\scriptsize] at (4.0,0.6) {kimeneti};
+    \node at (2.0,-2.3) {(b) előrecsatolt háló};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) A mesterséges neuron: a bemenetek súlyozott összege az aktivációs függvényen át adja a kimenetet. (b) Egy rejtett rétegű
+előrecsatolt háló az erőművi példa négy bemenetével (az ábrán 6, a példában 10 rejtett neuronnal); minden él egy tanulandó súly.}
+\label{fig:nn-halo}
+\end{figure}
 
 \paragraph{Aktivációs függvények.}
 \begin{equation}
@@ -52,7 +87,22 @@ A kimenet más neuronok bemenete lehet. A bemeneteket standardizáljuk, hogy a s
 A lépcsőfüggvény (a perceptroné) nem deriválható, ezért gradiensalapú tanításra nem alkalmas. A szigmoid a $(0,1)$, a tanh a $(-1,1)$
 tartományba képez (a tanh szimmetrikus, ezért a rejtett rétegekben gyakran jobb); mindkettő nagy $|x|$-nél telítődik, a deriváltjuk
 eltűnik. A ReLU egyszerű és nem telítődik pozitív irányban, ezért a mély hálókban ez a leggyakoribb. Regressziónál a kimeneti neuron
-többnyire lineáris ($f(x)=x$), osztályozásnál szigmoid vagy softmax.
+többnyire lineáris ($f(x)=x$), osztályozásnál szigmoid vagy softmax (\cref{fig:nn-aktivacio}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\textwidth,height=5.2cm,xmin=-4,xmax=4,ymin=-1.2,ymax=2.2,grid=both,xlabel={$x$},ylabel={$f(x)$},
+  legend pos=north west,legend style={font=\footnotesize},samples=101,domain=-4:4,every axis plot/.append style={thick}]
+  \addplot[black,dashed,const plot] coordinates {(-4,0) (0,0) (0,1) (4,1)}; \addlegendentry{lépcső}
+  \addplot[pekek] {tanh(x)}; \addlegendentry{tanh}
+  \addplot[pezold!70!black] {1/(1+exp(-x))}; \addlegendentry{szigmoid}
+  \addplot[pebordo] {max(0,x)}; \addlegendentry{ReLU}
+\end{axis}
+\end{tikzpicture}
+\caption{A leggyakoribb aktivációs függvények.}
+\label{fig:nn-aktivacio}
+\end{figure}
 
 \paragraph{Előrecsatolt hálózat.} A neuronok \emph{rétegeket} alkotnak: a \emph{bemeneti} réteg csak a modell változóit tartalmazza,
 a \emph{rejtett} rétegek összekapcsolják a bemeneti és a kimeneti réteget, a \emph{kimeneti} réteg minden neuronjának kimenete a modell
@@ -148,11 +198,13 @@ RMSE [MW]: tanító 4.064, validációs 3.903, teszt 4.054 (lineáris regresszi�
 
 \Eredmeny
 A háló teszthibája \SI{4.05}{MW} – 11\,\%-kal kisebb a lineáris modellénél, és jobb a harmadfokú polinoménál (4,17), de elmarad a
-bagging-együttesétől (3,44). A tanító- és a validációs hiba együtt csökken (\cref{fig:nn-ccpp}).
+bagging- (3,44) és a boosting-együttesétől (3,11). A tanító- és a validációs hiba együtt csökken (\cref{fig:nn-ccpp}).
 
 \Ertelmezes
 A 61 paraméteres háló a hőmérséklet-függés görbületét megtanulja, és nem tanul túl: 5140 tanítóminta mellett a validációs hiba sem nő.
-(A Python-változat a 4535.\ epochnál áll meg, teszthibája 4,055: a hosszú, nemkonvex tanítás a kerekítési különbségeket kissé felnagyítja, az eredmény statisztikusan azonos.) Hogy itt a fa-együttes jobb, az táblázatos adatoknál gyakori: kevés bemenetnél a háló előnye kicsi, és a hiperparaméterek (neuronszám,
+(A Python-változat a 4535.\ epochnál áll meg, teszthibája 4,055: a hosszú, nemkonvex tanítás a kerekítési különbségeket kissé felnagyítja, az eredmény statisztikusan azonos.) Ellenőrző számításaink szerint a nagyobb háló keveset segít: 30--50 rejtett neuronnal és két rejtett réteggel, kvázi-Newton-tanítással
+(scikit-learn, \texttt{MLPRegressor}) a teszthiba 3,8--3,9 MW-ig csökkenthető, a boosting 3,11-es értékét a háló nem éri el.
+Hogy itt a fa-együttes jobb, az táblázatos adatoknál gyakori: kevés bemenetnél a háló előnye kicsi, és a hiperparaméterek (neuronszám,
 tanulási ráta, epochok) hangolása több munkát igényel.
 \end{pelda}
 
@@ -205,9 +257,11 @@ A statikus háló a késleltetett bemenetekkel (\cref{sec:rg-soft-sensor}) dinam
 múltbeli értékei, nemlineáris FIR-modellt, ha a kimenet múltbeli értékei is, NARX-modellt (Nonlinear AutoRegressive with eXogenous
 inputs) kapunk. A \emph{rekurrens} hálók (RNN, LSTM, GRU) belső állapotot tartanak fenn, így a dinamikát maguk tanulják meg (9.\
 fejezet). A \emph{konvolúciós} hálók (CNN) képek és jelek helyi mintázatait ismerik fel súlymegosztással – a képalapú minőségellenőrzés
-eszközei. Az \emph{autoenkóder} (\cref{sec:dr-egyeb}) a dimenziócsökkentés nemlineáris változata. A képfelismerés klasszikus
-gyakorlópéldája a kézzel írt számjegyek osztályozása: 5000 darab $20\times20$-as szürkeárnyalatos kép, azaz egy $5000\times400$-as
-$\mat X$ mátrix és a számjegyek $5000$ elemű címkevektora.
+eszközei. Az \emph{autoenkóder} (\cref{sec:dr-egyeb}) a dimenziócsökkentés nemlineáris változata. Vegyipari példák: kristályok alakjának és
+méreteloszlásának meghatározása mikroszkópos képekből, habzás és elárasztás felismerése kolonna-nézőüvegen, lángképek
+osztályozása kemencékben, korrózió és szigeteléshiba keresése drónfelvételeken. A bemenet ilyenkor is egy mátrix: pl.\ 5000 darab
+$20\times20$-as szürkeárnyalatos kép egy $5000\times400$-as $\mat X$ mátrixot ad, a címkék (pl.\ tíz kristályalak-osztály) pedig egy
+5000 elemű vektort.
 
 \begin{pelda}{Dinamikus neurális soft sensor a debutanizerhez}{nn-debutanizer}
 Tanítsunk egy 35--10--1 hálót a debutanizer késleltetett bemeneteire (\ref{pel:rg-debutanizer}.\ példa)! Az adatsor első felének első
@@ -228,7 +282,9 @@ A háló teszthibája 0,119 – kisebb a lineáris (0,128) és a PLS-modelléné
 \Ertelmezes
 A nemlineáris dinamikus modell javít, de a tanító- és a teszthiba közötti nagy rés mutatja, hogy a korlát nem a modell rugalmassága,
 hanem az adatok: a két adatfél üzemállapota eltér, és a 2400 mintás idősor a kolonna összes viselkedését nem fedi le. Ipari
-alkalmazásban a soft sensort ezért rendszeresen újratanítjuk vagy adaptívan frissítjük, és a bizonytalanságát is becsüljük.
+alkalmazásban a soft sensort ezért rendszeresen újratanítjuk vagy adaptívan frissítjük, és a bizonytalanságát is becsüljük. A
+legnagyobb javulást nem a bonyolultabb modell, hanem a több információ adja: ha a gázkromatográf késve érkező mérését is
+bemenetként használjuk (ARX-modell, \ref{pel:ts-arx}.\ példa), 14 mintás mérési késés mellett már a lineáris modell hibája is 0,067-re csökken.
 \end{pelda}
 
 % ---------------------------------------------------------------------
@@ -287,7 +343,7 @@ megfelel, mert a célérték is ebben van.
 \end{megoldas}
 
 \begin{feladat}{Paraméterek száma}{nn-f2}
-Hány paramétere (súly és torzítás) van a 4--10--1, a 35--10--1, a számjegyfelismerő 400--25--10 és egy kétrejtett rétegű 4--30--30--1
+Hány paramétere (súly és torzítás) van a 4--10--1, a 35--10--1, a képosztályozó 400--25--10 és egy kétrejtett rétegű 4--30--30--1
 hálónak?
 \end{feladat}
 

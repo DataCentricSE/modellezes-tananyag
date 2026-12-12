@@ -25,14 +25,15 @@ végére az olvasó
 % ---------------------------------------------------------------------
 
 \emph{Felügyelt} tanulásnál (osztályozás, classification) az osztályok adottak: a tanítóadatok minden mintájához ismert a címke,
-és egy új mintát a megfelelő osztályba kell sorolni (pl.\ a baktériumot a megfelelő antibiotikumhoz, a könyvet a megfelelő polcra,
-a mérési mintát a megfelelő üzemállapothoz). \emph{Felügyelet nélküli} tanulásnál (csoportosítás, clustering, 7.\ fejezet) a
-csoportokat az adatokból kell megtalálni (vásárlói szegmensek, üzemmódok). A tanítóadat az $(\vect x_i,C_i)$, $i=1,\dots,N$
+és egy új mintát a megfelelő osztályba kell sorolni (pl.\ a gyártási tételt a megfelelő minőségi osztályba, a rezgésspektrumot a megfelelő
+szivattyúhiba-típushoz, a mérési mintát a megfelelő üzemállapothoz). \emph{Felügyelet nélküli} tanulásnál (csoportosítás, clustering, 7.\ fejezet) a
+csoportokat az adatokból kell megtalálni (üzemmódok, alapanyag-típusok, hasonlóan viselkedő berendezések). A tanítóadat az $(\vect x_i,C_i)$, $i=1,\dots,N$
 párok sokasága, ahol $\vect x_i$ a $j=1,\dots,m$ változó értéke, $C_i$ az osztály. A jó változó az, amely mentén az osztályok
-elkülönülnek: a testtömeg és a magasság a felnőtteket és a gyerekeket csak részben, a hormonszintek jól elválasztják.
+elkülönülnek: egy reaktor normális és megfutás előtti állapotát a pillanatnyi hőmérséklet csak részben, a hőmérséklet
+változási sebessége és a hűtőközeg felmelegedése együtt jól elválasztja.
 
-A \emph{lineáris osztályozó} egyenessel (hipersíkkal) választja el az osztályokat (pl.\ hitelkérelemnél: ha $a\cdot\text{kereset}+
-b\cdot\text{adósság}<t$, nincs kölcsön), a \emph{nemlineáris} görbült határral. Algoritmusok: logisztikus regresszió, $k$
+A \emph{lineáris osztályozó} egyenessel (hipersíkkal) választja el az osztályokat (pl.\ egy tétel megfelelő, ha
+$a\cdot T_\text{reaktor}+b\cdot t_\text{tartózkodási}>t$), a \emph{nemlineáris} görbült határral. Algoritmusok: logisztikus regresszió, $k$
 legközelebbi szomszéd, döntési fa (logikai szabályok), véletlen erdő, lineáris (Fisher-féle) diszkriminanciaanalízis, Bayes-osztályozó,
 tartóvektor-gép (SVM), neurális hálók (8.\ fejezet).
 
@@ -68,8 +69,8 @@ vagy a gyorsabb Newton-módszer – $\boldsymbol\beta\leftarrow\boldsymbol\beta+
 iteratívan újrasúlyozott legkisebb négyzetek (IRLS) – a globális minimumhoz vezet. Ha az osztályok tökéletesen szétválaszthatók, a
 paraméterek a végtelenbe tartanak; ezt kis L2-büntetés (mint a ridge) akadályozza meg.
 
-\paragraph{Több osztály.} A \emph{többosztályos} feladatban (pl.\ egészséges, influenza, COVID; vagy üzemállapotok: A termék, B termék,
-átállás, leállás, indítás) $k$ osztályhoz $k$ bináris osztályozót tanítunk, mindegyik egy osztályt különböztet meg a többitől
+\paragraph{Több osztály.} A \emph{többosztályos} feladatban (pl.\ hibatípusok: normál üzem, érzékelőhiba, szelephiba, hőcserélő-elpiszkolódás; vagy
+üzemállapotok: A termék, B termék, átállás, leállás, indítás) $k$ osztályhoz $k$ bináris osztályozót tanítunk, mindegyik egy osztályt különböztet meg a többitől
 (egy-a-többi ellen, one-vs-rest), és az új mintát ahhoz az osztályhoz soroljuk, amelyiknek a valószínűsége a legnagyobb:
 $\hat c=\arg\max_if_i(\vect x)$. (A \emph{többcímkés} feladatban egy minta egyszerre több címkét is kaphat.) A közvetlen többosztályos
 változat a softmax (multinomiális) logisztikus regresszió.
@@ -82,9 +83,10 @@ A tanítóadatokon elért túl nagy pontosság túltanulást jelezhet: az új mi
 kiegyensúlyozott modell). Ezért itt is független tesztadaton értékelünk (\cref{sec:rg-kiertekeles}).
 
 \paragraph{Keveredési mátrix.} Két osztálynál a becslések négy csoportba esnek: valódi pozitív (TP), hamis pozitív (FP), hamis negatív
-(FN), valódi negatív (TN). Az előadás példájában 13 képből 8 macska (1) és 5 kutya (0): a valódi címkék
+(FN), valódi negatív (TN). Példa: egy minőségbecslő osztályozó 13 gyártási tételt minősít, közülük a laboratórium szerint 8
+selejtes (1, pozitív osztály) és 5 megfelelő (0): a valódi címkék
 $[1,1,1,1,1,1,1,1,0,0,0,0,0]$, a becslés $[0,0,0,1,1,1,1,1,0,0,0,1,1]$; ebből TP = 5, FP = 2, FN = 3, TN = 3 (\ref{fel:os-f1}.\
-feladat). A leggyakoribb mérőszámok:
+feladat; \cref{fig:os-keveredes-sema}). A leggyakoribb mérőszámok:
 \begin{equation}
   \begin{gathered}
   \text{pontosság}=\frac{TP+TN}{TP+FP+TN+FN},\quad
@@ -98,6 +100,23 @@ feladat). A leggyakoribb mérőszámok:
 A felidézés (recall) más néven szenzitivitás vagy valódi pozitív arány (TPR). A pontosság (accuracy) kiegyensúlyozatlan osztályoknál félrevezető: ha a minták 1\,\%-a hibás, a ,,mindig jó'' osztályozó 99\,\%-os.
 A precizitás azt méri, a pozitívnak jelzett esetek mekkora része valóban pozitív (hamis riasztások), a felidézés azt, a pozitív esetek
 mekkora részét találtuk meg (elszalasztott hibák). Hogy melyik fontosabb, a döntés költségétől függ.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,x=3.3cm,y=1.1cm]
+  \fill[pezold!25] (0,1) rectangle (1,2); \fill[pebordo!20] (1,1) rectangle (2,2);
+  \fill[pebordo!20] (0,0) rectangle (1,1); \fill[pezold!25] (1,0) rectangle (2,1);
+  \draw (0,0) rectangle (2,2); \draw (1,0) -- (1,2); \draw (0,1) -- (2,1);
+  \node at (0.5,1.5) {TP = 5}; \node at (1.5,1.5) {FN = 3}; \node at (0.5,0.5) {FP = 2}; \node at (1.5,0.5) {TN = 3};
+  \node[above] at (0.5,2) {becsült: selejtes}; \node[above] at (1.5,2) {becsült: megfelelő};
+  \node[left] at (0,1.5) {valódi: selejtes}; \node[left] at (0,0.5) {valódi: megfelelő};
+  \node[right] at (2.05,1.5) {felidézés $=5/8$}; \node[right] at (2.05,0.5) {specificitás $=3/5$};
+  \node[below] at (0.5,0) {precizitás $=5/7$}; \node[below] at (1.5,-0.02) {pontosság $=8/13$};
+\end{tikzpicture}
+\caption{A keveredési mátrix a 13 gyártási tétel példáján: a sorok a valódi, az oszlopok a becsült osztályok; a zöld cellák a
+helyes, a pirosak a hibás döntések.}
+\label{fig:os-keveredes-sema}
+\end{figure}
 
 \paragraph{ROC-görbe és AUC.} A logisztikus regresszió valószínűséget ad; a 0,5-ös küszöb önkényes. Ha a küszöböt 1-től 0-ig
 változtatjuk, a valódi pozitív arány (TPR) és a hamis pozitív arány ($\mathrm{FPR}=FP/(FP+TN)=1-\text{specificitás}$) együtt nő: a
@@ -160,7 +179,27 @@ Nem szétválasztható esetben a margón belüli hibákat büntetjük (soft marg
 választhatók szét (pl.\ egy dimenzióban a negatívak középen, a pozitívak két oldalt), a bemeneteket magasabb dimenzióba vetítjük
 nemlineáris bázisfüggvényekkel – $z_k=(x_k,x_k^2)$ esetén a feladat már lineárisan szétválasztható; polinomiális, radiális vagy
 szigmoid bázisok egyaránt használhatók. A \emph{kerneltrükk} lehetővé teszi, hogy ezt a vetítést explicit kiszámítás nélkül, csak a
-pontpárok skaláris szorzatán (kernelfüggvényén) keresztül végezzük.
+pontpárok skaláris szorzatán (kernelfüggvényén) keresztül végezzük (\cref{fig:os-svm}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.9]
+  \draw[->] (0,0) -- (6.3,0) node[below] {$x_1$}; \draw[->] (0,0) -- (0,4.6) node[left] {$x_2$};
+  \fill[pekek!12] (0.9,4.3) -- (2.1,4.3) -- (5.4,0.3) -- (4.2,0.3) -- cycle;
+  \draw[thick] (1.5,4.3) -- (4.8,0.3); \draw[dashed] (0.9,4.3) -- (4.2,0.3); \draw[dashed] (2.1,4.3) -- (5.4,0.3);
+  \foreach \x/\y in {0.7/1.2,1.2/2.3,1.6/0.8,0.9/3.1,2.2/1.5,2.6/0.6} \fill[pezold!70!black] (\x,\y) circle (2pt);
+  \foreach \x/\y in {4.3/3.6,5.2/2.6,4.9/1.6,5.6/3.7,3.9/2.9,5.8/1.2} \draw[pebordo,thick] (\x-0.08,\y-0.08) rectangle (\x+0.08,\y+0.08);
+  \draw[pezold!70!black,thick] (2.06,2.9) circle (4.5pt); \fill[pezold!70!black] (2.06,2.9) circle (2pt);
+  \draw[pezold!70!black,thick] (3.1,1.63) circle (4.5pt); \fill[pezold!70!black] (3.1,1.63) circle (2pt);
+  \draw[pebordo,thick] (3.6,2.48) circle (4.5pt); \draw[pebordo,thick] (3.52,2.4) rectangle (3.68,2.56);
+  \draw[<->] (1.56,3.5) -- (2.273,4.088) node[midway,above left=-1pt] {margó};
+  \node[align=left] at (7.6,3.4) {$\vect w^\mathsf T\vect x-b=0$\\ (döntési határ)};
+  \node[align=left] at (7.6,2.0) {bekarikázva:\\ tartóvektorok};
+\end{tikzpicture}
+\caption{A maximális margójú osztályozó: a döntési határt a hozzá legközelebbi minták, a tartóvektorok határozzák meg; a többi
+minta elmozdítása (a margón kívül) nem változtat a modellen.}
+\label{fig:os-svm}
+\end{figure}
 
 \subsection{\texorpdfstring{$k$}{k} legközelebbi szomszéd}
 
@@ -187,7 +226,7 @@ az első az entrópia, a második a Gini-index ($=\sum_Ip(D,I)(1-p(D,I))$). Az e
 \end{equation}
 A felosztás leáll, ha egy levél minden mintája egy osztályba tartozik, ha nincs több felosztható változó (a levél a leggyakoribb
 osztályt kapja), vagy ha elfogyott a minta. A fából \emph{HA--AKKOR szabályok} olvashatók ki: a gyökértől egy levélig vezető út
-feltételei együtt adnak egy szabályt (pl.\ HA életkor $\le30$ ÉS diák = nem, AKKOR nem vásárol számítógépet), amelyek emberi
+feltételei együtt adnak egy szabályt (pl.\ HA a reaktor-hőmérséklet $>\SI{352}{K}$ ÉS a hűtővízáram $<\SI{80}{l/min}$, AKKOR a tétel selejtes), amelyek emberi
 szemmel is könnyen értelmezhetők. A túltanulás ellen itt is a méret korlátozása vagy a visszametszés (cost-complexity pruning) véd.
 
 \subsection{Együttesek: véletlen erdő és AdaBoost}
@@ -216,8 +255,8 @@ termékből 400 a Gép$_2$-é, 10 hibás, ebből 5 a Gép$_2$-é, $5/400=1{,}25\
 
 Az osztályozás a posteriori valószínűségek összevetése: $P(C\mid\vect X)=P(\vect X\mid C)P(C)/P(\vect X)$, és a legnagyobb
 valószínűségű osztályt választjuk; $P(\vect X)$-et nem kell kiszámítani, mert minden osztálynál azonos. A \emph{naiv} Bayes feltételezi,
-hogy a leíró változók az osztályon belül függetlenek: $P(\vect X\mid C)=\prod_jP(x_j\mid C)$. Ez a legtöbbször nem igaz (pl.\ az
-életkor és a kereset összefügg), a módszer ettől még sokszor jól működik – de nem mindig (\ref{pel:os-diagnosztika}.\ példa).
+hogy a leíró változók az osztályon belül függetlenek: $P(\vect X\mid C)=\prod_jP(x_j\mid C)$. Ez a legtöbbször nem igaz (pl.\ egy
+kolonna szomszédos tányérhőmérsékletei vagy egy reaktor hőmérséklete és nyomása erősen összefügg), a módszer ettől még sokszor jól működik – de nem mindig (\ref{pel:os-diagnosztika}.\ példa).
 Folytonos változóknál $P(x_j\mid C)$ osztályonként illesztett normális eloszlás (Gauss-féle naiv Bayes). Ha a közös kovarianciamátrixú
 többváltozós normális eloszlást használjuk, a Bayes-döntés éppen az LDA (\cref{sec:dr-egyeb}): az osztályok közötti határ
 lineáris, a $k$-adik osztály diszkriminánsfüggvénye
@@ -342,7 +381,8 @@ A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch06} mappában találhatók: \tex
 % ---------------------------------------------------------------------
 
 \begin{feladat}{Keveredési mátrix kézzel}{os-f1}
-Számítsa ki a macska--kutya példa (\cref{sec:os-kiertekeles}) keveredési mátrixát és mérőszámait (a macska a pozitív osztály)!
+Számítsa ki a 13 gyártási tétel példájának (\cref{sec:os-kiertekeles}) keveredési mátrixát és mérőszámait (a selejtes tétel a
+pozitív osztály)!
 \end{feladat}
 
 \begin{megoldas}[\ref{fel:os-f1}]
@@ -350,7 +390,7 @@ Számítsa ki a macska--kutya példa (\cref{sec:os-kiertekeles}) keveredési má
 A 13 páron megszámoljuk a négy esetet; \eqref{eq:os-metrikak}.
 
 \Szamitas
-TP: valódi 1, becsült 1 – az 5 utolsó macska; FN: a 3 első macska; TN: 3 kutya; FP: 2 kutya.
+TP: valódi 1, becsült 1 – az 5 utolsó selejtes tétel; FN: a 3 első selejtes tétel; TN: 3 megfelelő tétel; FP: 2 megfelelő tétel.
 \begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
 6.1: TP 5 FP 2 FN 3 TN 3; pontosság 0.615, precizitás 0.714, felidézés 0.625, F1 0.667, specificitás 0.600
 \end{kimenet}
@@ -359,12 +399,15 @@ TP: valódi 1, becsült 1 – az 5 utolsó macska; FN: a 3 első macska; TN: 3 k
 Pontosság $8/13=0{,}615$, precizitás $5/7=0{,}714$, felidézés $5/8=0{,}625$, $F_1=0{,}667$, specificitás $3/5=0{,}6$.
 
 \Ertelmezes
-Az osztályozó alig jobb a véletlennél: a macskák harmadát kutyának nézi, és a kutyák kétötödét macskának. Az egyetlen szám (pontosság)
-helyett a keveredési mátrix mutatja meg, milyen hibákat követ el.
+Az osztályozó alig jobb a véletlennél: a selejtes tételek több mint harmadát (3/8) megfelelőnek minősíti, a megfelelők kétötödét
+selejtesnek. A két hiba ára nem azonos: az átengedett selejt (FN) reklamációt, a tévesen visszatartott jó tétel (FP) átdolgozási
+költséget jelent – ezért az egyetlen szám (pontosság) helyett a keveredési mátrix mutatja meg, milyen hibákat követ el a modell, és
+a döntési küszöböt a költségek ismeretében kell megválasztani.
 \end{megoldas}
 
 \begin{feladat}{Információnyereség}{os-f2}
-Egy 29 pozitív és 35 negatív mintából álló halmazt két változó szerint vághatunk: $A_1$ szerint $[21+,5-]$ és $[8+,30-]$,
+Egy 29 selejtes (pozitív) és 35 megfelelő (negatív) gyártási tételből álló halmazt két változó (pl.\ $A_1$: a reaktor-hőmérséklet
+egy küszöb fölött van-e; $A_2$: melyik alapanyag-szállítótól jött a tétel) szerint vághatunk: $A_1$ szerint $[21+,5-]$ és $[8+,30-]$,
 $A_2$ szerint $[18+,33-]$ és $[11+,2-]$ részre. Melyik szerint vágjunk? Számítsa ki az entrópia- és a Gini-alapú nyereséget is!
 \end{feladat}
 

@@ -77,7 +77,26 @@ plt.contourf(Tf, Pf, Sf.reshape(Tf.shape, order="F"), 15); plt.colorbar(); plt.p
 plt.xlabel("T [°C]"); plt.ylabel("P [bar]"); plt.show()
 
 # %% [markdown]
-# ## 1.2. példa – Fisher-információ és D-optimális terv
+# ## 1.2. példa – a surrogate szekvenciális finomítása az optimum közelében
+
+# %%
+Tv, Pv = Tf.ravel(order="F"), Pf.ravel(order="F"); Ti, Pi, Si = Tt.copy(), Pt.copy(), St.copy(); naplo = []
+print(f"{'lépés':6s} {'T [°C]':>8s} {'P [bar]':>8s} {'S_surr':>8s} {'S_valódi':>9s} {'eddigi max':>9s}")
+for it in range(1, 11):
+    wi, epi, _ = rbf_illeszt(skal(Ti, Pi), Si, [1, 2, 3, 4, 6, 8])
+    Sfi = rbf_ertek(skal(Tv, Pv), skal(Ti, Pi), wi, epi); ii = np.argmax(Sfi)
+    if np.min(np.sum((skal(Ti, Pi) - skal(Tv[ii], Pv[ii])) ** 2, 1)) < 1e-8: break
+    Sv = metanol_S([Tv[ii]], [Pv[ii]])[0]
+    Ti, Pi, Si = np.append(Ti, Tv[ii]), np.append(Pi, Pv[ii]), np.append(Si, Sv); naplo.append([Tv[ii], Pv[ii], Sfi[ii], Sv])
+    print(f"{it:<6d} {Tv[ii]:8.1f} {Pv[ii]:8.0f} {Sfi[ii]:8.3f} {Sv:9.3f} {Si.max():9.3f}")
+ib = np.argmax(Si); Te = np.arange(254, 261.01, 0.5); Se = metanol_S(Te, np.full(len(Te), 150.0))
+print(f"{len(Si)} szimuláció után a legjobb pont: T = {Ti[ib]:.1f} °C, P = {Pi[ib]:.0f} bar, S = {Si[ib]:.3f}")
+print(f"ellenőrzés a valódi modellel (P = 150 bar, T = 254...261 °C, 0,5 °C lépés): maximum {Se.max():.3f}, T = {Te[Se.argmax()]:.1f} °C")
+naplo = np.array(naplo); plt.plot(naplo[:, 2], "b-o", label="surrogate"); plt.plot(naplo[:, 3], "r-s", label="valódi modell")
+plt.xlabel("finomító lépés"); plt.ylabel("S az optimumjelöltben"); plt.legend(); plt.show()
+
+# %% [markdown]
+# ## 1.3. példa – Fisher-információ és D-optimális terv
 
 # %%
 th = [0.5, 0.2]

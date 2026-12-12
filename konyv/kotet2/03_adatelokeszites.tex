@@ -33,14 +33,15 @@ a teljes adatsor véletlen mintája: a statisztikák torzítatlanok, csak a mint
 
 \paragraph{Véletlenszerű hiányzás (MAR, Missing at Random).} A hiányzás valószínűsége nem a hiányzó értéktől, hanem a
 \emph{megfigyelt} változók egy részétől függ. Példa: az analizátor mintavevő vezetéke nagy refluxáramnál eltömődik, ezért
-ilyenkor nincs minőségmérés – a hiányzás a (mért) refluxáramtól függ, nem a butántartalomtól. (Az előadás példájában az
-IQ-pontszám a fiatalabbaknál hiányzik: a hiányzás a megfigyelt életkortól függ, nem attól, hogy alacsony-e az IQ.) A
-megmaradt adatok átlaga ilyenkor torzított lehet, de a torzítás a megfigyelt változók segítségével – pl.\ regressziós
+ilyenkor nincs minőségmérés – a hiányzás a (mért) refluxáramtól függ, nem a butántartalomtól. További példa: a
+laboratórium csak a nappali műszakban vesz mintát, vagy a viszkozitást csak bizonyos terméktípusoknál mérik – a hiányzás a
+(rögzített) időponttól, illetve terméktípustól függ, nem a mért értéktől. A megmaradt adatok átlaga ilyenkor torzított lehet, de a torzítás a megfigyelt változók segítségével – pl.\ regressziós
 pótlással – korrigálható.
 
 \paragraph{Nem véletlenszerű hiányzás (MNAR, Missing not at Random).} Az érték a saját (nem ismert) nagysága miatt hiányzik:
 a mérés a műszer méréshatárán kívül esik (a magas koncentrációt az analizátor már nem méri), a laboratórium nem rögzíti a
-specifikáción kívüli eredményt, vagy – a társadalomtudományi példában – a magas jövedelműek nem adják meg a jövedelmüket. Ez a
+specifikáción kívüli eredményt, vagy az online analizátor éppen üzemzavar (habzás, elárasztás) idején esik ki, amikor a
+minőség is rossz. Ez a
 legveszélyesebb eset: a megfigyelt adatokból a torzítás nem állapítható meg és nem korrigálható, csak a folyamat ismeretével
 (a méréshatár ismeretében pl.\ cenzúrázott adatként kezelhető).
 
@@ -66,7 +67,7 @@ MNAR   479 hiányzó (20.0 %); a megmaradtak átlaga 0.2074 (-22.5 %), szórása
 
 \Eredmeny
 MCAR esetén az átlag és a szórás gyakorlatilag változatlan ($-0{,}3\,\%$). MAR esetén az átlag $+6{,}4\,\%$-kal torzul,
-MNAR esetén $-22{,}5\,\%$-kal, és a szórás a felére csökken.
+MNAR esetén $-22{,}5\,\%$-kal, és a szórás a felére csökken (\cref{fig:ae-mechanizmus}).
 
 \Ertelmezes
 MNAR-nál a legnagyobb értékek tűntek el, így a megmaradt adatok egy ,,levágott'' eloszlásból származnak: a butántartalom
@@ -75,6 +76,15 @@ látná. MAR-nál a torzítás iránya a refluxáram és a butántartalom kapcso
 refluxnál kisebb a butántartalom, ezért ezeknek a mintáknak a hiánya felfelé torzít. Mivel $u_3$ ismert, ez a torzítás
 regresszióval korrigálható; az MNAR-é nem.
 \end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch03_mechanizmus.pdf}
+\caption{A butántartalom eloszlása a teljes adatsorban (szürke) és a megfigyelt (megmaradt) mintákban (kék) a három
+hiányzási mechanizmus mellett; a szaggatott vonal a valódi, a piros a megfigyelt átlag. MNAR esetén az eloszlás felső
+része hiányzik (MATLAB).}
+\label{fig:ae-mechanizmus}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \section{A hiányzó adatok kezelése}\label{sec:ae-kezeles}
@@ -215,7 +225,7 @@ y(t) és u5(t - k) korrelációja:
 
 \Eredmeny
 A standardizált oszlopok átlaga 0 (a kerekítési hibán belül), szórása 1. A keresztkorreláció abszolút értéke a pillanatnyi
-$0{,}210$-ről $k=14$ mintánál $0{,}715$-re nő, majd lassan csökken.
+$0{,}210$-ről $k=14$ mintánál $0{,}715$-re nő, majd lassan csökken (\cref{fig:ae-kesleltetes}).
 
 \Ertelmezes
 A 6.\ tányér hőmérséklete kb.\ 14 mintaidővel előzi meg a fenéktermék butántartalmának változását (a folyadék lefelé áramlik a
@@ -223,6 +233,15 @@ kolonnában, és a gázkromatográfnak is van mérési késleltetése). A negat�
 butánt párologtat el, kevesebb marad a fenéktermékben. A soft sensor bemenetei közé tehát a késleltetett $u_5(t-14)$ (és
 szomszédai) kerülnek – a késleltetett jellemző egyetlen változóval megháromszorozza a pillanatnyi korrelációt.
 \end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch03_kesleltetes.pdf}
+\caption{Balra a butántartalom és a 6.\ tányér hőmérséklete közötti keresztkorreláció a késleltetés függvényében (a kör a
+szélsőérték: egyesével léptetve $k=15$-nél $r=-0{,}72$, ami a példa kettes lépésközű rácsán talált $k=14$-es értéktől alig tér el);
+középen a pillanatnyi, jobbra a legjobb késleltetéssel eltolt értékpárok szórásdiagramja (MATLAB).}
+\label{fig:ae-kesleltetes}
+\end{figure}
 
 \paragraph{Az adatelőkészítés sorrendje.} A gyakorlatban: (1) a fizikailag lehetetlen és hibás értékek hiányzóvá tétele,
 (2) a leállási időszakok kizárása, (3) a hiányzás mechanizmusának vizsgálata, (4) pótlás vagy törlés, (5) jellemzők

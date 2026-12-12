@@ -419,7 +419,7 @@ y autokorrelációja, k = [1 5 10 20 50 100]: 0.996 0.924 0.748 0.360 0.135 -0.0
 \Eredmeny
 Egyik bemenet sem korrelál erősen a butántartalommal (a legnagyobb $|r|=0{,}248$, a refluxáram); a butántartalom
 autokorrelációja viszont nagyon nagy: az egymást követő minták korrelációja 0,996, és csak kb.\ 50 minta után csökken 0,1
-közelébe.
+közelébe. Az idősorokat és az autokorrelációs függvényt a \cref{fig:eda-debutanizer} mutatja.
 
 \Ertelmezes
 A gyenge pillanatnyi korreláció nem jelenti, hogy a bemenetek nem hordoznak információt: a kolonna dinamikája és a mérés
@@ -428,6 +428,15 @@ késleltetett értéke már $r=-0{,}715$ korrelációt mutat). A debutanizer sof
 késleltetett bemenetekkel (8.\ fejezet). Az erős autokorreláció a modell validálásában is számít: véletlen felosztásnál a
 tesztpontok szinte azonosak a szomszédos tanítópontokkal.
 \end{pelda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{k2_ch02_debutanizer.pdf}
+\caption{A debutanizer adatai: a butántartalom ($y$) és a 6.\ tányér hőmérsékletének ($u_5$) idősora, a butántartalom
+autokorrelációs függvénye, valamint az $u_5$--$y$ pillanatnyi értékpárok. A pontfelhőben látszó görbe ,,pályák'' a
+dinamikára utalnak: a két változó időben eltolva követi egymást (MATLAB).}
+\label{fig:eda-debutanizer}
+\end{figure}
 
 \paragraph{Adattisztítás.} Az EDA eredményei alapján döntünk az adattisztításról: a fizikailag lehetetlen értékek
 (negatív áramlás, a méréshatáron ,,beragadt'' jel) javításáról vagy hiányzóként kezeléséről, a leállási időszakok

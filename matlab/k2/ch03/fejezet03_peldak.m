@@ -19,6 +19,15 @@ for m = fieldnames(hi).'
         m{1}, sum(h), 100*mean(h), mean(y(~h)), 100*(mean(y(~h))/mean(y) - 1), std(y(~h)));
 end
 % <<pelda1_vege>>
+f0 = figure('Visible', 'off');  el = linspace(0, 1, 26).';  mn = fieldnames(hi);
+for i = 1:3
+    h = hi.(mn{i});  n1 = histc(y, el);  n2 = histc(y(~h), el);  kz = (el(1:end-1) + el(2:end))/2;
+    subplot(1, 3, i); bar(kz, n1(1:end-1), 1, 'FaceColor', [0.8 0.8 0.8]); hold on; bar(kz, n2(1:end-1), 1, 'FaceColor', [0.2 0.4 0.8])
+    yl = ylim;  plot(mean(y)*[1 1], yl, 'k--', mean(y(~h))*[1 1], yl, 'r-', 'LineWidth', 1.2); title(mn{i}); xlabel('y')
+    if i == 1, ylabel('gyakoriság'); end
+    if i == 2, legend('teljes adatsor', 'megfigyelt', 'valódi átlag', 'megfigyelt átlag', 'Location', 'northeast'); end
+end
+abra_mentes(f0, 'k2_ch03_mechanizmus', [16 5.5]);
 
 %% 3.2. példa – pótlási módszerek összehasonlítása (MCAR, 20 %)
 % <<pelda2>>
@@ -58,6 +67,13 @@ for k = 1:numel(lag)
 end
 fprintf('y(t) és u5(t - k) korrelációja:\n  k = %s\n  r = %s\n', sprintf('%6d ', lag), sprintf('%+6.3f ', c5));
 % <<pelda3_vege>>
+f3 = figure('Visible', 'off');  lg = 0:40;  cc = zeros(size(lg));
+for k = lg, c = corrcoef(B(1:end-k, 5), y(1+k:end));  cc(k + 1) = c(1, 2); end
+[~, km] = max(abs(cc));  km = km - 1;
+subplot(1, 3, 1); plot(lg, cc, 'b-', km, cc(km + 1), 'ro', 'LineWidth', 1.2); grid on; xlabel('késleltetés k'); ylabel('r(y(t), u_5(t-k))')
+subplot(1, 3, 2); plot(B(:, 5), y, '.', 'MarkerSize', 3); grid on; xlabel('u_5(t)'); ylabel('y(t)'); title(sprintf('r = %.2f', cc(1)))
+subplot(1, 3, 3); plot(B(1:end-km, 5), y(1+km:end), '.', 'MarkerSize', 3); grid on; xlabel(sprintf('u_5(t - %d)', km)); ylabel('y(t)'); title(sprintf('r = %.2f', cc(km + 1)))
+abra_mentes(f3, 'k2_ch03_kesleltetes', [16 5.5]);
 
 %% A feladatok ellenőrző számításai
 fprintf('\n--- Feladatok ---\n');

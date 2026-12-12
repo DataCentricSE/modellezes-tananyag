@@ -72,7 +72,27 @@ $\hat{\mat X}$-hez még hozzá kell adni).
 
 \paragraph{Geometriai értelmezés.} A $\lambda_i$ sajátérték az adatok varianciája az $\vect u_i$ irányban. A PCA tehát azokra az
 irányokra vetít, amelyekben a variancia a legnagyobb: $\vect u_1$ a maximális variancia iránya, $\vect u_2$ az erre merőleges
-irányok közül a legnagyobb varianciájú, és így tovább.
+irányok közül a legnagyobb varianciájú, és így tovább (\cref{fig:dr-geometria}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=1.0]
+  \draw[->] (-3.3,0) -- (3.5,0) node[below] {$x_1$ (pl.\ $T_1$)}; \draw[->] (0,-2.3) -- (0,2.7) node[left] {$x_2$ (pl.\ $T_2$)};
+  \draw[pekek!60,fill=pekek!8,rotate=32] (0,0) ellipse [x radius=2.9, y radius=0.75];
+  \foreach \x/\y in {-2.2/-1.6,-1.7/-0.8,-1.5/-1.25,-1.0/-0.3,-0.9/-0.95,-0.5/-0.55,-0.3/0.15,0.1/-0.2,0.3/0.45,0.6/0.1,0.8/0.85,1.3/1.15,1.6/0.75,1.9/1.5,2.2/1.1,-0.1/0.5,0.5/-0.15,-1.2/-1.05,1.5/1.3}
+    \fill[pekek] (\x,\y) circle (1.3pt);
+  \draw[->,very thick,pebordo] (0,0) -- (32:2.9) node[above right] {$\vect u_1$ (PC1)};
+  \draw[->,very thick,pezold] (0,0) -- (122:0.95) node[left] {$\vect u_2$ (PC2)};
+  \fill[black] (1.9,0.35) circle (2pt) node[right] {$\vect x_i$};
+  \draw[dashed] (1.9,0.35) -- ($(0,0)!(1.9,0.35)!(32:3)$) coordinate (pr);
+  \fill[pebordo] (pr) circle (1.8pt);
+  \draw[<-,thin] (pr) -- ++(-0.55,0.75) node[above,align=center] {vetület: az $y_{i1}$ score};
+\end{tikzpicture}
+\caption{A PCA geometriája két korrelált változóra (pl.\ egy kolonna két szomszédos tányérhőmérséklete): az első főkomponens a
+pontfelhő legnagyobb szórású iránya, a második erre merőleges. A minta score-ja a főkomponensre vett vetülete; ha csak az első
+komponenst tartjuk meg, a szaggatott szakasz a rekonstrukció hibája.}
+\label{fig:dr-geometria}
+\end{figure}
 
 \paragraph{A komponensek számának megválasztása.} Az első $K$ főkomponens a variancia
 \begin{equation}
@@ -98,15 +118,17 @@ A gyakorlatban a (centrált) adatmátrix szinguláris felbontását (SVD) haszn�
 ahol $\mat D$ átlójában a $\sigma_i$ szinguláris értékek állnak, $\mat V$ oszlopai a kovarianciamátrix sajátvektorai (a
 loadingok), $\mat U_s\mat D$ a score-ok, és $\lambda_i=\sigma_i^2/(M-1)$. Az SVD csak az első $K$ komponenst is ki tudja
 számítani (rangcsökkentés), és nagyon jó implementációi vannak (MATLAB: \texttt{svd}, \texttt{pca}; Python: \texttt{numpy.linalg.svd},
-\texttt{sklearn.decomposition.PCA}). Klasszikus alkalmazása a ,,sajátarcok'' módszere (Turk és Pentland, 1991): az arcképek az
-átlagarc és néhány sajátarc keverékeként írhatók le.
+\texttt{sklearn.decomposition.PCA}). Jellegzetes vegyipari alkalmazása a spektroszkópia (NIR-, Raman-, UV--VIS-spektrumok): a több száz
+hullámhosszon mért, erősen korrelált abszorbancia néhány főkomponenssel leírható – minden spektrum az átlagspektrum és néhány
+,,sajátspektrum'' keveréke –, és a score-okból a koncentráció vagy a minőség becsülhető (kemometria).
 
 \paragraph{Ábrázolás: score- és loading-ábra, biplot.} A \emph{score-ábra} a mintákat az első két (három) főkomponens síkjában
 mutatja – csoportok, trendek, kiugró minták láthatók rajta. A \emph{loading-ábra} azt mutatja, hogyan járulnak hozzá az eredeti
 változók a főkomponensekhez: minden változó egy vektor az origóból, a vetületei a főkomponensekre a súlyai; az egymáshoz közeli
-(kis szöget bezáró) vektorok korreláló változók. A \emph{biplot} a kettőt egy ábrán egyesíti. A klasszikus példában 17
-élelmiszer heti fogyasztásából az Egyesült Királyság négy országának adatain az első főkomponens már kiemeli Észak-Írországot,
-a loadingokból pedig az is kiolvasható, miben más (több friss burgonya, kevesebb friss gyümölcs, sajt, hal és alkohol).
+(kis szöget bezáró) vektorok korreláló változók. A \emph{biplot} a kettőt egy ábrán egyesíti. Jellemző használata: gyártási
+tételek (sarzsok) minőségi és üzemi jellemzőiből készített score-ábrán a más alapanyagból vagy más recept szerint készült
+tételek külön csoportot alkotnak, a rendellenes tétel a csoporttól távol esik; a loadingokból pedig kiolvasható, mely
+változókban tér el (pl.\ magasabb reaktorhőmérséklet és rövidebb adagolási idő).
 
 \paragraph{Korlátok.} A PCA lineáris, és a célfüggvénye a variancia; ha a cél a távolságok, a szomszédsági viszonyok vagy az
 osztályok elkülönítése, más módszer a jobb (\cref{sec:dr-egyeb}).
@@ -203,6 +225,27 @@ mintákat két statisztikával vizsgálja:
 A határértékek elméletileg: $T^2_\alpha=\frac{K(n-1)(n+1)}{n(n-K)}F_\alpha(K,n-K)$ ($F$-eloszlás), illetve az SPE-re
 $g\chi^2_\alpha(h)$, ahol $g=v/(2m)$, $h=2m^2/v$, $m$ és $v$ a normál üzemi SPE átlaga és varianciája (Box-közelítés). Egyszerűbb
 és eloszlásfeltevés nélküli megoldás a normál üzemi statisztikák empirikus 99\,\%-os kvantilise – ezt használjuk.
+A két statisztika jelentését a \cref{fig:dr-t2spe} szemlélteti.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \fill[pekek!10,draw=pekek!60] (-3.6,-1.0) -- (2.6,-1.0) -- (4.2,1.0) -- (-2.0,1.0) -- cycle;
+  \node[pekek!80!black] at (2.55,-0.72) {a PCA-modell síkja};
+  \draw[pezold!70!black,thick,fill=pezold!15] (0.3,0) ellipse [x radius=1.9, y radius=0.55];
+  \node[pezold!50!black] at (0.3,0) {normál üzem};
+  \foreach \x/\y in {-0.9/0.1,-0.3/-0.25,0.2/0.3,0.8/-0.15,1.4/0.2,1.0/0.32,-0.5/0.3,1.7/-0.1} \fill[pezold!60!black] (\x,\y) circle (1.1pt);
+  \fill[pebordo] (3.35,0.55) circle (2pt) node[right] {A: nagy $T^2$, kis SPE};
+  \draw[dashed,pebordo] (0.3,0) -- (3.35,0.55);
+  \fill[pebordo] (-1.6,2.0) circle (2pt) node[right] {B: kis $T^2$, nagy SPE};
+  \draw[pebordo,thick] (-1.6,2.0) -- (-1.6,0.25) node[midway,left] {$\sqrt{\mathrm{SPE}}$};
+  \fill[pebordo!50] (-1.6,0.25) circle (1.5pt);
+\end{tikzpicture}
+\caption{A két monitorozó statisztika geometriai jelentése. Az A minta a modell síkjában marad, de messze a normál üzem
+tartományától (pl.\ szokatlanul nagy terhelés: a változók kapcsolata ép, az értékük szélsőséges). A B minta kilép a síkból:
+a változók megszokott kapcsolata sérült (pl.\ érzékelőhiba, szivárgás, a hőátadás romlása).}
+\label{fig:dr-t2spe}
+\end{figure}
 
 \begin{pelda}{Hibák felismerése egy hűtött tartályreaktorban}{dr-monitor}
 Egy exoterm, elsőrendű reakciót ($A\to B$) végző, hűtött folyamatos tartályreaktor (CSTR) hét változóját mérjük: betáplálás
@@ -341,7 +384,8 @@ A PLS első komponense ($K=1$: CV-hiba 0,117) jobb, mint a PCR első négy kompo
 amely a butántartalommal kovariál, a PCR pedig azt, amelyben a bemenetek a legjobban szórnak – ez itt nem ugyanaz. A teszthiba
 mindhárom módszernél 0,125 körül van: a nehézség nem a kollinearitás, hanem az, hogy a két adatfél üzemállapota eltér, és a lineáris
 modell nem írja le a kolonna nemlineáris dinamikáját. A PLS előnye itt a takarékosság: 6 látens változóval ugyanazt tudja, mint 35
-bemenettel a legkisebb négyzetek.
+bemenettel a legkisebb négyzetek. A pontosságot érdemben nem a regressziós módszer cseréje, hanem új információ javítja:
+az analizátor késve érkező mérésének bevonásával (ARX-modell, \ref{pel:ts-arx}.\ példa) a teszthiba közel a felére csökken.
 \end{pelda}
 
 \begin{figure}[htbp]
@@ -357,8 +401,9 @@ bemenettel a legkisebb négyzetek.
 
 \paragraph{Nemnegatív mátrixfaktorizáció (NMF).} Az $\mat A_{m\times n}\approx\mat W_{m\times k}\mat H_{k\times n}$ felbontás, ahol
 minden elem nemnegatív; a hibát (Frobenius-norma) iteratív eljárás minimalizálja. Minden új jellemző az eredeti változók nemnegatív
-súlyú kombinációja, ezért jól értelmezhető ,,részekre'' bont (pl.\ keverékspektrumok tiszta komponensekre, dokumentumok témákra);
-a mátrixfaktorizáción alapuló ajánlórendszerek (kollaboratív szűrés) is ezt az elvet használják.
+súlyú kombinációja, ezért jól értelmezhető ,,részekre'' bont (pl.\ keverékek spektrumait a tiszta komponensek
+spektrumaira és koncentrációira); a kemometriában a többváltozós görbefelbontás (MCR-ALS) ugyanezt az elvet használja reakciók
+spektroszkópiai követésére.
 
 \paragraph{Lineáris diszkriminanciaanalízis (LDA).} \emph{Felügyelt} dimenziócsökkentés: a független változók olyan lineáris
 kombinációját keresi, amely mentén a célváltozó által meghatározott osztályok a legjobban elkülönülnek. A vetített osztályközepek
@@ -383,7 +428,7 @@ adatokra való, ahol csak a sorrend számít (pl.\ 1--5 skálás értékelések)
 
 \paragraph{t-SNE.} A \emph{t-Distributed Stochastic Neighbor Embedding} (2008) felügyelet nélküli, nemlineáris módszer: páronként
 hasonlósági értéket számít az eredeti és a csökkentett térben, és a kettő eltérését (Kullback--Leibler-divergencia) optimalizálással
-minimalizálja. A szomszédsági viszonyokat őrzi meg, ezért a csoportok vizualizálására kiváló (pl.\ kézzel írt számjegyek), de a
+minimalizálja. A szomszédsági viszonyokat őrzi meg, ezért a csoportok vizualizálására kiváló (pl.\ üzemállapotok, terméktípusok, hibafajták elkülönülése), de a
 távolságok és a tengelyek nem értelmezhetők, és új mintára nem alkalmazható közvetlenül. Hasonló céllal használják az UMAP és az
 ISOMAP módszert.
 

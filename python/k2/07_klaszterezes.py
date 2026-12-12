@@ -186,9 +186,9 @@ for j in range(1, 6): print(f"{j}. csoport ({np.sum(cv == j):2d}): " + ", ".join
 # %%
 A, B = {0, 1, 2, 5, 6}, {0, 2, 3, 4, 5, 7, 9}
 print(f"7.1: Jaccard(A, B) = {len(A & B)}/{len(A | B)} = {len(A & B)/len(A | B):.3f}")
-jack, mary, jim = np.array([1, 0, 1, 0, 0, 0]), np.array([1, 0, 1, 0, 1, 0]), np.array([1, 1, 0, 0, 0, 0])
+p101, p102, p103 = np.array([1, 0, 1, 0, 0, 0]), np.array([1, 0, 1, 0, 1, 0]), np.array([1, 1, 0, 0, 0, 0])
 db = lambda a, b: np.sum(a != b) / np.sum(a | b)
-print(f"     aszimmetrikus bináris távolság: Jack-Mary {db(jack, mary):.2f}, Jack-Jim {db(jack, jim):.2f}, Jim-Mary {db(jim, mary):.2f}")
+print(f"     aszimmetrikus bináris távolság: P-101 és P-102: {db(p101, p102):.2f}, P-101 és P-103: {db(p101, p103):.2f}, P-103 és P-102: {db(p103, p102):.2f}")
 x1, x2 = np.array([1, 2, 3.]), np.array([4, 6, 3.])
 print(f"7.2: Manhattan {np.sum(np.abs(x1-x2)):g}, euklideszi {np.linalg.norm(x1-x2):g}, Minkowski (q = 3) {np.sum(np.abs(x1-x2)**3)**(1/3):.4f}, "
       f"Csebisev {np.max(np.abs(x1-x2)):g}, koszinusz-hasonlóság {x1@x2/(np.linalg.norm(x1)*np.linalg.norm(x2)):.4f}")
