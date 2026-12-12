@@ -25,7 +25,7 @@ for i = 1:3
     subplot(1, 3, i); bar(kz, n1(1:end-1), 1, 'FaceColor', [0.8 0.8 0.8]); hold on; bar(kz, n2(1:end-1), 1, 'FaceColor', [0.2 0.4 0.8])
     yl = ylim;  plot(mean(y)*[1 1], yl, 'k--', mean(y(~h))*[1 1], yl, 'r-', 'LineWidth', 1.2); title(mn{i}); xlabel('y')
     if i == 1, ylabel('gyakoriság'); end
-    if i == 3, legend('teljes adatsor', 'megfigyelt', 'valódi átlag', 'megfigyelt átlag', 'Location', 'northeast'); end
+    if i == 2, legend('teljes adatsor', 'megfigyelt', 'valódi átlag', 'megfigyelt átlag', 'Location', 'northeast'); end
 end
 abra_mentes(f0, 'k2_ch03_mechanizmus', [16 5.5]);
 

@@ -61,8 +61,8 @@ for i = 1:5
 end
 % <<pelda3_vege>>
 f1 = figure('Visible', 'off');
-subplot(1, 2, 1); plot(10.5:290.5, conv(Jtan, ones(20, 1)/20, 'valid'), 'b-', 10.5:nep - 9.5, conv(Jtan2, ones(20, 1)/20, 'valid'), 'r-', 'LineWidth', 1.2); grid on
-xlabel('epizód'); ylabel('J [K^2] (20 epizód átlaga)'); title('tanulási görbe'); ylim([0 15]); legend('(a) alap', '(b) bővített')
+subplot(1, 2, 1); semilogy(10.5:290.5, conv(Jtan, ones(20, 1)/20, 'valid'), 'b-', 10.5:nep - 9.5, conv(Jtan2, ones(20, 1)/20, 'valid'), 'r-', 'LineWidth', 1.2); grid on
+xlabel('epizód'); ylabel('J [K^2] (20 epizód átlaga)'); title('tanulási görbe'); ylim([1 200]); legend('(a) alap', '(b) bővített', 'Location', 'northeast')
 subplot(1, 2, 2); st = 5000;
 [~, T0] = szabalyozas_epizod(Q, 'nincs', 0, st);  [~, Tp] = szabalyozas_epizod(Q, 'PI', Kpi, st);
 [~, Tq] = szabalyozas_epizod(Q, 'moho', 0, st);  [~, Tq2] = szabalyozas_epizod(Q2, 'moho', 0, st, bov);
