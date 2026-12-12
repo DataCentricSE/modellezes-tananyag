@@ -77,8 +77,8 @@ Sok szemcse esetén a diszkrét leírás (minden szemcse külön egyenlettel) na
   \frac{\partial\psi}{\partial t}+\frac{\partial}{\partial r}\bigl(v_r\psi\bigr)=0;\qquad
   t=0:\ \psi(r,0)=\psi_0(r);\qquad r\to\infty:\ \psi=0 ,
 \end{equation}
-folyamatos TKE-üzemben a jobb oldal $\frac{B_\mathrm{S}}{V}\frac{V}{V_\text{be}}\psi_\text{be}-\frac{B_\text{ki}}{V}\psi$ (be- és kilépő
-szemcsék). A szilárd fázis jellemzői a momentumokból:
+folyamatos TKE-üzemben a jobb oldal $B_\mathrm{S}\,\psi_\text{be}/V_\text{be}-B_\text{ki}\,\psi/V$ (a be- és a kilépő
+szemcsék; $\psi_\text{be}/V_\text{be}$ a betáplált szuszpenzió térfogategységre eső sűrűségfüggvénye). A szilárd fázis jellemzői a momentumokból:
 \begin{equation}\label{eq:ol-momentumok}
   N_t=\int_{l_0}^\infty\psi\,\dd r,\qquad
   V_\mathrm{S}=\int_{l_0}^\infty\tfrac43\pi r^3\psi\,\dd r,\qquad
@@ -146,7 +146,9 @@ $c^*=c^*_\text{ref}\exp\bigl[-\frac{\Delta H_\text{old}}{R}(\frac1T-\frac1{T_\te
 \SI{1}{m^3}, \SI{600}{mol/m^3} B-t tartalmazó oldatba \SI{60}{kg} szilárd A-t adunk; a szemcsesugár normális eloszlású
 (átlag \SI{150}{\micro m}, szórás \SI{40}{\micro m}, 40 osztály \SIrange{40}{260}{\micro m} között). $k=\SI{1e-4}{m^3/(mol.s)}$ (25\,°C, $E=\SI{40}{kJ/mol}$),
 $\Delta H_R=\SI{-60}{kJ/mol}$, $\Delta H_\text{old}=\SI{+30}{kJ/mol}$; köpeny: $F_KU=\SI{2000}{W/K}$, $V_K=\SI{0.1}{m^3}$,
-$B_H=\SI{1e-3}{m^3/s}$ hűtővíz \SI{25}{\celsius}-on. Szimuláljuk az első órát!
+$B_H=\SI{1e-3}{m^3/s}$ hűtővíz \SI{25}{\celsius}-on; a reaktor kezdeti hőmérséklete \SI{25}{\celsius},
+$c_{p\mathrm S}=\SI{1200}{J/(kg.K)}$, a folyadék víz ($\rho_\mathrm{F}=\SI{1000}{kg/m^3}$, $c_{p\mathrm F}=\SI{4180}{J/(kg.K)}$); a szilárd anyag
+és az átadás adatai a \ref{pel:ol-szemcse}.\ példáéi. Szimuláljuk az első órát!
 
 \Modell
 $n$ karakterisztika \eqref{eq:ol-szemcse}, \eqref{eq:ol-folyadek}, \eqref{eq:ol-ho}--\eqref{eq:ol-kopeny}: 45 közönséges
@@ -169,9 +171,9 @@ A szilárd anyag \SI{90}{\percent}-a \SI{19}{min}, \SI{99}{\percent}-a \SI{27.5}
 Az anyagmérleg pontosan teljesül.
 
 \Ertelmezes
-A reakció ,,elszívja'' az oldott A-t, így az oldódás végig nagy hajtóerővel folyik. A méreteloszlás a nagy szemcsék
-gyorsabb fogyása miatt szűkül (a nagyobb szemcse sebesebben ülepedik, nagyobb a Sherwood-száma), a csúcs a kis méretek
-felé tolódik. A hőmérséklet-emelkedés kisebb az adiabatikusnál (\ref{fel:ol-f2}.\ feladat), mert a köpeny hőt von el, és az
+A reakció ,,elszívja'' az oldott A-t, így az oldódás végig nagy hajtóerővel folyik. A méreteloszlás a kis méretek felé tolódik, és közben kissé szűkül (a szórás \SI{15}{min} alatt \SI{39}{}-ről
+\SI{32}{\micro m}-re csökken): a \SI{100}{\micro m}-nél nagyobb szemcsék sugara gyorsabban fogy, mert sebesebben ülepednek, és nagyobb az
+átadási tényezőjük ($\beta$ \SI{100}{\micro m}-nél \SI{4.3e-5}{}, \SI{250}{\micro m}-nél \SI{5.6e-5}{m/s}). A hőmérséklet-emelkedés kisebb az adiabatikusnál (\ref{fel:ol-f2}.\ feladat), mert a köpeny hőt von el, és az
 oldódás endoterm.
 \end{pelda}
 

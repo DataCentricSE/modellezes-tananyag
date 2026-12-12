@@ -40,7 +40,7 @@ megoldása, végül a validálás. Három megközelítés terjedt el (\cref{tab:
 gázfázis & térfogatátlagolt Navier--Stokes & térfogatátlagolt Navier--Stokes & teljes Navier--Stokes, a szemcsénél finomabb hálón\\
 szilárd fázis & folytonos (kinetikus elmélet, KTGF) & egyedi szemcsék (DEM) & egyedi szemcsék (DEM)\\
 kölcsönhatás & közegellenállási tényező & cellánkénti közegellenállás & felületi erők a szemcse peremén\\
-háló & a szemcsénél sokkal nagyobb & kb.\ 10 szemcseátmérő & a szemcsénél kisebb\\
+háló & a szemcsénél sokkal nagyobb & néhány (3--10) szemcseátmérő & a szemcsénél kisebb\\
 előny & kis számítási igény & részletes szemcseinformáció & nincs empirikus közegellenállás\\
 hátrány & nincs egyedi információ & nagy számítási igény & csak kevés szemcsére\\
 \bottomrule
@@ -49,7 +49,7 @@ hátrány & nincs egyedi információ & nagy számítási igény & csak kevés s
 
 \paragraph{Kétfolyadék-modell.} A gáz és a szilárd fázist egyaránt egymást átható folytonos közegnek tekinti;
 a szilárd fázis nyomását, viszkozitását és ,,hőmérsékletét'' (a szemcsék sebességingadozásának mértékét) a
-szemcsés áramlások kinetikus elmélete (KTGF; Savage és Jeffrey, 1980) adja. A megoldás a két fázis sebességét és
+szemcsés áramlások kinetikus elmélete (KTGF; Savage és Jeffrey, 1981) adja. A megoldás a két fázis sebességét és
 térfogathányadát szolgáltatja.
 
 \paragraph{CFD-DEM.} A szemcséket a \cref{ch:dem} DEM-jével, a gázt térfogatátlagolt egyenletekkel
@@ -323,7 +323,7 @@ Számítsa ki a \ref{pel:cd-reszecske}.\ példa szemcséjének ülepedési sebes
 $v_\mathrm{S}=(\rho_\mathrm{p}-\rho_\mathrm{g})gd^2/(18\mu)$; érvényes, ha $\mathrm{Re}<1$ (legfeljebb néhány egység).
 
 \Szamitas
-$v_\mathrm{S}=2598,8\cdot9{,}81\cdot(5\cdot10^{-4})^2/(18\cdot1{,}8\cdot10^{-5})=\SI{19.7}{m/s}$, $\mathrm{Re}=656$.
+$v_\mathrm{S}=2598{,}8\cdot9{,}81\cdot(5\cdot10^{-4})^2/(18\cdot1{,}8\cdot10^{-5})=\SI{19.7}{m/s}$, $\mathrm{Re}=656$.
 
 \Eredmeny
 A Stokes-törvény ötszörös ülepedési sebességet ad (a helyes \SI{3.80}{m/s} helyett), $\mathrm{Re}\gg1$, tehát nem alkalmazható.

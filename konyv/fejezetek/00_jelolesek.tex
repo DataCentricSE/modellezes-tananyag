@@ -2,41 +2,127 @@
 \addcontentsline{toc}{chapter}{Jelölések}
 \markboth{Jelölések}{Jelölések}
 
-\begin{longtable}{@{}l p{0.62\textwidth} l@{}}
+A kötet a diasorok és a forrásként használt kézirat jelöléseit követi. Mivel az egyes témakörök (reakciótechnika,
+áramlási modellek, szemcsés rendszerek, anyagátadás) saját jelölési hagyománnyal rendelkeznek, néhány betű fejezetenként
+mást jelent; ezeket a táblázat végén külön összegyűjtöttük. Minden jelet az első előfordulásánál a szöveg is definiál. A
+vektorokat félkövér dőlt ($\vect{x}$), a mátrixokat félkövér álló ($\mat{A}$) betű jelöli. A mértékegységek SI-egységek;
+ahol a forrás más egységet használ (pl.\ \si{h}, \si{l}, \si{bar}, \si{kmol}), azt a fejezet megadja.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth} p{0.6\textwidth} >{\raggedright\arraybackslash}p{0.11\textwidth}@{}}
 \toprule
-Jel & Jelentés & Mértékegység\\
+Jel & Jelentés & Fejezet\\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-\multicolumn{3}{@{}l}{\textit{Latin betűk}}\\
-$\mat{A}$ & lineáris modell rendszermátrixa & \si{s^{-1}}\\
-$c_i$ & az $i$ komponens koncentrációja & \si{mol/l}\\
-$c_i^0$ & az $i$ komponens kezdeti koncentrációja & \si{mol/l}\\
-$h$ & szingulárisan perturbált modell kis paramétere (általános jelölés) & --\\
-$k_j$ & a $j$-edik reakció sebességi állandója & \si{s^{-1}}, \si{l/(mol.s)}\\
-$\keff$ & látszólagos (effektív) sebességi állandó & \si{s^{-1}}\\
-$K$ & egyensúlyi állandó ($k_1/k_2$) & --\\
-$\KM$ & Michaelis-állandó & \si{mol/l}\\
-$r_j$ & a $j$-edik reakció sebessége & \si{mol/(l.s)}\\
-$R_i$ & az $i$ komponens forrása (forrássűrűsége) & \si{mol/(l.s)}\\
-$S$ & merevségi arány & --\\
-$t$ & idő & \si{s}\\
-$t_{1/2}$, $t_X$ & felezési idő, $X$ konverzióhoz tartozó idő & \si{s}\\
-$\Delta t$ & integrálási lépésköz & \si{s}\\
-$\vmax$ & Michaelis--Menten-határsebesség & \si{mol/(l.s)}\\
-$V$ & térfogat & \si{l}\\
-$X$ & konverzió & --\\
-$\vect{x}$, $\vect{y}$ & lassan, ill.\ gyorsan változó állapotváltozók & \\
-\multicolumn{3}{@{}l}{\textit{Görög betűk}}\\
-$\varepsilon$ & dimenziótlan kis paraméter (fejezetenként definiálva) & --\\
-$\varepsilon_\mathrm{SS}$ & Segel--Slemrod-féle érvényességi mérőszám & --\\
-$\lambda_j$ & sajátérték & \si{s^{-1}}\\
-$\tau$ & dimenziótlan idő & --\\
-$\tau_\mathrm{gy}$ & gyors folyamat időállandója & \si{s}\\
+\multicolumn{3}{@{}l}{\textit{Általános jelölések}}\\
+$t$, $\tau$ & idő; dimenziótlan idő vagy időállandó, tartózkodási idő & mind\\
+$c_i$, $c_i^0$ & az $i$ komponens koncentrációja, kezdeti koncentrációja & 2--21\\
+$c^*$ & egyensúlyi (telítési, határfelületi) koncentráció & 10, 14--19\\
+$T$, $p$, $P$ & hőmérséklet; (parciális) nyomás; össznyomás & 2, 16, 21\\
+$V$ & térfogat & 2--21\\
+$q$, $B$ & térfogatáram (a 4.\ fejezettől a diasorok $B$ jelölésével) & 1--3; 4--20\\
+$k$, $k_j$ & reakciósebességi állandó (együttható) & 2--21\\
+$r$, $r_j$; $R_i$ & reakciósebesség; az $i$ komponens forrása (forrássűrűsége) & 2--21\\
+$X$ & konverzió (a 4.\ fejezetben és az A függelékben: biomassza-koncentráció) & 1--21\\
+$D$, $D_i$, $D_\mathrm{e}$ & diffúziós együttható; effektív (pórus-) diffúziós együttható & 2, 6, 10, 14--19\\
+$\rho$, $c_p$, $\lambda$, $\mu$ & sűrűség, fajhő, hővezetési tényező, dinamikai viszkozitás & 2, 6, 13, 17\\
+$\Delta H$ & reakcióhő, oldáshő & 2, 17, 20, 21\\
+$\mathrm{Da}$, $\mathrm{Pe}$ & Damköhler-szám ($k\tau$); Péclet-szám ($vL/D_\mathrm{ax}$) & 2, 7, 8\\
+$\mathrm{Re}$, $\mathrm{Sc}$, $\mathrm{Sh}$ & Reynolds-, Schmidt-, Sherwood-szám & 13, 16--18\\
+\multicolumn{3}{@{}l}{\textit{Rendszermodellek, stabilitás, nemlineáris dinamika (1., 4., 5.\ fejezet)}}\\
+$M=\langle V,F\rangle$ & matematikai modell: változók és összefüggések halmaza & 1\\
+$\vect{x}$, $\vect{u}$, $\vect{y}$, $\vect{p}$ & állapot-, bemenet-, kimenet- és paramétervektor & 1, 4\\
+$\mat{A}$, $\mat{B}$, $\mat{C}$, $\mat{D}$ & a lineáris állapottér-modell mátrixai (Jacobi-mátrixok) & 1, 3--5\\
+$\lambda_j$ & sajátérték & 1, 3--5, B\\
+$g(x)$, $s$, $q$ & fixpont-leképezés; Wegstein-meredekség és -paraméter & 1\\
+$S$, $X$, $\mu(S)$, $Y$ & szubsztrát- és biomassza-koncentráció, fajlagos növekedési sebesség, hozam & 4, A\\
+$D=B/V$ & hígítási sebesség (kemosztát) & 4, A\\
+$\mu_{\max}$, $k_m$ ($K_S$), $k_I$ & Monod-, ill.\ inhibíciós kinetika paraméterei & 4, A\\
+$n_k$, $\alpha$ & populáció a $k$-adik generációban; a logisztikus leképezés paramétere & 5\\
+$\Lambda$ & Ljapunov-exponens (a 7--8.\ fejezetben: intenzitásfüggvény) & 5\\
+$\sigma$, $r$, $b$ & a Lorenz-modell paraméterei (Prandtl-szám, relatív Rayleigh-szám, geometriai tényező) & 5\\
+\multicolumn{3}{@{}l}{\textit{Mérlegegyenletek, redukált modellek, diffúzió (2., 3., 6.\ fejezet)}}\\
+$\Phi$, $\varphi$ & extenzív mennyiség; térfogati sűrűsége & 2\\
+$\vect{v}$, $\vect{j}$, $\sigma$ & áramlási sebesség, konduktív áramsűrűség, forrássűrűség & 2\\
+$j$ & (felületi) komponens-áramsűrűség, fluxus & 2, 6, 14--16\\
+$D_\mathrm{ax}$, $\gamma$, $\zeta$ & axiális diszperziós együttható; dimenziótlan koncentráció és hely & 2\\
+$N$ & a tartálykaszkád elemszáma & 2, 7, 8, 18\\
+$K$, $\keff$ & egyensúlyi állandó ($k_1/k_2$); látszólagos sebességi állandó & 3\\
+$\varepsilon$, $h$ & dimenziótlan kis paraméter (szingulárisan perturbált modell) & 3\\
+$\KM$, $\vmax$, $\varepsilon_\mathrm{SS}$ & Michaelis-állandó, határsebesség, Segel--Slemrod-mérőszám & 3\\
+$S$ & merevségi arány ($\max|\lambda|/\min|\lambda|$) & 3, B\\
+$\ell$, $L_\mathrm{c}$, $t_\mathrm{c}$, $j_\mathrm{c}$ & a stacionárius profil hosszléptéke; jellemző hossz, idő és fluxus & 6\\
+$a(t)$, $b(t)$ & az integrálmódszer profilparaméterei (behatolási mélység, lecsengési tényező) & 6\\
+$\theta$, $z$ & dimenziótlan koncentráció és hely & 6\\
+$a$ & hőmérséklet-vezetési tényező ($\lambda/\rho c_p$) & 6\\
+\multicolumn{3}{@{}l}{\textit{Áramlási modellek, keveredés, diszperz rendszerek (7--9.\ fejezet)}}\\
+$E(t)$, $F(t)$, $I(t)$, $\Lambda(t)$ & tartózkodásiidő-sűrűség, -eloszlás, koreloszlás, intenzitásfüggvény & 7, 8, 18\\
+$\bar t$, $\sigma^2$, $\sigma_\theta^2$, $\mu_i$ & átlagos tartózkodási idő, szórásnégyzet, dimenziótlan szórásnégyzet, $i$-edik momentum & 7\\
+$\alpha$ & visszakeverési arány & 7\\
+$\lambda$ & várható hátralévő tartózkodási idő (Zwietering) & 8\\
+$I$ & koaleszcenciák száma elemenként egy tartózkodási idő alatt (Curl-modell) & 8\\
+$n(v,\vect c,T,t)$ & számsűrűség-függvény & 9\\
+$\omega$, $\nu$, CV & a kiegyenlítődés mértéke; ütközési frekvencia; variációs együttható & 9\\
+\multicolumn{3}{@{}l}{\textit{Szemcsék, populációs mérleg, DEM, CFD-DEM (10--13.\ fejezet)}}\\
+$r$, $r_0$, $R$, $r_\mathrm{c}$ & szemcsesugár, kezdeti sugár; a szemcse és a reagálatlan mag sugara & 10, 17, 18\\
+$\beta$ & anyagátadási tényező (a 11.\ fejezetben: aggregációs magfüggvény) & 10, 14--19\\
+$k_\mathrm{g}$, $k''$, $\rho_\mathrm{B}$, $b$ & gázfilm-tényező, felületi sebességi együttható, moláris sűrűség, sztöchiometriai együttható & 10, 18\\
+$\tau_\mathrm{f}$, $\tau_\mathrm{h}$, $\tau_\mathrm{r}$ & teljes átalakulási idő gázfilm-, hamuréteg-, ill.\ reakciószabályozásnál & 10, 18\\
+$\phi$, $\Phi$, $\eta$ & Thiele-modulus, általánosított Thiele-modulus, hatásossági tényező & 10, 19\\
+$\psi$, $n(t,L)$ & számsűrűség-függvény (általában, ill.\ méret szerint) & 11, 17\\
+$L$, $G$, $B_0$ & kristályméret, növekedési sebesség, nukleációs sebesség & 11\\
+$\mu_j$ & a méreteloszlás $j$-edik momentuma & 11\\
+$C$ & Courant-szám & 11, 13\\
+$m_i$, $\vect p_i$, $\vect v_i$, $\vect\omega_i$ & a részecske tömege, helye, sebessége, szögsebessége & 12\\
+$k_n$, $\eta_n$, $\mu$, $e$ & rugóállandó, csillapítási tényező, súrlódási tényező, restitúciós együttható & 12\\
+$\delta_n$, $t_\mathrm{c}$ & átfedés; ütközési idő & 12\\
+$\varepsilon$ & ürestérfogati tényező (porozitás) & 13\\
+$U$, $U_\mathrm{mf}$, $v_t$ & látszólagos gázsebesség, minimális fluidizációs sebesség, ülepedési sebesség & 13\\
+$\vect U$, $\vect F$, $E$ & megmaradó változók és fluxusuk (Euler-egyenletek); összenergia-sűrűség & 13\\
+\multicolumn{3}{@{}l}{\textit{Anyagátadás és többfázisú reaktorok (14--19.\ fejezet)}}\\
+$\delta$ & filmvastagság & 14, 15\\
+$t^*$, $s$ & érintkezési idő; felületmegújulási sebesség & 14, 15\\
+$k_\mathrm{L}$ ($\beta_\mathrm{L}$), $k_\mathrm{G}$, $K_\mathrm{L}$ & folyadék-, gázoldali és eredő anyagátadási tényező & 14--16\\
+$m$, $H$, $\mathcal H$ & megoszlási hányados: $m=c_\mathrm{G}/c_\mathrm{L}$; $H=c^*_\mathrm{F}/c_\mathrm{G}=1/m$ (16., 19.); $\mathcal H=p/c$ (16.) & 14, 16, 19\\
+$\mathrm{Ha}$, $E$, $E_\infty$ & Hatta-szám, gyorsítási tényező, pillanatszerű reakció gyorsítási tényezője & 15, 16\\
+$\omega$ ($a_\mathrm{L}$, $a_\mathrm{S}$) & fajlagos határfelület & 14--16, 19\\
+$\varepsilon_\mathrm{G}$, $\varepsilon_\mathrm{F}$, $\varepsilon_\mathrm{S}$ & a gáz, a folyadék, a szilárd fázis térfogathányada & 16, 19\\
+$d_{32}$, $d_b$ & Sauter-átmérő, buborékátmérő & 16\\
+$G$, $L$, $Z$, $Q$ & gáz- és folyadékáram, oszlopmagasság, keresztmetszet & 16\\
+$v_r$, $N_t$, $V_\mathrm{S}$ & a szemcsesugár változási sebessége, szemcseszám, szilárd térfogat & 17\\
+$\phi(R)$ & a szemcsehalmaz tömeg szerinti méreteloszlása & 18\\
+$\theta_i$, $K_i$ & felületi borítottság; adszorpciós egyensúlyi állandó & 19, 21\\
+$J_\mathrm{O}$, $r^*$ & eredő O$_2$-áram; pszeudo-elsőrendű sebességi együttható & 19\\
+\multicolumn{3}{@{}l}{\textit{Ipari reaktorok (20--21.\ fejezet)}}\\
+$R_i$, $P_i$ & $i$ hosszúságú élő, ill.\ lezárt polimerlánc koncentrációja & 20\\
+$\lambda_j$, $\mu_j$ & az élő, ill.\ a lezárt láncok $j$-edik momentuma & 20\\
+$k_d$, $k_p$, $k_{tm}$, $k_{ts}$, $k_{td}$, $f$ & a gyökös polimerizáció sebességi együtthatói; iniciátor-hatásfok & 20\\
+$\mathrm{DP}_n$, $\mathrm{DP}_w$, PDI, $\nu$ & szám- és tömegátlagos polimerizációs fok, polidiszperzitás, kinetikus lánchossz & 20\\
+$F_i$, $w$, $W$, $S$ & komponensáram, katalizátortömeg (futó, teljes), szelektivitás & 21\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Többjelentésű jelek (a környezet egyértelművé teszi)}}\\
+$\lambda$ & sajátérték (1., 3--5.) -- hővezetési tényező (2., 6.) -- hátralévő tartózkodási idő (8.) -- élő láncok momentuma (20.) & \\
+$\mu$ & viszkozitás (2., 13., 17.) -- fajlagos növekedési sebesség (4.) -- momentum (7., 11., 20.) -- súrlódási tényező (12.) & \\
+$\varepsilon$ & kis paraméter (3.) -- porozitás, térfogathányad (13., 16., 19., 21.) & \\
+$\beta$ & anyagátadási tényező (10., 14--19.) -- aggregációs magfüggvény (11.) -- közegellenállási tényező (13.) & \\
+$\omega$ & fajlagos felület (14--16.) -- kiegyenlítődés mértéke (9.) -- szögsebesség (12.) & \\
+$\tau$ & tartózkodási idő, időállandó -- dimenziótlan idő (3., 6.) -- teljes átalakulási idő (10., 18.) -- a Jacobi-mátrix nyoma (4.) & \\
+$D$ & diffúziós együttható -- hígítási sebesség (4., A) & \\
+$S$ & szubsztrát (4.) -- merevségi arány (3.) -- törési frekvencia (11.) -- oldószer (20.) -- szelektivitás (21.) & \\
+$E$ & tartózkodásiidő-sűrűség (7., 8., 18.) -- gyorsítási tényező (15.) -- aktiválási energia (17., 20., 21.) & \\
+$I$ & koreloszlás (7.) -- koaleszcenciaszám (8.) -- tehetetlenségi nyomaték (12.) -- iniciátor (20.) & \\
+$H$ & megoszlási hányados: $c_\mathrm{G}/c_\mathrm{F}$ (2.), ill.\ $c_\mathrm{F}/c_\mathrm{G}$ (16., 19.) & \\
+$\nu$ & sztöchiometriai együttható -- ütközési frekvencia (9.) -- kinetikus lánchossz (20.) & \\
+\midrule
 \multicolumn{3}{@{}l}{\textit{Rövidítések}}\\
-M & részletes modell & \\
-RM1, RM2 & gyors, ill.\ lassú redukált modell & \\
 TKE & tökéletesen kevert egység & \\
+M, RM1, RM2 & részletes modell; gyors, ill.\ lassú redukált modell & \\
 QSSA & kvázistacionárius közelítés (\emph{quasi-steady-state approximation}) & \\
+MSMPR & tökéletesen kevert kristályosító (\emph{mixed suspension, mixed product removal}) & \\
+DEM, CFD & diszkrét elem módszer; numerikus áramlástan & \\
+CFL & Courant--Friedrichs--Lewy-feltétel & \\
+LHHW & Langmuir--Hinshelwood--Hougen--Watson-kinetika & \\
+RWGS & fordított vízgáz-reakció (\emph{reverse water-gas shift}) & \\
+PDI & polidiszperzitási index & \\
 \end{longtable}

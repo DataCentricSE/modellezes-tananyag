@@ -76,12 +76,12 @@ az \emph{időben diszkrét} (sztochasztikus) eseményeket valószínűségi szab
 \end{figure}
 
 \subsection{A populációs mérleg}
-Az elemek sokaságát az $n(\nu,\vect{c},T,t)$ \emph{számsűrűség-függvény} írja le: $n\,\dd\nu\,\dd\vect{c}\,\dd T$
-azoknak az elemeknek a száma, amelyek térfogata $\nu$ és $\nu+\dd\nu$, összetétele $\vect{c}$ és $\vect{c}+\dd\vect{c}$,
+Az elemek sokaságát az $n(v,\vect{c},T,t)$ \emph{számsűrűség-függvény} írja le: $n\,\dd v\,\dd\vect{c}\,\dd T$
+azoknak az elemeknek a száma, amelyek térfogata $v$ és $v+\dd v$, összetétele $\vect{c}$ és $\vect{c}+\dd\vect{c}$,
 hőmérséklete $T$ és $T+\dd T$ között van. A populációs mérleg (zárt rendszerre):
 \begin{equation}\label{eq:dr-populacios}
   \frac{\partial n}{\partial t}
-  +\frac{\partial}{\partial\nu}\Bigl(\frac{\dd\nu}{\dd t}n\Bigr)
+  +\frac{\partial}{\partial v}\Bigl(\frac{\dd v}{\dd t}n\Bigr)
   +\nabla_{\vect{c}}\cdot\Bigl(\frac{\dd\vect{c}}{\dd t}n\Bigr)
   +\frac{\partial}{\partial T}\Bigl(\frac{\dd T}{\dd t}n\Bigr)
   =M_\mathrm{a}+M_\mathrm{b}+M_\mathrm{c/r} .
@@ -99,7 +99,7 @@ mint egy ,,áramlás'' a tulajdonságtérben. A jobb oldali forrástagok az \emp
 \end{itemize}
 Az egyenlet integro-differenciálegyenlet a többdimenziós tulajdonságtérben; megoldására két út kínálkozik:
 \begin{itemize}[nosep]
-  \item \textbf{momentumok módszere:} a $\nu$, $\vect{c}$ szerinti momentumokra közönséges differenciálegyenleteket
+  \item \textbf{momentumok módszere:} a $v$, $\vect{c}$ szerinti momentumokra közönséges differenciálegyenleteket
         írunk fel. Előnye a kis számítási igény, hátránya, hogy csak átlagokat ad, és többnyire csak ideális
         (pl.\ méretfüggetlen frekvenciájú) esetekben zárható;
   \item \textbf{Monte-Carlo (MC) módszer:} az elemek egy véges mintáját szimuláljuk, az eseményeket véletlenszámokkal
@@ -111,8 +111,8 @@ Az egyenlet integro-differenciálegyenlet a többdimenziós tulajdonságtérben;
 \section{A Monte-Carlo módszer és a véletlenszámok}\label{sec:dr-mc}
 % ---------------------------------------------------------------------
 
-A módszer alapötlete Enrico Fermi (1930-as évek) és Stanisław Ulam (1946, neutrondiffúzió a
-Manhattan-tervben) nevéhez fűződik; a nevet Neumann János adta a monacói kaszinó után. A Monte-Carlo
+A módszer alapötlete Enrico Fermi (1930-as évek), kidolgozása Stanisław Ulam és Neumann János (1946--47,
+neutrondiffúziós számítások Los Alamosban) nevéhez fűződik; a nevet munkatársuk, Nicholas Metropolis javasolta a monacói kaszinó után. A Monte-Carlo
 szimuláció lépései: (1) a bemenő valószínűségi eloszlások mintavételezése; (2) a minták alapján a
 lehetséges kimenetek kiszámítása; (3) a kimenetek statisztikai értékelése.
 
@@ -388,7 +388,7 @@ Teljes kiegyenlítődésnél kb.\ \num{9200}, véletlen kiegyenlítődésnél kb
 18,4, illetve 27,6 ütközés.
 
 \Ertelmezes
-A szükséges ütközésszám \emph{elemenként} közel független az elemszámtól ($\approx2\ln(100)/a$): a keveredés
+A szükséges ütközésszám \emph{elemenként} közel független az elemszámtól ($2g/N\approx4\ln(100)/a$): a keveredés
 mértékét az egy elemre jutó ütközések száma szabja meg. Ezért írtuk az \ref{pel:mk-curl}.\ példában a keveredési
 intenzitást is elemenkénti ütközésszámmal ($I$).
 \end{megoldas}

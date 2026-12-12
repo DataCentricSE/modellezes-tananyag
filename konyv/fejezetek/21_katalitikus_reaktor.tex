@@ -63,7 +63,8 @@ alakban várja; többnyire $C=D=0$, így $A=\ln k_0$ és $B=-E/R$ (pozitív $B$ 
 \section{A metanolszintézis kinetikája}\label{sec:kat-metanol}
 % ---------------------------------------------------------------------
 
-A Cu/ZnO katalizátoron lejátszódó két párhuzamos, megfordítható, exoterm (illetve a második visszafelé exoterm) reakció:
+A Cu/ZnO katalizátoron két párhuzamos, megfordítható reakció játszódik le: az exoterm metanolképződés és az endoterm
+\emph{fordított vízgáz-reakció} (RWGS); az utóbbi visszafelé futva a jól ismert (exoterm) vízgáz-reakció, $\mathrm{CO}+\mathrm{H_2O}\to\mathrm{CO_2}+\mathrm{H_2}$:
 \begin{align}
   \mathrm{CO_2}+3\,\mathrm{H_2}&\rightleftharpoons\mathrm{CH_3OH}+\mathrm{H_2O}, & \Delta H_1&\approx\SI{-49.5}{kJ/mol},\\
   \mathrm{CO_2}+\mathrm{H_2}&\rightleftharpoons\mathrm{CO}+\mathrm{H_2O}, & \Delta H_2&\approx\SI{+41.2}{kJ/mol}.
@@ -77,7 +78,7 @@ A Bussche és Froment által illesztett, az Aspen alapegységeire (parciális ny
 \end{gather}
 A kinetikai tényezőt a hajtóerőbe olvasztottuk ($k=1$, $E=0$): így az Aspen nem kap negatív aktiválási energiát, a hajtóerő- és az
 adszorpciós tagban viszont tetszőleges előjelű $B$ megengedett. Az $r_1$ nevezője köbös: a víz és a hidrogén versengő adszorpciója
-a metanolképződést erősebben gátolja, mint a vízgáz-reakciót. A cél a metanolképződés maximalizálása a CO-képződéssel
+a metanolképződést erősebben gátolja, mint a fordított vízgáz-reakciót. A cél a metanolképződés maximalizálása a CO-képződéssel
 szemben, amelyet a szelektivitással mérünk: $S=y_{\mathrm{CH_3OH}}/y_{\mathrm{CO}}$ a termékben.
 
 \begin{pelda}{Az Aspen-paraméterek}{kat-aspen}
@@ -108,7 +109,7 @@ segédlet értékeivel. \SI{250}{\celsius}-on $K_1=\SI{1.86e-15}{Pa^{-2}}$ ($=\S
 
 \Ertelmezes
 A metanolképződés egyensúlyi állandója $\mathrm{Pa}^{-2}$ dimenziójú: a molszámcsökkenés miatt a nagy nyomás kedvez a
-metanolnak. A vízgáz-reakció ($K_2\ll1$) ezen a hőmérsékleten visszafelé hajlik, ha a betáplálás CO-t tartalmaz; a hőmérséklet
+metanolnak. A fordított vízgáz-reakció ($K_2\ll1$) ezen a hőmérsékleten visszafelé (a CO fogyása felé) fut, ha a betáplálás CO-t tartalmaz; a hőmérséklet
 emelésével $K_2$ nő (\ref{fel:kat-f3}.\ feladat), a CO-képződés felé tolódik.
 \end{pelda}
 
@@ -123,7 +124,7 @@ RPlug-modell egyenletei a katalizátortömeg mentén
   \frac{\dd F_i}{\dd w}=\sum_{j=1}^2\nu_{ij}r_j\bigl(p_1,\dots,p_5,T\bigr),\qquad p_i=P\frac{F_i}{\sum_kF_k},\qquad F_i(0)=F_{i,0},
 \end{equation}
 ahol $w$ a reaktor elejétől számított katalizátortömeg; a teljes tömeg
-$W=N_\text{cső}\frac{\pi D^2}4L\,\rho_\mathrm{p}(1-\varepsilon_\mathrm{b})$. Numerikus szempontból a feladat merev (a vízgáz-reakció a reaktor
+$W=N_\text{cső}\frac{\pi D^2}4L\,\rho_\mathrm{p}(1-\varepsilon_\mathrm{b})$. Numerikus szempontból a feladat merev (a (fordított) vízgáz-reakció a reaktor
 elején gyorsan egyensúlyba kerül), ezért merev megoldót (\texttt{ode15s}) használunk, és a független változót a $\xi=w/W\in[0,1]$
 dimenziótlan tömegre, az áramokat \si{kmol/h}-ra skálázzuk.
 
@@ -156,10 +157,10 @@ CO2-konverzió 0.290, (CO+CO2)-konverzió 0.608, szelektivitás S = yCH3OH/yCO =
 
 \Eredmeny
 A metanoltermelés \SI{3992}{kmol/h} (\SI{4576}{kmol/h} a kilépő áramban), a szén-oxidok \SI{60.8}{\percent}-a alakul át, a
-szelektivitás $S=9{,}06$. A CO mennyisége csökken: a vízgáz-reakció visszafelé fut (\cref{fig:kat-profil}).
+szelektivitás $S=9{,}06$. A CO mennyisége csökken: a második reakció visszafelé, vízgáz-reakcióként fut (\cref{fig:kat-profil}).
 
 \Ertelmezes
-A CO a fordított vízgáz-reakcióban a metanolképződés vizét fogyasztja el és CO$_2$-t termel, amely aztán metanollá alakul;
+A CO a vízgáz-reakcióban ($\mathrm{CO}+\mathrm{H_2O}\to\mathrm{CO_2}+\mathrm{H_2}$) a metanolképződés vizét fogyasztja el és CO$_2$-t termel, amely aztán metanollá alakul;
 a CO tehát közvetve metanolforrás, és a víz eltávolításával csökkenti az adszorpciós gátlást is. A profilok szerint a reaktor
 első harmadában megy végbe az átalakulás nagy része; a végén a hajtóerő az egyensúly közelében kicsi.
 \end{pelda}
@@ -198,7 +199,7 @@ Aspen-segédlet (\SI{25}{\celsius}-os rácson) \SI{250}{\celsius}-ot és \SI{150
 
 \Ertelmezes
 Alacsony hőmérsékleten a metanolképződés kinetikailag lassú (és az erős adszorpció gátolja), magas hőmérsékleten az
-exoterm reakció egyensúlya kedvezőtlen, a vízgáz-reakció egyensúlya pedig a CO felé tolódik – a kettő között maximum van. A nagy
+exoterm reakció egyensúlya kedvezőtlen, a fordított vízgáz-reakció egyensúlya pedig a CO felé tolódik – a kettő között maximum van. A nagy
 nyomás a molszámcsökkenés miatt az egyensúlyt is, a sebességet is javítja. A valódi optimum a költségektől is függ: a nagy nyomás
 kompresszorköltséget, a hőmérséklet tartása intenzív hűtést igényel.
 \end{pelda}

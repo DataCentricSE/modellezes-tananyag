@@ -28,7 +28,7 @@ tulajdonságai jellemzik:
         ezek alkotják a belső tulajdonságteret ($T_Y$);
   \item \textbf{külső tulajdonságok} $X_{i,1},X_{i,2},X_{i,3}$: a helykoordináták, amelyek a külső tulajdonságteret ($T_X$) alkotják.
 \end{itemize}
-A teljes tulajdonságtér $Z=T_Y\cup T_X$. Sok elem esetén nem az egyes elemeket követjük, hanem a
+A teljes tulajdonságtér a kettő direkt szorzata, $Z=T_Y\times T_X$. Sok elem esetén nem az egyes elemeket követjük, hanem a
 $\psi(t,\vect{z})$ \emph{számsűrűség-függvényt}: $\psi\,\dd\vect{z}$ a $\vect{z}$ körüli $\dd\vect{z}$ térfogatelemben
 lévő elemek száma. A populációs mérleg (Hulburt és Katz, 1964; Ramkrishna, 2000) a tulajdonságtérre felírt
 ,,kontinuitási egyenlet'':
@@ -40,7 +40,8 @@ helyváltoztatás sebessége), $h$ pedig a forrástag: a \emph{keletkezés} (nuk
 \emph{töredezés} (törés) okozta ugrásszerű változások. Ehhez kezdeti feltétel ($\psi(0,\vect{z})$) és peremfeltétel
 kell: mi történik a tulajdonságtér határán (pl.\ $L=0$-nál a nukleációs áram, $G\psi(t,0)=B_0$).
 
-\paragraph{Momentumok.} Egy belső koordináta (pl.\ a szemcseméret, $L$) esetén a $j$-edik momentum
+\paragraph{Momentumok.} Egy belső koordináta (pl.\ a szemcseméret, $L$) esetén a számsűrűség-függvényt a
+kristályosítási irodalom szokása szerint $n(t,L)$-lel jelöljük; a $j$-edik momentum
 \begin{equation}\label{eq:pm-momentum}
   \mu_j(t)=\int_0^\infty L^jn(t,L)\,\dd L,
 \end{equation}

@@ -128,3 +128,9 @@
 \newcommand{\keff}{k_{\mathrm{eff}}}
 \newcommand{\KM}{K_{\mathrm{M}}}
 \newcommand{\vmax}{v_{\max}}
+
+% Tartalomjegyzék: szélesebb hely a kétjegyű fejezetszámnak ("17.")
+\makeatletter
+\@ifpackageloaded{etoolbox}{}{\RequirePackage{etoolbox}}
+\patchcmd{\l@chapter}{\setlength\@tempdima{1.5em}}{\setlength\@tempdima{2.2em}}{}{\typeout{TOC-patch sikertelen}}
+\makeatother
