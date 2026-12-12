@@ -1,0 +1,109 @@
+\chapter*{Jelölések}
+\addcontentsline{toc}{chapter}{Jelölések}
+\markboth{Jelölések}{Jelölések}
+
+A kötet a diasorok és a szakirodalom szokásos jelöléseit követi. Mivel az egyes módszercsaládok (regresszió, PCA,
+idősorok, megerősítéses tanulás) önálló jelölési hagyománnyal rendelkeznek, néhány görög betű fejezetenként mást jelent;
+ezeket a táblázat végén külön összegyűjtöttük. Minden jelet az első előfordulásánál a szöveg is definiál. A vektorokat
+félkövér dőlt ($\vect x$), a mátrixokat félkövér álló ($\mat X$) betű jelöli; $^\mathsf T$ a transzponálás.
+
+\begin{longtable}{@{}l p{0.64\textwidth} l@{}}
+\toprule
+Jel & Jelentés & Fejezet\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\textit{Adatok és általános jelölések}}\\
+$n$ & a minták (megfigyelések) száma & 2--4, 6\\
+$N$ & a sokaság elemszáma (2.); a mintaszám a korrigált $R^2$-ben (4.) & 2, 4\\
+$m$, $p$ & a bemeneti változók (jellemzők) száma & 4, 6, 7\\
+$M$, $N$ & a 5.\ fejezetben: minták, ill.\ változók száma ($M\times N$-es adatmátrix, a diasor jelölése) & 5\\
+$\mat X$, $x_{ij}$ & adatmátrix; az $i$-edik minta $j$-edik változója & 2--8\\
+$\vect x$, $y$, $\hat y$ & bemenetvektor, mért kimenet, becsült kimenet & 4--8\\
+$\bar x$, $s$, $s^2$ & mintaátlag, korrigált tapasztalati szórás, ill.\ variancia & 2, 3\\
+$\mu$, $\sigma$, $\sigma^2$ & sokasági várható érték, szórás, variancia & 2, 6\\
+$z_{ij}$ & standardizált (z-score) érték & 3, 5\\
+$r_{xy}$, $\rho_k$ & Pearson-korrelációs együttható; $k$ késleltetésű autokorreláció & 2, 9\\
+$\mathrm{cov}(x,y)$ & kovariancia & 2\\
+$g_1$ & ferdeség (torzított becslő) & 2\\
+$\vect\theta$, $\mat F(\vect\theta)$ & modellparaméter-vektor; Fisher-információs mátrix & 1\\
+\multicolumn{3}{@{}l}{\textit{Regresszió (4.\ fejezet)}}\\
+$\boldsymbol\beta$, $\beta_0$ & regressziós együtthatók, konstans tag & 4, 6\\
+$\boldsymbol\phi(\vect x)$, $\mat\Phi$ & bázisfüggvény-vektor; tervezőmátrix (bázisfüggvények értékei) & 4\\
+$\vect w$ & súlyvektor (bázisfüggvényes modell, neurális háló, LDA-irány) & 4, 5, 8\\
+$\varepsilon_k$ & modellhiba (zaj) & 4, 9\\
+RSS, SSE, SST, SSR & maradék, hiba-, teljes és regressziós négyzetösszeg & 4\\
+$R^2$, $\bar R^2$ & determinációs együttható, korrigált változata & 4\\
+MAE, MSE, RMSE & átlagos abszolút, átlagos négyzetes hiba és annak gyöke & 4, 8, 9\\
+$\lambda$ & regularizációs paraméter (ridge, LASSO, L2) & 4, 6, 8\\
+$S(\rho,\lambda)$ & lágy küszöbölő függvény (LASSO koordináta-módszer) & 4\\
+$k$ & a figyelembe vett szomszédok száma ($k$NN) & 4, 6\\
+$R_j$, $J$ & regressziós fa $j$-edik levéltartománya, a levelek száma & 4\\
+\multicolumn{3}{@{}l}{\textit{Dimenziócsökkentés (5.\ fejezet)}}\\
+$K$ & a megtartott főkomponensek / látens változók száma & 5\\
+$\boldsymbol\Phi$ & centrált (standardizált) adatmátrix & 5\\
+$\boldsymbol\Sigma_x$ & kovarianciamátrix & 5, 6\\
+$\lambda_i$, $\mat U$ & kovarianciamátrix sajátértékei, sajátvektorai (főirányok) & 5\\
+$\mat Y_K$, $\mat T$, $\mat P$ & főkomponens-értékek (score), PLS-score; loading mátrix & 5\\
+$\mat W$, $\mat Q$, $\mat U$ & PLS súlyok, kimeneti loadingok, kimeneti score-ok & 5\\
+$T^2$, SPE ($Q$) & Hotelling-féle statisztika; négyzetes predikciós hiba & 5\\
+$\mat S_W$, $\mat S_B$ & osztályon belüli, ill.\ osztályok közötti szórásmátrix (LDA) & 5\\
+\multicolumn{3}{@{}l}{\textit{Osztályozás (6.\ fejezet)}}\\
+$g(z)$ & logisztikus (szigmoid) függvény & 6\\
+$p_i$ & az $i$-edik minta becsült osztályvalószínűsége & 6\\
+TP, FP, TN, FN & valódi/hamis pozitív, valódi/hamis negatív esetek & 6\\
+$\mathrm{Info}(D)$, Gain & entrópia vagy Gini-index; információnyereség & 6\\
+$\varepsilon$, $\alpha$ & AdaBoost: a gyenge osztályozó súlyozott hibája, ill.\ szavazati súlya & 6\\
+$\boldsymbol\mu_k$, $\delta_k(\vect x)$ & $k$-adik osztály átlagvektora; LDA-diszkriminánsfüggvény & 6\\
+\multicolumn{3}{@{}l}{\textit{Klaszterezés (7.\ fejezet)}}\\
+$d(i,j)$, $q$ & két minta távolsága; a Minkowski-távolság kitevője & 7\\
+$k$, $C_i$, $\vect c_i$ & klaszterek száma; $i$-edik klaszter és középpontja & 7\\
+WCSS & klaszteren belüli négyzetösszeg & 7\\
+$\varepsilon$, MinPts & DBSCAN: szomszédsági sugár; magponthoz szükséges pontszám & 7\\
+\multicolumn{3}{@{}l}{\textit{Neurális hálók (8.\ fejezet)}}\\
+$I$, $V=f(I)$ & neuron bemeneti összege, kimenete & 8\\
+$\mat W_1$, $\vect b_1$, $\vect w_2$, $b_2$ & rejtett, ill.\ kimeneti réteg súlyai és eltolásai & 8\\
+$\vect h_i$, $\boldsymbol\delta_i$ & rejtett réteg aktivációja; visszaterjesztett hiba & 8\\
+$\eta$ & tanulási ráta (Adam) & 8\\
+$\sigma(x)$, $\tanh x$ & szigmoid és tangens hiperbolikusz aktivációs függvény & 8\\
+\multicolumn{3}{@{}l}{\textit{Idősorok (9.\ fejezet)}}\\
+$y_t$, $T$ & idősor $t$-edik értéke; az idősor hossza & 9\\
+$S_t$, $T_t$, $R_t$ & szezonális, trend- és maradékkomponens & 9\\
+$\ell_t$, $b_t$, $s_t$, $m$ & Holt--Winters: szint, meredekség, szezonális tag; szezonhossz & 9\\
+$\alpha$, $\beta^*$, $\gamma$ & simítási együtthatók (szint, trend, szezon) & 9\\
+$\phi_i$, $\theta_i$, $c$ & AR-, ill.\ MA-együtthatók, konstans & 9\\
+$\phi_{kk}$ & parciális autokorreláció (PACF) $k$ késleltetésnél & 9\\
+$p$, $d$, $q$, $B$ & ARIMA-rendek; késleltető (backshift) operátor & 9\\
+\multicolumn{3}{@{}l}{\textit{Megerősítéses tanulás (10.\ fejezet)}}\\
+$S_t$, $A_t$, $R_{t+1}$ & állapot, akció és jutalom a $t$-edik lépésben & 10\\
+$G_t$, $\gamma$ & diszkontált hozam; diszkonttényező & 10\\
+$\pi(a\mid s)$ & stratégia (policy) & 10\\
+$v_\pi(s)$, $q_\pi(s,a)$ & állapot-, ill.\ akcióérték-függvény & 10\\
+$V$, $Q$ & az érték- és akcióérték-függvény becslése (tábla) & 10\\
+$P^a_{ss'}$, $R^a_s$ & átmenet-valószínűség; várható jutalom & 10\\
+$\alpha$, $\varepsilon$ & tanulási ráta; a felfedezés valószínűsége ($\varepsilon$-mohó stratégia) & 10\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Többjelentésű jelek (a környezet egyértelművé teszi)}}\\
+$\lambda$ & sajátérték (4.\ gradiens módszer stabilitása, 5.\ PCA) -- regularizációs paraméter (4., 6., 8.) & \\
+$\alpha$ & tanulási ráta (4., 10.) -- simítási együttható (9.) -- AdaBoost szavazati súly (6.) -- szignifikanciaszint ($T^2_\alpha$, 5.) & \\
+$\varepsilon$ & modellhiba (4., 9.) -- AdaBoost hiba (6.) -- DBSCAN sugár (7.) -- felfedezési valószínűség (10.) -- RBF alakparaméter (1.) & \\
+$\mat U$ & PCA sajátvektorok -- PLS kimeneti score-ok (5.) & \\
+$S_t$, $T$ & szezonális komponens, idősor hossza (9.) -- állapot (10.); Hotelling $T^2$ (5.) & \\
+$k$ & szomszédszám (4., 6.) -- klaszterszám (7.) -- késleltetés (2., 9.) & \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Rövidítések}}\\
+EDA & feltáró adatelemzés (\emph{exploratory data analysis}) & \\
+PCA, PCR, PLS & főkomponens-analízis, főkomponens-regresszió, részleges legkisebb négyzetek & \\
+LDA & lineáris diszkriminanciaanalízis & \\
+$k$NN & $k$ legközelebbi szomszéd módszere & \\
+CART & osztályozó és regressziós fa & \\
+ROC, AUC & vevő működési karakterisztika; görbe alatti terület & \\
+DBSCAN & sűrűségalapú klaszterezés (\emph{density-based spatial clustering of applications with noise}) & \\
+MLP & többrétegű perceptron & \\
+ACF, PACF & autokorrelációs, parciális autokorrelációs függvény & \\
+AR, MA, ARIMA & autoregresszív, mozgóátlag-, integrált ARMA-modell & \\
+MDP & Markov-döntési folyamat & \\
+CSTR & folytonos üzemű kevert tartályreaktor & \\
+CCPP & kombinált ciklusú erőmű (\emph{combined cycle power plant}) adatsor & \\
+\end{longtable}

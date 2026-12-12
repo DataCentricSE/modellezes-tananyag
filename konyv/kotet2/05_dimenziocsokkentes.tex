@@ -366,9 +366,11 @@ távolsága önmagában nem jó mérték (nem veszi figyelembe az osztályokon b
 távolságát az osztályokon belüli szóródással normálja: két osztálynál $J(\vect w)=(\tilde m_2-\tilde m_1)^2/(\tilde s_1^2+\tilde s_2^2)$.
 Az osztályon belüli és az osztályok közötti szórásmátrixszal,
 \begin{equation}
+  \begin{gathered}
   \mat S_W=\sum_i\sum_{\vect x\in C_i}(\vect x-\vect m_i)(\vect x-\vect m_i)^\mathsf T,\qquad
-  \mat S_B=\sum_iN_i(\vect m_i-\vect m)(\vect m_i-\vect m)^\mathsf T,\qquad
+  \mat S_B=\sum_iN_i(\vect m_i-\vect m)(\vect m_i-\vect m)^\mathsf T,\\
   J(\vect w)=\frac{\vect w^\mathsf T\mat S_B\vect w}{\vect w^\mathsf T\mat S_W\vect w},
+  \end{gathered}
   \label{eq:dr-lda}
 \end{equation}
 a maximumot az $\mat S_W^{-1}\mat S_B$ legnagyobb sajátértékű sajátvektorai adják; $C$ osztálynál legfeljebb $C-1$ hasznos irány
