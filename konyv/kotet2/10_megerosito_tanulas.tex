@@ -240,58 +240,69 @@ módszerek (DDPG, PPO, SAC) valók.
 Az 5.\ fejezet CSTR-jének hőmérsékletét ($T_\text{sp}=\SI{344.1}{K}$) a hűtőközeg hőmérsékletével kell tartani, miközben a betáplálás
 hőmérséklete 12,5 percenként véletlenszerűen ugrik ($350\pm\SI{15}{K}$ tartományban). Tanítsunk Q-tanulással szabályozót (a) csak a
 hőmérséklet-eltérést figyelő, durva felbontású ágenssel, (b) a betáplálás mért hőmérsékletét is figyelő, finomabb felbontású
-ágenssel, és hasonlítsuk össze a szabályozás nélküli üzemmel, valamint egy P- és egy PI-szabályozóval!
+ágenssel, és hasonlítsuk össze a szabályozás nélküli üzemmel, valamint egy P- és egy hangolt PI-szabályozóval!
 
 \Modell
 Környezet: a CSTR dinamikus modellje ($\mathrm dc_A/\mathrm dt$, $\mathrm dT/\mathrm dt$, a \ref{pel:dr-monitor}.\ példa egyenletei időfüggő
-alakban), félimplicit Euler-módszer ($\Delta t=\SI{0.05}{min}$), 0,5 perces beavatkozási ütem, 100 lépéses (50 perces) epizódok.
-Jutalom: $-(T-T_\text{sp})^2$. Q-tanulás \eqref{eq:rl-q}, $\alpha=0{,}1$, $\gamma=0{,}9$.
+alakban), másodrendű prediktor--korrektor sémával ($\Delta t=\SI{0.025}{min}$), 0,5 perces beavatkozási ütem, 100 lépéses (50 perces)
+epizódok. Jutalom: $-(T-T_\text{sp})^2$. Q-tanulás \eqref{eq:rl-q}, $\alpha=0{,}1$, $\gamma=0{,}9$.
 \begin{itemize}[nosep]
   \item (a) \emph{Alapágens}: állapot a $T-T_\text{sp}$ eltérés 7 sávja ($-3$; $-1{,}5$; $-0{,}5$; $0{,}5$; $1{,}5$; \SI{3}{K} határokkal);
         akció $T_c=330+\{-4,-2,0,2,4\}$\,K; $\varepsilon=0{,}1$; 300 tanítóepizód.
   \item (b) \emph{Bővített ágens}: az állapot a 7 hibasáv és a betáplálási hőmérséklet 10 sávjának (\SI{3}{K}-es lépcsők) kombinációja,
-        azaz 70 állapot; akció $T_c=330+\{-6,-5,\dots,6\}$\,K (13 akció); $\varepsilon$ 0,3-ról 0,02-re csökken; 1000 tanítóepizód.
+        azaz 70 állapot; akció $T_c=330+\{-6;\,-5{,}5;\dots;6\}$\,K (25 akció); $\varepsilon$ 0,3-ról 0,02-re csökken; 2000 tanítóepizód.
 \end{itemize}
-Értékelés 20 tesztepizódon (azonos zavarásokkal) a mohó stratégiával. P-szabályozó: $T_c=330-0{,}5(T-T_\text{sp})$; PI-szabályozó:
-$T_c=330-0{,}3e_k-0{,}5\sum_{i\le k}e_i$, $e=T-T_\text{sp}$, telítés elleni védelemmel; mindkettő $[324,336]$\,K korláttal.
+Értékelés 20 tesztepizódon (azonos zavarásokkal) a mohó stratégiával. P-szabályozó: $T_c=330-0{,}5(T-T_\text{sp})$ (nagyobb erősítésnél
+a mintavételes kör instabil); PI-szabályozó: $T_c=330-K_pe_k-K_i\sum_{i\le k}e_i$, $e=T-T_\text{sp}$, telítés elleni védelemmel, az
+erősítéseket rácskereséssel hangoljuk egy \emph{másik} zavarássorozaton; mindkettő $[324,336]$\,K korláttal.
 
 \Szamitas
 \matlabkod{k2/ch10/cstr_dinamika.m}
 \matlabkod{k2/ch10/szabalyozas_epizod.m}
 \matlabresz{k2/ch10/fejezet10_peldak.m}{pelda3}
 \begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
-(a) tanítás: átlagos J az első 20 epizódban 8.420, az utolsó 20-ban 6.866
-megtanult stratégia (T - Tsp sáv -> Tc - 330 K): +2 +0 +0 +0 -2 -2 -2
-(b) tanítás: átlagos J az első 20 epizódban 35.398, az utolsó 20-ban 1.471
-(b) stratégia a -0,5..0,5 K hibasávban, Tf-sávonként (Tc - 330 K): +2 +2 +1 +1 +0 +0 -1 -1 -2 -2
-nincs szabályozás                    átlagos négyzetes eltérés 5.578 K^2
-P-szabályozó (Kp = 0,5)              átlagos négyzetes eltérés 1.684 K^2
-PI-szabályozó (Kp = 0,3; Ki = 0,5)   átlagos négyzetes eltérés 0.345 K^2
-Q-tanulás (a): 7 állapot, 5 akció    átlagos négyzetes eltérés 3.294 K^2
-Q-tanulás (b): 70 állapot, 13 akció  átlagos négyzetes eltérés 0.277 K^2
+(a) tanítás: átlagos J az első 20 epizódban 12.881, az utolsó 20-ban 10.754
+megtanult stratégia (T - Tsp sáv -> Tc - 330 K): +2 +0 +0 +0 +0 -2 -2
+(b) tanítás: átlagos J az első 20 epizódban 76.491, az utolsó 20-ban 4.993
+(b) stratégia a -0,5..0,5 K hibasávban, Tf-sávonként (Tc - 330 K): +2.0 +1.5 +1.0 +0.5 +0.0 +0.0 -1.0 -1.0 -1.5 -2.0
+PI-hangolás (rácskeresés, külön zavarások): Kp = 0.1, Ki = 0.4
+nincs szabályozás                    átlagos négyzetes eltérés 5.654 K^2
+P-szabályozó (Kp = 0,5)              átlagos négyzetes eltérés 1.905 K^2
+PI-szabályozó (hangolt)              átlagos négyzetes eltérés 0.536 K^2
+Q-tanulás (a): 7 állapot, 5 akció    átlagos négyzetes eltérés 4.054 K^2
+Q-tanulás (b): 70 állapot, 25 akció  átlagos négyzetes eltérés 0.157 K^2
 \end{kimenet}
 
 \Eredmeny
 Az alapágens stratégiája fizikailag értelmes (ha a reaktor melegebb a kelleténél, a hűtőközeget \SI{2}{K}-nel hidegebbre állítja, ha
-jóval hidegebb, melegebbre), de a tesztepizódokon csak \SI{5.58}{K^2}-ről \SI{3.29}{K^2}-re csökkenti az átlagos négyzetes eltérést –
-a P-szabályozó (\SI{1.68}{K^2}) és a PI-szabályozó (\SI{0.35}{K^2}) jobb nála. A bővített ágens \SI{0.28}{K^2}-et ér el: tizenkétszer
-jobb az alapágensnél, és a PI-szabályozónál is 20\,\%-kal jobb (\cref{fig:rl-cstr,fig:rl-strategia}).
+jóval hidegebb, melegebbre), de a tesztepizódokon csak \SI{5.65}{K^2}-ről \SI{4.05}{K^2}-re csökkenti az átlagos négyzetes eltérést –
+a P-szabályozó (\SI{1.91}{K^2}) és a hangolt PI-szabályozó (\SI{0.54}{K^2}) jóval jobb nála. A bővített ágens \SI{0.16}{K^2}-et ér el:
+26-szor jobb az alapágensnél, és a PI-szabályozó hibájának is csak 29\,\%-a; a legnagyobb eltérés a tesztepizódokban \SI{2.3}{K}, a
+PI-szabályozóval \SI{9.9}{K} (\cref{fig:rl-cstr,fig:rl-strategia}).
 
 \Ertelmezes
 Mindkét ágens a reaktor modelljének ismerete nélkül, csupán próbálgatással tanult – ez a modellmentes RL ígérete. A teljesítményt
-azonban nem a tanulóalgoritmus, hanem az \emph{állapot megválasztása} döntötte el. Az alapágens csak a pillanatnyi eltérést látja:
-ugyanabban a hibasávban hideg és meleg betáplálásnál más beavatkozás kellene, de ezt nem tudja megkülönböztetni – a feladat
-számára nem Markov-tulajdonságú, ezért maradó eltérést hagy (a P-szabályozóhoz hasonlóan, csak durvább felbontással). A bővített
-ágens állapotában a mért zavarás is szerepel, így megtanulja az \emph{előrecsatolást}: a nulla körüli hibasávban a hideg
-betápláláshoz $+2$, a meleghez \SI{-2}{K} hűtőközeg-korrekciót rendel, a hibasávok szerint pedig erre visszacsatolást ültet. A
-zavarást még azelőtt kompenzálja, hogy az a hőmérsékleten megjelenne – ezt a csak visszacsatolt PI-szabályozó nem tudja. A
-tanulság általános: az RL-ben is a folyamatismeret (mit kell mérni, mi a zavarás, mi a beavatkozó tartománya) a siker kulcsa.
-Az ár is látszik: a 70 állapotú ágens tanítása elején a szabályozás rosszabb, mint szabályozás nélkül (az első 20 epizód átlaga
-\SI{35}{K^2}), és 1000 epizód – 35 napnyi üzem – kellett hozzá. Ipari alkalmazásnál ezért a tanulás szimulátorban (,,digitális
-ikerben'') történik, a biztonsági korlátokat (pl.\ a reaktor megfutásának elkerülését) a jutalomban és az akciók korlátozásában
-rögzítjük, és a megtanult stratégiát a klasszikus szabályozóval összevetve, fokozatosan vezetjük be. Folytonos állapot- és
-akciótérrel (DQN, aktor--kritikus) a táblázat felbontásából eredő hiba is megszüntethető; a PI-szabályozó előrecsatolással
-kiegészítve szintén tovább javítható – a korrekt összehasonlításhoz mindig a jól hangolt klasszikus megoldás a mérce.
+azonban nem a tanulóalgoritmus, hanem az \emph{állapot és az akciók megválasztása} döntötte el. Az alapágens csak a pillanatnyi
+eltérést látja: ugyanabban a hibasávban hideg és meleg betáplálásnál más beavatkozás kellene, de ezt nem tudja megkülönböztetni – a
+feladat számára nem Markov-tulajdonságú, ezért maradó eltérést hagy (mint a P-szabályozó, csak durvább felbontással). A bővített
+ágens állapotában a mért zavarás is szerepel, így megtanulja az \emph{előrecsatolást}: a nulla körüli hibasávban a leghidegebb
+betápláláshoz $+2$, a legmelegebbhez \SI{-2}{K} hűtőközeg-korrekciót rendel, a hibasávok szerint pedig erre visszacsatolást ültet. A
+zavarást még azelőtt kompenzálja, hogy az a hőmérsékleten megjelenne – erre a csak visszacsatolt PI-szabályozó nem képes, ezért nagy
+ugrásnál közel \SI{10}{K}-es kilengést enged meg. A tanulság általános: az RL-ben is a folyamatismeret (mit kell mérni, mi a
+zavarás, mekkora a beavatkozó felbontása és tartománya) a siker kulcsa.
+
+Az ár is látszik. A bővített ágens tanítása elején a szabályozás sokkal rosszabb, mint szabályozás nélkül (az első 20 epizód átlaga
+\SI{76}{K^2}): a felfedező akciók a 2000 tanítóepizódból 1130-ban \SI{360}{K} fölé vitték a hőmérsékletet, a reaktor többször
+begyulladt (a csúcs \SI{436}{K}). Valós üzemben ez megengedhetetlen – és a 2000 epizód 69 napnyi üzemet jelentene. Ipari alkalmazásnál
+ezért a tanulás szimulátorban (,,digitális ikerben'') történik, a biztonsági korlátokat (pl.\ a reaktor megfutásának elkerülését) a
+jutalomban és az akciók korlátozásában rögzítjük, és a megtanult stratégiát a klasszikus szabályozóval összevetve, fokozatosan
+vezetjük be. A mérce mindig a jól hangolt klasszikus megoldás: a PI-szabályozó előrecsatolással kiegészítve szintén tovább javítható,
+folytonos állapot- és akciótérrel (DQN, aktor--kritikus) pedig a táblázat felbontásából eredő hiba is megszüntethető.
+
+Végül egy numerikus tanulság: a szimulált környezet pontossága az eredmény része. Ugyanez a feladat elsőrendű (félimplicit Euler)
+sémával és \SI{0.05}{min}-es lépéssel számolva a szabályozók hibáját alulbecsülné (a P-szabályozóét 12, a PI-szabályozóét 24\,\%-kal), mert a
+séma numerikus csillapítása a gyors hőmérséklet-dinamikát ,,megszelídíti''. A fenti számok pontos (változó lépésközű) megoldóval
+ellenőrizve 1--2\,\%-on belül egyeznek; a pontatlan szimulátoron tanított vagy hangolt szabályozó a valós folyamaton csalódást okozhat.
 \end{pelda}
 
 \begin{figure}[htbp]

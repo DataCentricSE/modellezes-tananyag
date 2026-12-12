@@ -33,18 +33,24 @@ end
 [~, pol] = max(Q, [], 2);  akc = [-4 -2 0 2 4];
 fprintf('(a) tanítás: átlagos J az első 20 epizódban %.3f, az utolsó 20-ban %.3f\n', mean(Jtan(1:20)), mean(Jtan(end-19:end)));
 fprintf('megtanult stratégia (T - Tsp sáv -> Tc - 330 K): %s\n', sprintf('%+d ', akc(pol)));
-% (b) bővített ágens: az állapot része a mért zavarás (Tf, 3 K-es sávok), 13 akció (1 K felbontás)
-bov = struct('hatar', [-3 -1.5 -0.5 0.5 1.5 3], 'zhatar', -12:3:12, 'akc', -6:6);
-Q2 = zeros(70, 13);  s = 99;  nep = 1000;  Jtan2 = zeros(nep, 1);
+% (b) bővített ágens: az állapot része a mért zavarás (Tf, 3 K-es sávok), 25 akció (0,5 K felbontás)
+bov = struct('hatar', [-3 -1.5 -0.5 0.5 1.5 3], 'zhatar', -12:3:12, 'akc', -6:0.5:6);
+Q2 = zeros(70, 25);  s = 99;  nep = 2000;  Jtan2 = zeros(nep, 1);
 for ep = 1:nep
     epsz = max(0.02, 0.3*(1 - (ep - 1)/(0.8*nep)));                      % csökkenő felfedezés
     [Jtan2(ep), ~, ~, Q2, s] = szabalyozas_epizod(Q2, 'tanul', [0.1 0.9 epsz], s, bov);
 end
 [~, pol2] = max(Q2, [], 2);  P2 = reshape(bov.akc(pol2), 10, 7).';      % sorok: hibasáv, oszlopok: Tf-sáv
 fprintf('(b) tanítás: átlagos J az első 20 epizódban %.3f, az utolsó 20-ban %.3f\n', mean(Jtan2(1:20)), mean(Jtan2(end-19:end)));
-fprintf('(b) stratégia a -0,5..0,5 K hibasávban, Tf-sávonként (Tc - 330 K): %s\n', sprintf('%+d ', P2(4, :)));
-mod5 = {'nincs', 'P', 'PI', 'moho', 'moho'};  par5 = {0, 0.5, [0.3 0.5], 0, 0};  Jt = zeros(20, 5);
-nev = {'nincs szabályozás', 'P-szabályozó (Kp = 0,5)', 'PI-szabályozó (Kp = 0,3; Ki = 0,5)', 'Q-tanulás (a): 7 állapot, 5 akció', 'Q-tanulás (b): 70 állapot, 13 akció'};
+fprintf('(b) stratégia a -0,5..0,5 K hibasávban, Tf-sávonként (Tc - 330 K): %s\n', sprintf('%+.1f ', P2(4, :)));
+Kpr = [0 0.1 0.2 0.3];  Kir = [0.2 0.3 0.4 0.5];  Jh = zeros(4, 4);       % a PI-szabályozó hangolása külön zavarássorozaton
+for i = 1:4, for j = 1:4
+    st = 777;  for ep = 1:20, [Je, ~, ~, ~, st] = szabalyozas_epizod([], 'PI', [Kpr(i) Kir(j)], st);  Jh(i, j) = Jh(i, j) + Je/20; end
+end, end
+[~, ih] = min(Jh(:));  [i, j] = ind2sub([4 4], ih);  Kpi = [Kpr(i) Kir(j)];
+fprintf('PI-hangolás (rácskeresés, külön zavarások): Kp = %.1f, Ki = %.1f\n', Kpi);
+mod5 = {'nincs', 'P', 'PI', 'moho', 'moho'};  par5 = {0, 0.5, Kpi, 0, 0};  Jt = zeros(20, 5);
+nev = {'nincs szabályozás', 'P-szabályozó (Kp = 0,5)', 'PI-szabályozó (hangolt)', 'Q-tanulás (a): 7 állapot, 5 akció', 'Q-tanulás (b): 70 állapot, 25 akció'};
 for i = 1:5
     st = 5000;                                     % azonos zavarások minden esetben
     for ep = 1:20
@@ -58,7 +64,7 @@ f1 = figure('Visible', 'off');
 subplot(1, 2, 1); plot(10.5:290.5, conv(Jtan, ones(20, 1)/20, 'valid'), 'b-', 10.5:nep - 9.5, conv(Jtan2, ones(20, 1)/20, 'valid'), 'r-', 'LineWidth', 1.2); grid on
 xlabel('epizód'); ylabel('J [K^2] (20 epizód átlaga)'); title('tanulási görbe'); ylim([0 15]); legend('(a) alap', '(b) bővített')
 subplot(1, 2, 2); st = 5000;
-[~, T0] = szabalyozas_epizod(Q, 'nincs', 0, st);  [~, Tp] = szabalyozas_epizod(Q, 'PI', [0.3 0.5], st);
+[~, T0] = szabalyozas_epizod(Q, 'nincs', 0, st);  [~, Tp] = szabalyozas_epizod(Q, 'PI', Kpi, st);
 [~, Tq] = szabalyozas_epizod(Q, 'moho', 0, st);  [~, Tq2] = szabalyozas_epizod(Q2, 'moho', 0, st, bov);
 tt = 0.5*(1:100);  plot(tt, T0, 'k-', tt, Tp, 'g-', tt, Tq, 'b-', tt, Tq2, 'r-', 'LineWidth', 1.1); hold on; plot([0 50], [344.1 344.1], 'k:')
 grid on; xlabel('idő [min]'); ylabel('T [K]'); legend('nincs', 'PI', 'Q (a)', 'Q (b)', 'Location', 'best'); title('egy tesztepizód')

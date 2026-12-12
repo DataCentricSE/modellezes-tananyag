@@ -29,7 +29,7 @@ for k = 1:100
             end
             Tc = 330 + akc(a);
     end
-    [CA, T] = cstr_dinamika(CA, T, 100, 1, Tf(ceil(k/25)), Tc, 0.05, 10);
+    [CA, T] = cstr_dinamika(CA, T, 100, 1, Tf(ceil(k/25)), Tc, 0.025, 20);
     r = -(T - Tsp)^2;  xu = allapot(T, Tf(ceil(min(k + 1, 100)/25)));
     if strcmp(modszer, 'tanul')                                            % Q-tanulás frissítés
         Q(x, a) = Q(x, a) + par(1)*(r + par(2)*max(Q(xu, :)) - Q(x, a));
