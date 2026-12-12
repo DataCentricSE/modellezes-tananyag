@@ -51,19 +51,24 @@ def ridge_illeszt(Z, y, lam):
     w0 = y.mean(); return np.linalg.solve(Z.T @ Z + lam * np.eye(Z.shape[1]), Z.T @ (y - w0)), w0
 
 def cv_regularizalt(X, y, lams, modszer, nfold):
-    n = len(y); f = np.floor(np.arange(n) * nfold / n).astype(int); sse = np.zeros(len(lams))
+    """Blokkos CV; modszer: 'ridge', 'lasso' vagy 'relax' (LASSO-kiválasztás + OLS). Vissza: RMSE, W, SE(MSE)."""
+    n = len(y); f = np.floor(np.arange(n) * nfold / n).astype(int); sse = np.zeros((len(lams), nfold)); nv = np.zeros(nfold)
     for h in range(nfold):
-        t, v = f != h, f == h
+        t, v = f != h, f == h; nv[h] = v.sum()
         mu, sd = X[t].mean(0), X[t].std(0, ddof=1); Zt, Zv = (X[t] - mu) / sd, (X[v] - mu) / sd; w = None
         for i, lam in enumerate(lams):
-            if modszer == "ridge": w, w0 = ridge_illeszt(Zt, y[t], lam)
-            else: w0 = y[t].mean(); w = lasso_cd(Zt, y[t] - w0, lam, w)
-            sse[i] += np.sum((y[v] - w0 - Zv @ w) ** 2)
+            if modszer == "ridge": w, w0 = ridge_illeszt(Zt, y[t], lam); yh = w0 + Zv @ w
+            else:
+                w0 = y[t].mean(); w = lasso_cd(Zt, y[t] - w0, lam, w); yh = w0 + Zv @ w
+                if modszer == "relax" and np.any(w != 0):
+                    S = w != 0; b = np.linalg.lstsq(np.c_[np.ones(t.sum()), Zt[:, S]], y[t], rcond=None)[0]
+                    yh = np.c_[np.ones(v.sum()), Zv[:, S]] @ b
+            sse[i, h] = np.sum((y[v] - yh) ** 2)
     Z = (X - X.mean(0)) / X.std(0, ddof=1); W = np.zeros((X.shape[1], len(lams))); w = None
     for i, lam in enumerate(lams):
         w = ridge_illeszt(Z, y, lam)[0] if modszer == "ridge" else lasso_cd(Z, y - y.mean(), lam, w)
         W[:, i] = w
-    return np.sqrt(sse / n), W
+    return np.sqrt(sse.sum(1) / n), W, (sse / nv).std(1, ddof=1) / np.sqrt(nfold)
 
 def fa_epit(X, y, maxmely, minlevel):
     T = [[0, 0.0, 0, 0, 0.0]]; verem = [(np.arange(len(y)), 0, 0)]
@@ -167,13 +172,18 @@ mud, sdd = Xd[trd].mean(0), Xd[trd].std(0, ddof=1); Zd = (Xd - mud) / sdd
 bo = np.linalg.lstsq(np.c_[np.ones(trd.sum()), Zd[trd]], yd[trd], rcond=None)[0]
 print(f"OLS (26 bemenet): teszt RMSE = {rmse_(yd[ted], np.c_[np.ones(ted.sum()), Zd[ted]] @ bo):.3f}, max |b_j| = {np.abs(bo[1:]).max():.0f}")
 lr = np.logspace(-2, 3, 26)
-cvr, Wr = cv_regularizalt(Xd[trd], yd[trd], lr, "ridge", 5); ir = int(np.argmin(cvr)); w, w0 = ridge_illeszt(Zd[trd], yd[trd], lr[ir])
+cvr, Wr, _ = cv_regularizalt(Xd[trd], yd[trd], lr, "ridge", 5); ir = int(np.argmin(cvr)); w, w0 = ridge_illeszt(Zd[trd], yd[trd], lr[ir])
 print(f"ridge: lambda = {lr[ir]:.3g} (CV-RMSE = {cvr[ir]:.3f}), teszt RMSE = {rmse_(yd[ted], w0 + Zd[ted] @ w):.3f}, max |w_j| = {np.abs(w).max():.2f}")
 ll = np.logspace(0.5, -2, 11)
-cvl, Wl = cv_regularizalt(Xd[trd], yd[trd], ll, "lasso", 5); il = int(np.argmin(cvl)); w0 = yd[trd].mean()
+cvl, Wl, _ = cv_regularizalt(Xd[trd], yd[trd], ll, "lasso", 5); il = int(np.argmin(cvl)); w0 = yd[trd].mean()
 wl = lasso_cd(Zd[trd], yd[trd] - w0, ll[il])
 print(f"LASSO: lambda = {ll[il]:.3g} (CV-RMSE = {cvl[il]:.3f}), teszt RMSE = {rmse_(yd[ted], w0 + Zd[ted] @ wl):.3f}, {np.count_nonzero(wl)} nemnulla együttható:")
 print("  " + ", ".join(np.array(nevek)[wl != 0]))
+cvx, _, sex = cv_regularizalt(Xd[trd], yd[trd], ll, "relax", 5); im = int(np.argmin(cvx))
+i1 = int(np.argmax(cvx ** 2 <= cvx[im] ** 2 + sex[im])); S = Wl[:, i1] != 0
+bx = np.linalg.lstsq(np.c_[np.ones(trd.sum()), Zd[trd][:, S]], yd[trd], rcond=None)[0]
+print(f"relaxed LASSO: CV-minimum lambda = {ll[im]:.3g} (CV-RMSE = {cvx[im]:.3f}, SE(MSE) = {sex[im]:.2f}); 1-SE szabály: lambda = {ll[i1]:.3g} (CV-RMSE = {cvx[i1]:.3f})")
+print(f"  {S.sum()} változó: " + ", ".join(np.array(nevek)[S]) + f"; teszt RMSE = {rmse_(yd[ted], np.c_[np.ones(ted.sum()), Zd[ted][:, S]] @ bx):.3f}")
 fig, ax = plt.subplots(1, 2, figsize=(10, 4))
 ax[0].semilogx(lr, Wr.T); ax[0].axvline(lr[ir], color="k", ls="--"); ax[0].set(ylim=(-6, 6), title="ridge")
 ax[1].semilogx(ll, Wl.T); ax[1].axvline(ll[il], color="k", ls="--"); ax[1].set(ylim=(-6, 6), title="LASSO"); plt.show()
@@ -195,6 +205,17 @@ for m in range(30):
     ib, s = pm_minta(N, s); T = fa_epit(X[itr[ib]], yt[ib], 15, 5)
     Pb += fa_becsul(T, X[te]); Eb[m] = rmse_(y[te], Pb / (m + 1))
 print(f"bagging (30 fa, mélység 15): teszt RMSE = {Eb[-1]:.3f}")
+nu, M = 0.3, 200; va = np.arange(1, N + 1) % 5 == 0; ta = ~va; Xt = X[tr]      # gradiens boosting
+Fv = np.full(N, yt[ta].mean()); Ev = np.zeros(M)
+for m in range(M):
+    T = fa_epit(Xt[ta], yt[ta] - Fv[ta], 6, 5); Fv += nu * fa_becsul(T, Xt); Ev[m] = rmse_(yt[va], Fv[va])
+print("boosting (mélység 6, nu = 0,3), validációs RMSE 10, 50, 100, 200 fával: " + "".join(f"{Ev[i]:.3f} " for i in [9, 49, 99, 199]))
+F = np.full(N, yt.mean()); Ft = np.full(te.sum(), yt.mean()); Egb = np.zeros(M)
+for m in range(M):
+    T = fa_epit(Xt, yt - F, 6, 5); F += nu * fa_becsul(T, Xt); Ft += nu * fa_becsul(T, X[te]); Egb[m] = rmse_(y[te], Ft)
+print(f"boosting (200 fa): tanító RMSE = {rmse_(yt, F):.3f}, teszt RMSE = {Egb[-1]:.3f} (R2 = {1 - np.sum((y[te] - Ft) ** 2) / np.sum((y[te] - y[te].mean()) ** 2):.4f})")
+plt.plot(range(1, 31), Eb, "g", label="bagging, teszt"); plt.plot(range(1, M + 1), Egb, "m", label="boosting, teszt")
+plt.plot(range(1, M + 1), Ev, "m:", label="boosting, validációs"); plt.ylim(3, 5); plt.xlabel("fák száma"); plt.ylabel("RMSE [MW]"); plt.legend(); plt.show()
 
 # %% [markdown]
 # ## 4.6. példa – dinamikus soft sensor (debutanizer)

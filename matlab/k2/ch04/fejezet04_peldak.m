@@ -96,6 +96,14 @@ ll = logspace(0.5, -2, 11);                        % LASSO: csökkenő lambda (m
 fprintf('LASSO: lambda = %.3g (CV-RMSE = %.3f), teszt RMSE = %.3f, %d nemnulla együttható:\n', ll(il), ...
     cvl(il), rmse_(yd(ted), w0 + Zd(ted, :)*wl), nnz(wl));
 fprintf('  %s\n', strjoin(nevek(wl ~= 0), ', '));
+% relaxed LASSO: a LASSO csak kiválaszt, az együtthatókat OLS adja; lambda az „egy standard hiba” szabállyal
+[cvx, ~, sex] = cv_regularizalt(Xd(trd, :), yd(trd), ll, 'relax', 5);
+[~, im] = min(cvx);  i1 = find(cvx.^2 <= cvx(im)^2 + sex(im), 1);       % a legnagyobb ilyen lambda (ll csökkenő)
+S = Wl(:, i1) ~= 0;  bx = [ones(sum(trd), 1) Zd(trd, S)]\yd(trd);
+fprintf('relaxed LASSO: CV-minimum lambda = %.3g (CV-RMSE = %.3f, SE(MSE) = %.2f); 1-SE szabály: lambda = %.3g (CV-RMSE = %.3f)\n', ...
+    ll(im), cvx(im), sex(im), ll(i1), cvx(i1));
+fprintf('  %d változó: %s; teszt RMSE = %.3f\n', sum(S), strjoin(nevek(S), ', '), ...
+    rmse_(yd(ted), [ones(sum(ted), 1) Zd(ted, S)]*bx));
 % <<pelda4_vege>>
 f4 = figure('Visible', 'off');
 subplot(1, 2, 1); semilogx(lr, Wr.', 'LineWidth', 0.8); hold on; plot(lr(ir)*[1 1], [-6 6], 'k--'); grid on
@@ -123,13 +131,33 @@ for m = 1:30
     Pb = Pb + fa_becsul(T, X(te, :));  Eb(m) = rmse_(y(te), Pb/m);
 end
 fprintf('bagging (30 fa, mélység 15): teszt RMSE = %.3f\n', Eb(30));
+% gradiens boosting: sekély fák egymás után, mindegyik az addigi együttes maradékára; nu: tanulási ráta
+nu = 0.3;  M = 200;  va = mod((1:N).', 5) == 0;  ta = ~va;  Xt = X(tr, :);   % a tanítóminták ötöde validáció
+Fv = mean(yt(ta))*ones(N, 1);  Ev = zeros(M, 1);
+for m = 1:M
+    T = fa_epit(Xt(ta, :), yt(ta) - Fv(ta), 6, 5);  Fv = Fv + nu*fa_becsul(T, Xt);  Ev(m) = rmse_(yt(va), Fv(va));
+end
+fprintf('boosting (mélység 6, nu = 0,3), validációs RMSE 10, 50, 100, 200 fával: %s\n', sprintf('%.3f ', Ev([10 50 100 200])));
+F = mean(yt)*ones(N, 1);  Ft = mean(yt)*ones(sum(te), 1);  Egb = zeros(M, 1);  % végső modell a teljes tanítóhalmazon
+for m = 1:M
+    T = fa_epit(Xt, yt - F, 6, 5);  F = F + nu*fa_becsul(T, Xt);  Ft = Ft + nu*fa_becsul(T, X(te, :));
+    Egb(m) = rmse_(y(te), Ft);
+end
+fprintf('boosting (200 fa): tanító RMSE = %.3f, teszt RMSE = %.3f (R2 = %.4f)\n', rmse_(yt, F), Egb(M), ...
+    1 - sum((y(te) - Ft).^2)/sum((y(te) - mean(y(te))).^2));
 % <<pelda5_vege>>
 f5 = figure('Visible', 'off');
 plot(melyseg, E5(:, 1), 'bo-', melyseg, E5(:, 2), 'rs-', 'LineWidth', 1.2); hold on
-plot([0 16], Eb(30)*[1 1], 'g--', [0 16], mte.RMSE*[1 1], 'k:', 'LineWidth', 1.2); grid on
+plot([0 16], Eb(30)*[1 1], 'g--', [0 16], Egb(M)*[1 1], 'm-.', [0 16], mte.RMSE*[1 1], 'k:', 'LineWidth', 1.2); grid on
 xlabel('a fa mélysége'); ylabel('RMSE [MW]')
-legend('tanító', 'teszt', 'bagging (30 fa), teszt', 'lineáris regresszió, teszt', 'Location', 'northeast')
+legend('tanító', 'teszt', 'bagging (30 fa), teszt', 'boosting (200 fa), teszt', 'lineáris regresszió, teszt', 'Location', 'northeast')
 abra_mentes(f5, 'k2_ch04_fa', [12 7]);
+f5b = figure('Visible', 'off');
+subplot(1, 2, 1); plot(1:30, Eb, 'g-', 1:M, Egb, 'm-', 1:M, Ev, 'm:', 'LineWidth', 1.2); grid on; ylim([3 5])
+xlabel('fák száma'); ylabel('RMSE [MW]'); legend('bagging, teszt', 'boosting, teszt', 'boosting, validációs', 'Location', 'northeast')
+subplot(1, 2, 2); plot(y(te), Ft, '.', 'MarkerSize', 4); hold on; plot([420 500], [420 500], 'k-'); grid on; axis square
+xlabel('mért PE [MW]'); ylabel('becsült PE [MW]'); title('boosting, teszthalmaz')
+abra_mentes(f5b, 'k2_ch04_boosting', [16 7]);
 
 %% 4.6. példa – dinamikus soft sensor: késleltetett bemenetek a debutanizerben
 % <<pelda6>>

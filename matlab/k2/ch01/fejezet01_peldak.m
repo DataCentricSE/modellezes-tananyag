@@ -30,8 +30,33 @@ plot(Tt, Pt, 'wo', 'MarkerFaceColor', 'k'); plot(Tf(im), Pf(im), 'rp', 'MarkerSi
 xlabel('T [°C]'); ylabel('P [bar]'); title('RBF surrogate: S(T, P)')
 abra_mentes(f1, 'k2_ch01_surrogate', [11 8]);
 
-%% 1.2. példa – Fisher-információ és optimális kísérlettervezés (kemosztát)
+%% 1.2. példa – a surrogate szekvenciális finomítása az optimum közelében
 % <<pelda2>>
+Ti = Tt;  Pi = Pt;  Si = St;  naplo = zeros(0, 4);
+fprintf('%-6s %8s %8s %8s %9s %9s\n', 'lépés', 'T [°C]', 'P [bar]', 'S_surr', 'S_valódi', 'eddigi max');
+for it = 1:10
+    [wi, epi] = rbf_illeszt(skal(Ti, Pi), Si, [1 2 3 4 6 8]);            % surrogate az eddigi pontokra
+    Sfi = rbf_ertek(skal(Tf(:), Pf(:)), skal(Ti, Pi), wi, epi);  [Sm, ii] = max(Sfi);
+    if min(sum((skal(Ti, Pi) - skal(Tf(ii), Pf(ii))).^2, 2)) < 1e-8, break; end   % az optimum már mért pont: kész
+    Sv = metanol_S(Tf(ii), Pf(ii));                                      % egy új „drága” szimuláció az optimumjelöltben
+    Ti(end + 1) = Tf(ii);  Pi(end + 1) = Pf(ii);  Si(end + 1) = Sv;  naplo(end + 1, :) = [Tf(ii) Pf(ii) Sm Sv]; %#ok<SAGROW>
+    fprintf('%-6d %8.1f %8.0f %8.3f %9.3f %9.3f\n', it, Tf(ii), Pf(ii), Sm, Sv, max(Si));
+end
+[Sb, ib] = max(Si);  Te = (254:0.5:261).';  Se = metanol_S(Te, 150*ones(size(Te)));  [Sx, ix] = max(Se);
+fprintf('%d szimuláció után a legjobb pont: T = %.1f °C, P = %.0f bar, S = %.3f\n', numel(Si), Ti(ib), Pi(ib), Sb);
+fprintf('ellenőrzés a valódi modellel (P = 150 bar, T = 254...261 °C, 0,5 °C lépés): maximum %.3f, T = %.1f °C\n', Sx, Te(ix));
+% <<pelda2_vege>>
+f1b = figure('Visible', 'off');
+subplot(1, 2, 1); contourf(Tf, Pf, reshape(Sfi, size(Tf)), 15); hold on
+plot(Tt, Pt, 'wo', 'MarkerFaceColor', 'k', 'MarkerSize', 4); plot(naplo(:, 1), naplo(:, 2), 'r.-', 'MarkerSize', 14)
+plot(Ti(ib), Pi(ib), 'rp', 'MarkerSize', 13, 'MarkerFaceColor', 'r'); xlabel('T [°C]'); ylabel('P [bar]'); title('finomított surrogate')
+xlim([240 270]); ylim([120 150])
+subplot(1, 2, 2); k = (1:size(naplo, 1)).';  plot(k, naplo(:, 3), 'b-o', k, naplo(:, 4), 'r-s', 'LineWidth', 1.2); grid on
+xlabel('finomító lépés'); ylabel('S az optimumjelöltben'); legend('surrogate', 'valódi modell', 'Location', 'southeast')
+abra_mentes(f1b, 'k2_ch01_finomitas', [16 6.5]);
+
+%% 1.3. példa – Fisher-információ és optimális kísérlettervezés (kemosztát)
+% <<pelda3>>
 th = [0.5 0.2];                                  % mu_max [1/h], Ks [g/l]
 Sf_ = @(D) th(2)*D./(th(1) - D);
 gr = @(D) [-th(2)*D./(th(1) - D).^2, D./(th(1) - D)];     % dS/dmu_max, dS/dKs
@@ -49,7 +74,15 @@ for i = 1:3
     fprintf('%-20s %10.3e %10.3e %10.3e %9.4f %9.4f %7.3f\n', terv{i, 2}, det(F(terv{i, 1})), trace(V), ...
         max(eig(V)), sd, V(1, 2)/prod(sd));
 end
-% <<pelda2_vege>>
+% <<pelda3_vege>>
+f2 = figure('Visible', 'off');  fi = linspace(0, 2*pi, 200);  szin = {'b-', 'g-', 'r-'};  hold on   % 95 %-os konfidenciaellipszisek
+for i = 1:3
+    V = inv(F(terv{i, 1}));  Lc = chol(V, 'lower');  E = sqrt(5.991)*Lc*[cos(fi); sin(fi)];
+    plot(th(1) + E(1, :), th(2) + E(2, :), szin{i}, 'LineWidth', 1.3);
+end
+plot(th(1), th(2), 'k+', 'MarkerSize', 10); grid on; xlabel('\mu_{max} [1/h]'); ylabel('K_S [g/l]')
+legend(terv{:, 2}, 'Location', 'northwest'); title('a paraméterbecslés 95 %-os konfidenciatartománya')
+abra_mentes(f2, 'k2_ch01_doe', [11 7.5]);
 
 %% A feladatok ellenőrző számításai
 fprintf('\n--- Feladatok ---\n');

@@ -92,6 +92,32 @@ subplot(1, 2, 2); bar(1:10, ph); hold on; plot([0 11], 1.96/sqrt(h)*[1 1], 'r--'
 xlabel('késleltetés'); title('PACF'); ylim([-1 1])
 abra_mentes(f3, 'k2_ch09_acf', [14 5.5]);
 
+%% 9.4. példa – ARX-modell: a bemenetek és a késleltetett mérés együtt
+% <<pelda4>>
+Ub = B(:, 1:7);  kesl = [0 5 10 15 20];  Hx = [1 5 10 14 20];  hs = 20 + floor((nb - 20)/2);   % felosztás, mint a 4.6. példában
+E4 = zeros(numel(Hx), 4);  R4 = zeros(numel(Hx), 1);
+fprintf('%-3s %8s %8s %8s %8s %8s\n', 'h', 'naiv', 'AR', 'FIR', 'ARX', 'R2(ARX)');
+for i = 1:numel(Hx)
+    hh = Hx(i);  t = (22:nb).';  ta = t <= hs;  te = ~ta;               % közvetlen hh lépéses becslő
+    Fu = [];  for l = kesl, Fu = [Fu, Ub(t - l, :)]; end %#ok<AGROW>     % a bemenetek késleltetett értékei
+    Fy = [yb(t - hh), yb(t - hh - 1)];                                    % az utolsó két ismert mérés
+    modell = {Fy, Fu, [Fu Fy]};  E4(i, 1) = rmse_(yb(t(te)), yb(t(te) - hh));
+    for j = 1:3
+        A = [ones(numel(t), 1) modell{j}];  b = A(ta, :)\yb(t(ta));  yh = A(te, :)*b;
+        E4(i, j + 1) = rmse_(yb(t(te)), yh);
+    end
+    R4(i) = 1 - sum((yb(t(te)) - yh).^2)/sum((yb(t(te)) - mean(yb(t(te)))).^2);
+    fprintf('%-3d %8.4f %8.4f %8.4f %8.4f %8.3f\n', hh, E4(i, :), R4(i));
+    if hh == 14, t14 = t(te);  y14 = yh;  A = [ones(numel(t), 1) Fu];  f14 = A(te, :)*(A(ta, :)\yb(t(ta))); end
+end
+% <<pelda4_vege>>
+f4 = figure('Visible', 'off');
+subplot(1, 2, 1); plot(Hx, E4(:, 1), 'k:o', Hx, E4(:, 2), 'b-s', Hx, E4(:, 3), 'g-^', Hx, E4(:, 4), 'r-d', 'LineWidth', 1.2); grid on
+xlabel('h (a mérés késése, minta)'); ylabel('teszt RMSE'); legend('naiv', 'AR', 'FIR', 'ARX', 'Location', 'northwest')
+subplot(1, 2, 2); ii = 1:400;  plot(t14(ii), yb(t14(ii)), 'k-', t14(ii), f14(ii), 'g-', t14(ii), y14(ii), 'r-', 'LineWidth', 1.1); grid on
+xlabel('minta'); ylabel('butántartalom (normált)'); legend('mért', 'FIR', 'ARX (h = 14)', 'Location', 'best'); xlim([t14(1) t14(400)])
+abra_mentes(f4, 'k2_ch09_arx', [16 6.5]);
+
 %% A feladatok ellenőrző számításai
 fprintf('\n--- Feladatok ---\n');
 el = [2354.34 2379.71 2318.52 2468.99 2386.09 2569.47 2575.72];

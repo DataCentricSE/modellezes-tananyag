@@ -128,6 +128,24 @@ for hh in [1, 5, 10, 20]:
 print("h lépéses előrejelzés RMSE (h = 1, 5, 10, 20): " + "".join(f"{v:.4f} " for v in eh) + f"; a teszt szórása {yb[h:].std(ddof=1):.4f}")
 
 # %% [markdown]
+# ## 9.4. példa – ARX-modell: a bemenetek és a késleltetett mérés együtt
+
+# %%
+Ub = pd.read_csv(adat + "debutanizer.csv").to_numpy()[:, :7]; kesl = [0, 5, 10, 15, 20]; Hx = [1, 5, 10, 14, 20]; hs = 20 + (nb - 20) // 2; E4 = np.zeros((5, 4))
+print(f"{'h':3s} {'naiv':>8s} {'AR':>8s} {'FIR':>8s} {'ARX':>8s} {'R2(ARX)':>8s}")
+for i, hh in enumerate(Hx):
+    t = np.arange(22, nb + 1) - 1; ta = t + 1 <= hs; te = ~ta                      # 0-alapú indexek
+    Fu = np.hstack([Ub[t - l] for l in kesl]); Fy = np.c_[yb[t - hh], yb[t - hh - 1]]
+    E4[i, 0] = rmse_(yb[t[te]], yb[t[te] - hh])
+    for j, F in enumerate([Fy, Fu, np.c_[Fu, Fy]]):
+        A = np.c_[np.ones(len(t)), F]; b = np.linalg.lstsq(A[ta], yb[t[ta]], rcond=None)[0]; yh = A[te] @ b
+        E4[i, j + 1] = rmse_(yb[t[te]], yh)
+    R2 = 1 - np.sum((yb[t[te]] - yh) ** 2) / np.sum((yb[t[te]] - yb[t[te]].mean()) ** 2)
+    print(f"{hh:<3d} " + " ".join(f"{e:8.4f}" for e in E4[i]) + f" {R2:8.3f}")
+for j, (nv, st) in enumerate([("naiv", "k:o"), ("AR", "b-s"), ("FIR", "g-^"), ("ARX", "r-d")]): plt.plot(Hx, E4[:, j], st, label=nv)
+plt.xlabel("h (a mérés késése, minta)"); plt.ylabel("teszt RMSE"); plt.legend(); plt.grid(); plt.show()
+
+# %% [markdown]
 # ## A feladatok ellenőrző számításai
 
 # %%
