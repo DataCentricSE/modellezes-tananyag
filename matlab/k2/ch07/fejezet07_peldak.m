@@ -80,9 +80,9 @@ abra_mentes(f3, 'k2_ch07_dendrogram', [15 7]);
 fprintf('\n--- Feladatok ---\n');
 A = [0 1 2 5 6];  B = [0 2 3 4 5 7 9];
 fprintf('7.1: Jaccard(A, B) = %d/%d = %.3f\n', numel(intersect(A, B)), numel(union(A, B)), numel(intersect(A, B))/numel(union(A, B)));
-jack = [1 0 1 0 0 0];  mary = [1 0 1 0 1 0];  jim = [1 1 0 0 0 0];   % láz, köhögés, teszt1-4 (1 = Y vagy P)
+p101 = [1 0 1 0 0 0];  p102 = [1 0 1 0 1 0];  p103 = [1 1 0 0 0 0];   % rezgés-, csapágyhőmérséklet-riasztás, 4 vizsgálat (1 = jelzett)
 db = @(a, b) sum(a ~= b)/sum(a | b);
-fprintf('     aszimmetrikus bináris távolság: Jack-Mary %.2f, Jack-Jim %.2f, Jim-Mary %.2f\n', db(jack, mary), db(jack, jim), db(jim, mary));
+fprintf('     aszimmetrikus bináris távolság: P-101 és P-102: %.2f, P-101 és P-103: %.2f, P-103 és P-102: %.2f\n', db(p101, p102), db(p101, p103), db(p103, p102));
 x1 = [1 2 3];  x2 = [4 6 3];
 fprintf('7.2: Manhattan %g, euklideszi %g, Minkowski (q = 3) %.4f, Csebisev %g, koszinusz-hasonlóság %.4f\n', sum(abs(x1 - x2)), ...
     norm(x1 - x2), sum(abs(x1 - x2).^3)^(1/3), max(abs(x1 - x2)), x1*x2.'/(norm(x1)*norm(x2)));

@@ -80,6 +80,13 @@ yb = B(:, 8) - mean(B(:, 8));  ac = zeros(1, 6);  lag = [1 5 10 20 50 100];
 for k = 1:6, ac(k) = sum(yb(1:end-lag(k)).*yb(1+lag(k):end))/sum(yb.^2); end
 fprintf('y autokorrelációja, k = %s: %s\n', mat2str(lag), sprintf('%.3f ', ac));
 % <<pelda4_vege>>
+f4 = figure('Visible', 'off');  lg = 0:150;  acf = zeros(size(lg));
+for k = lg, acf(k + 1) = sum(yb(1:end-k).*yb(1+k:end))/sum(yb.^2); end
+subplot(2, 2, 1); plot(B(:, 8), 'k-'); grid on; xlabel('minta'); ylabel('y (butántartalom)'); xlim([0 size(B, 1)])
+subplot(2, 2, 3); plot(B(:, 5), 'b-'); grid on; xlabel('minta'); ylabel('u_5 (6. tányér hőm.)'); xlim([0 size(B, 1)])
+subplot(2, 2, 2); plot(lg, acf, 'k-', 'LineWidth', 1.2); grid on; xlabel('késleltetés k'); ylabel('y autokorrelációja')
+subplot(2, 2, 4); plot(B(:, 5), B(:, 8), '.', 'MarkerSize', 3); grid on; xlabel('u_5'); ylabel('y')
+abra_mentes(f4, 'k2_ch02_debutanizer', [16 9]);
 
 %% A feladatok ellenőrző számításai
 fprintf('\n--- Feladatok ---\n');

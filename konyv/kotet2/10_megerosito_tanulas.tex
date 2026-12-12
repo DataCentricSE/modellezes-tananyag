@@ -28,9 +28,10 @@ tanulás, a robotika, a gépi látás). A gépi tanulás algoritmusai tapasztala
 címkézett bemenet--kimenet párokból tanul (,,tudom, mit akarok''), a \emph{felügyelet nélküli} tanulás címkézetlen adatok rejtett
 mintázatait tárja fel, a \emph{megerősítéses} tanulás pedig a kumulált jutalmat maximalizálja (,,sakk''). Az RL-t az különbözteti
 meg a többitől, hogy nincs felügyelő, csak jutalomjel; a visszajelzés késleltetett, nem azonnali; az idő számít (az adatok
-sorrendiek, nem függetlenek); és az ágens akciói befolyásolják, milyen adatokat kap a későbbiekben. Látványos eredményei: járni,
-bokszolni, parkolni tanuló ágensek, sávváltási döntések az önvezető autókban, és a mélytanulással kombinálva az AlphaGo, az AlphaZero
-(sakk, go) és a StarCraft-játékos ágensek. (Ajánlott irodalom: D.\ Silver RL-kurzusa és Sutton--Barto \emph{Reinforcement Learning}
+sorrendiek, nem függetlenek); és az ágens akciói befolyásolják, milyen adatokat kap a későbbiekben. Látványos eredményei a játékokban születtek (AlphaGo,
+AlphaZero); a folyamatiparban a kutatott alkalmazások a szakaszos reaktorok és bioreaktorok adagolási és hőmérsékletprofiljának
+optimalizálása, a szabályozók hangolása és a nemlineáris szabályozás, a termelésütemezés és a készletgazdálkodás, a
+karbantartás és a katalizátorcsere időzítése, valamint az energiarendszerek (kazánok, hűtőkörök) üzemvitele. (Ajánlott irodalom: D.\ Silver RL-kurzusa és Sutton--Barto \emph{Reinforcement Learning}
 c.\ könyve.)
 
 % ---------------------------------------------------------------------
@@ -41,8 +42,9 @@ c.\ könyve.)
 ($A_t$), a környezet erre új állapotba kerül, és egy skalár \emph{jutalmat} ($R_{t+1}$) ad (\cref{fig:rl-agens}). A \emph{történet} a
 megfigyelések, akciók és jutalmak sorozata, \[H_t=O_1,R_1,A_1,\dots,A_t,O_t,R_t;\] az \emph{állapot} az az információ, amely meghatározza,
 mi történik ezután: a történet függvénye, $S_t=f(H_t)$. Teljesen megfigyelhető környezetben az ágens látja a környezet állapotát;
-részlegesen megfigyelhetőben (kamerás robot, amely nem tudja az abszolút helyzetét; csak az árakat látó kereskedő ágens; a nyilvános
-lapokat látó pókerjátékos) az ágens állapota eltér a környezetétől. Egy \emph{epizód} állapot--akció--jutalom sorozat a kezdeti
+részlegesen megfigyelhetőben (egy reaktor, amelynek csak a hőmérsékletét és a nyomását mérjük, a koncentrációit nem; egy kolonna,
+ahol az összetétel csak a késve érkező analízisből ismert; egy katalizátorágy, amelynek aktivitása közvetlenül nem mérhető) az
+ágens állapota eltér a környezetétől – ilyenkor a mérések közelmúltját vagy egy állapotbecslő kimenetét tesszük az állapotba. Egy \emph{epizód} állapot--akció--jutalom sorozat a kezdeti
 állapottól a végállapotig: $s_1,a_1,r_1,s_2,a_2,r_2,\dots,s_T$.
 
 \begin{figure}[htbp]
@@ -59,11 +61,13 @@ lapokat látó pókerjátékos) az ágens állapota eltér a környezetétől. E
 
 \paragraph{Jutalom.} A jutalom $R_t$ skalár visszajelzés arról, mennyire jól teljesít az ágens a $t$-edik lépésben; az ágens feladata a
 \emph{kumulált} jutalom maximalizálása. Az RL a \emph{jutalomhipotézisre} épül: minden cél leírható a várható kumulált jutalom
-maximalizálásaként. Példák: helikopteres műrepülésnél pozitív jutalom a kívánt pálya követéséért, negatív a lezuhanásért; befektetési
-portfólió kezelésénél minden dollár a bankban; erőmű irányításánál pozitív jutalom a termelt energiáért, negatív a biztonsági határok
-túllépéséért; járó robotnál az előrehaladásért, illetve az elesésért. A döntések sorrendiek: egy akciónak hosszú távú következményei lehetnek,
-a jutalom késhet, és jobb lehet az azonnali jutalomról lemondani a nagyobb hosszú távú jutalomért (pénzügyi befektetés, a helikopter
-időben történő tankolása, az ellenfél lépéseinek blokkolása).
+maximalizálásaként. Példák: erőmű irányításánál pozitív jutalom a termelt energiáért, negatív a biztonsági határok túllépéséért; szakaszos
+reaktornál a tétel végén a termék mennyisége és tisztasága, negatív a hőmérséklethatár megsértéséért; szabályozásnál az
+alapjeltől való eltérés négyzetének ellentettje (\ref{pel:rl-cstr}.\ példa); ütemezésnél a határidőre elkészült rendelések
+értéke, mínusz az átállások költsége. A döntések sorrendiek: egy akciónak hosszú távú következményei lehetnek, a jutalom
+késhet, és jobb lehet az azonnali jutalomról lemondani a nagyobb hosszú távú jutalomért (a katalizátor időben történő
+regenerálása a mai termelés rovására, \ref{pel:rl-katalizator}.\ példa; a hőcserélő tisztítása; a kíméletesebb felfűtés a
+hosszabb élettartamért).
 
 \paragraph{Az ágens összetevői.} A \emph{stratégia} (policy) az ágens viselkedése, az állapotokból az akciókra képező függvény:
 determinisztikus, $a=\pi(s)$, vagy sztochasztikus, $\pi(a\mid s)=P[A_t=a\mid S_t=s]$. Az \emph{értékfüggvény} a jövőbeli jutalom
@@ -77,7 +81,7 @@ múlttól. Az akciók állapotátmeneteket okoznak; a dinamikát a $p(s',r\mid s
 várható jutalom $r(s,a)=\sum_rr\sum_{s'}p(s',r\mid s,a)$.
 
 \paragraph{Hozam és diszkontálás.} A cél nem az azonnali, hanem a kumulált jutalom, a \emph{hozam} maximalizálása:
-$G_t=R_{t+1}+R_{t+2}+\dots+R_T$. Epizodikus feladatoknál van végállapot (pl.\ a ,,Frozen Lake'' játék), az epizódok függetlenek, és a hozam
+$G_t=R_{t+1}+R_{t+2}+\dots+R_T$. Epizodikus feladatoknál van végállapot (pl.\ egy szakaszos reaktor egy tétele a betöltéstől a leeresztésig), az epizódok függetlenek, és a hozam
 jól értelmezhető. Folytonos feladatoknál nincs végállapot, a hozam végtelenhez tarthat – ezért \emph{diszkontálunk}:
 \begin{equation}
   G_t=R_{t+1}+\gamma R_{t+2}+\gamma^2R_{t+3}+\dots=\sum_{k=0}^\infty\gamma^kR_{t+k+1}=R_{t+1}+\gamma G_{t+1},\qquad 0\le\gamma\le1;
@@ -109,8 +113,9 @@ mohó a $q_*$-ra nézve: $\pi_*(s)=\arg\max_aq_*(s,a)$.
 \paragraph{Modellalapú és modellmentes tanulás.} Ha a környezet teljesen ismert és matematikailag leírható, a várható értékeket
 kiszámíthatjuk: ez a \emph{modellalapú} tanulás (dinamikus programozás). Ha nem, \emph{modellmentes} próbálgatással tanulunk: különböző
 állapotokban különböző akciókat próbálunk ki, és rögzítjük a jutalmakat (Monte-Carlo, időbeli különbség). A tanulás közben dönteni kell
-a \emph{felfedezés} (több információ gyűjtése a környezetről – új étterem kipróbálása, kísérleti lépés a játékban) és a
-\emph{kihasználás} (a meglévő tudás alapján a legjobb akció – a kedvenc étterem, a legjobbnak hitt lépés) között.
+a \emph{felfedezés} (több információ gyűjtése a környezetről – egy még ki nem próbált munkapont vagy receptúra tesztelése) és a
+\emph{kihasználás} (a meglévő tudás alapján a legjobb akció – a bevált munkapont tartása) között. Üzemben a felfedezés pénzbe
+kerül és kockázatos, ezért ott csak szűk, biztonságos tartományban engedhető meg.
 
 % ---------------------------------------------------------------------
 \section{Dinamikus programozás}\label{sec:rl-dp}
@@ -161,6 +166,46 @@ kapjuk: a stratégiaértékelés és -javítás így vezet az optimumhoz. Az ér
 optimális út. A modellalapú megoldás azonban a teljes átmeneti modellt igényli; ipari folyamatoknál ez ritkán áll rendelkezésre.
 \end{pelda}
 
+\begin{pelda}{Mikor regeneráljuk a katalizátort?}{rl-katalizator}
+Egy reaktor katalizátora üzem közben dezaktiválódik. Az aktivitást négy szinttel írjuk le: friss (relatív aktivitás 1), enyhén
+(0,8), erősen dezaktivált (0,55) és kimerült (0,3). Minden nap dönthetünk: \emph{üzemelünk} – a napi fedezet $10\times$ aktivitás
+(ezer EUR), és a katalizátor 0,3 valószínűséggel egy szinttel romlik –, vagy \emph{regenerálunk} – ez 12 ezer EUR-ba kerül
+(költség és kieső termelés), és másnap a katalizátor friss. Melyik állapotban érdemes regenerálni, ha $\gamma=0{,}95$?
+
+\Modell
+Markov-döntési folyamat négy állapottal és két akcióval; az akcióértékek a Bellman-egyenletből:
+\[
+  q(s,\text{üzemel})=10a_s+\gamma\bigl[0{,}7\,v(s)+0{,}3\,v(s+1)\bigr],\qquad q(s,\text{regenerál})=-12+\gamma\,v(1),
+\]
+(a kimerült állapotból nincs tovább: $v(5)\equiv v(4)$); értékiteráció: $v(s)\leftarrow\max_aq(s,a)$, 500 iteráció. Összehasonlításul
+három rögzített stratégiát is kiértékelünk \eqref{eq:rl-ertekeles} szerint.
+
+\Szamitas
+\matlabkod{k2/ch10/katalizator_mdp.m}
+\matlabresz{k2/ch10/fejezet10_peldak.m}{pelda2}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+állapot      Q(üzemel)  Q(regenerál)   V*      döntés
+friss          132.78       114.14   132.78   üzemel
+enyhén         120.98       114.14   120.98   üzemel
+erősen         113.93       114.14   114.14   regenerál
+kimerült       111.43       114.14   114.14   regenerál
+V(friss): soha nem regenerál 98.99; csak kimerülten 131.70; már enyhe romlásnál 102.41; optimális 132.78
+\end{kimenet}
+
+\Eredmeny
+Az optimális stratégia: friss és enyhén dezaktivált katalizátorral üzemelni, erősen dezaktivált vagy kimerült állapotban
+regenerálni. A friss állapot értéke (a várható diszkontált fedezet) így 132,8 ezer EUR; ha sosem regenerálnánk, 99,0, ha csak a
+teljes kimerüléskor, 131,7, ha már az enyhe romlásnál, 102,4.
+
+\Ertelmezes
+A regenerálás azonnali jutalma negatív ($-12$), mégis megéri: az ágens lemond a mai termelésről a későbbi nagyobb fedezetért – ez
+a késleltetett jutalom lényege. A döntés az erősen dezaktivált állapotban szoros (113,9 és 114,1): ha a regenerálás drágább
+vagy a romlás lassabb, a küszöb eltolódik – a modell paramétereire ilyenkor érzékenységvizsgálatot kell végezni. A túl korai
+regenerálás majdnem olyan rossz, mint a semmilyen: a 12 ezer EUR-t olyankor is kifizetjük, amikor a katalizátor még jól
+termel. Mivel a modell (az átmeneti valószínűségek és a jutalmak) ismert volt, dinamikus programozással számolhattunk; ha
+a dezaktiválódás törvénye ismeretlen, ugyanezt a stratégiát próbálgatással, modellmentes módszerrel kell megtanulni.
+\end{pelda}
+
 % ---------------------------------------------------------------------
 \section{Modellmentes tanulás}\label{sec:rl-modellmentes}
 % ---------------------------------------------------------------------
@@ -188,60 +233,81 @@ valószínűséggel szerepel. Az iterációk során $\varepsilon$-t csökkentve 
 \paragraph{Továbblépések.} A Q-tanulás hajlamos túlbecsülni az akcióértékeket (a zajos becslések maximuma torzított); a \emph{kettős
 Q-tanulás} (double Q-learning) két független becsléssel küszöböli ki ezt. A táblázatos Q-tanulás csak diszkrét állapot- és akcióterekre
 alkalmas; folytonos állapottérben a Q-függvényt neurális hálóval közelítjük: ez a \emph{mély Q-hálózat} (DQN), amely tapasztalat-visszajátszással
-és célhálózattal stabilizálja a tanulást (pl.\ a Lunar Lander környezetben). Folytonos akciókhoz stratégiagradiens és aktor--kritikus
+és célhálózattal stabilizálja a tanulást. Folytonos akciókhoz stratégiagradiens és aktor--kritikus
 módszerek (DDPG, PPO, SAC) valók.
 
 \begin{pelda}{Q-tanulásos hőmérséklet-szabályozás egy tartályreaktorban}{rl-cstr}
 Az 5.\ fejezet CSTR-jének hőmérsékletét ($T_\text{sp}=\SI{344.1}{K}$) a hűtőközeg hőmérsékletével kell tartani, miközben a betáplálás
-hőmérséklete 12,5 percenként véletlenszerűen ugrik ($350\pm\SI{15}{K}$ tartományban). Tanítsunk Q-tanulással egy egyszerű szabályozót,
-és hasonlítsuk össze a szabályozás nélküli üzemmel és egy arányos (P) szabályozóval!
+hőmérséklete 12,5 percenként véletlenszerűen ugrik ($350\pm\SI{15}{K}$ tartományban). Tanítsunk Q-tanulással szabályozót (a) csak a
+hőmérséklet-eltérést figyelő, durva felbontású ágenssel, (b) a betáplálás mért hőmérsékletét is figyelő, finomabb felbontású
+ágenssel, és hasonlítsuk össze a szabályozás nélküli üzemmel, valamint egy P- és egy PI-szabályozóval!
 
 \Modell
 Környezet: a CSTR dinamikus modellje ($\mathrm dc_A/\mathrm dt$, $\mathrm dT/\mathrm dt$, a \ref{pel:dr-monitor}.\ példa egyenletei időfüggő
-alakban), félimplicit Euler-módszer ($\Delta t=\SI{0.05}{min}$), 0,5 perces beavatkozási ütem, 100 lépéses (50 perces) epizódok. Állapot:
-a $T-T_\text{sp}$ eltérés 7 sávja ($-3$; $-1{,}5$; $-0{,}5$; $0{,}5$; $1{,}5$; \SI{3}{K} határokkal). Akció: $T_c=330+\{-4,-2,0,2,4\}$\,K. Jutalom:
-$-(T-T_\text{sp})^2$. Q-tanulás \eqref{eq:rl-q}, $\alpha=0{,}1$, $\gamma=0{,}9$, $\varepsilon=0{,}1$, 300 tanítóepizód; értékelés 20 tesztepizódon
-(azonos zavarásokkal) a mohó stratégiával. P-szabályozó: $T_c=330-0{,}5(T-T_\text{sp})$, $[324,336]$\,K korláttal.
+alakban), félimplicit Euler-módszer ($\Delta t=\SI{0.05}{min}$), 0,5 perces beavatkozási ütem, 100 lépéses (50 perces) epizódok.
+Jutalom: $-(T-T_\text{sp})^2$. Q-tanulás \eqref{eq:rl-q}, $\alpha=0{,}1$, $\gamma=0{,}9$.
+\begin{itemize}[nosep]
+  \item (a) \emph{Alapágens}: állapot a $T-T_\text{sp}$ eltérés 7 sávja ($-3$; $-1{,}5$; $-0{,}5$; $0{,}5$; $1{,}5$; \SI{3}{K} határokkal);
+        akció $T_c=330+\{-4,-2,0,2,4\}$\,K; $\varepsilon=0{,}1$; 300 tanítóepizód.
+  \item (b) \emph{Bővített ágens}: az állapot a 7 hibasáv és a betáplálási hőmérséklet 10 sávjának (\SI{3}{K}-es lépcsők) kombinációja,
+        azaz 70 állapot; akció $T_c=330+\{-6,-5,\dots,6\}$\,K (13 akció); $\varepsilon$ 0,3-ról 0,02-re csökken; 1000 tanítóepizód.
+\end{itemize}
+Értékelés 20 tesztepizódon (azonos zavarásokkal) a mohó stratégiával. P-szabályozó: $T_c=330-0{,}5(T-T_\text{sp})$; PI-szabályozó:
+$T_c=330-0{,}3e_k-0{,}5\sum_{i\le k}e_i$, $e=T-T_\text{sp}$, telítés elleni védelemmel; mindkettő $[324,336]$\,K korláttal.
 
 \Szamitas
+\matlabkod{k2/ch10/cstr_dinamika.m}
 \matlabkod{k2/ch10/szabalyozas_epizod.m}
-\matlabresz{k2/ch10/fejezet10_peldak.m}{pelda2}
-\begin{kimenet}
-tanítás: átlagos J az első 20 epizódban 8.420, az utolsó 20-ban 6.866
-megtanult stratégia (T - Tsp sáv -> Tc - 330 K):
-  < -3         +2
-  -3..-1,5     +0
-  -1,5..-0,5   +0
-  -0,5..0,5    +0
-  0,5..1,5     -2
-  1,5..3       -2
-  > 3          -2
-nincs szabályozás          átlagos négyzetes eltérés 5.578 K^2
-P-szabályozó (Kp = 0,5)    átlagos négyzetes eltérés 1.684 K^2
-Q-tanulás (mohó)           átlagos négyzetes eltérés 3.294 K^2
+\matlabresz{k2/ch10/fejezet10_peldak.m}{pelda3}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
+(a) tanítás: átlagos J az első 20 epizódban 8.420, az utolsó 20-ban 6.866
+megtanult stratégia (T - Tsp sáv -> Tc - 330 K): +2 +0 +0 +0 -2 -2 -2
+(b) tanítás: átlagos J az első 20 epizódban 35.398, az utolsó 20-ban 1.471
+(b) stratégia a -0,5..0,5 K hibasávban, Tf-sávonként (Tc - 330 K): +2 +2 +1 +1 +0 +0 -1 -1 -2 -2
+nincs szabályozás                    átlagos négyzetes eltérés 5.578 K^2
+P-szabályozó (Kp = 0,5)              átlagos négyzetes eltérés 1.684 K^2
+PI-szabályozó (Kp = 0,3; Ki = 0,5)   átlagos négyzetes eltérés 0.345 K^2
+Q-tanulás (a): 7 állapot, 5 akció    átlagos négyzetes eltérés 3.294 K^2
+Q-tanulás (b): 70 állapot, 13 akció  átlagos négyzetes eltérés 0.277 K^2
 \end{kimenet}
 
 \Eredmeny
-A megtanult stratégia fizikailag értelmes: ha a reaktor melegebb a kelleténél, a hűtőközeget \SI{2}{K}-nel hidegebbre állítja, ha jóval
-hidegebb, melegebbre. A tesztepizódokon az átlagos négyzetes eltérés \SI{5.58}{K^2}-ről \SI{3.29}{K^2}-re csökken; a P-szabályozóé
-\SI{1.68}{K^2} (\cref{fig:rl-cstr}).
+Az alapágens stratégiája fizikailag értelmes (ha a reaktor melegebb a kelleténél, a hűtőközeget \SI{2}{K}-nel hidegebbre állítja, ha
+jóval hidegebb, melegebbre), de a tesztepizódokon csak \SI{5.58}{K^2}-ről \SI{3.29}{K^2}-re csökkenti az átlagos négyzetes eltérést –
+a P-szabályozó (\SI{1.68}{K^2}) és a PI-szabályozó (\SI{0.35}{K^2}) jobb nála. A bővített ágens \SI{0.28}{K^2}-et ér el: tizenkétszer
+jobb az alapágensnél, és a PI-szabályozónál is 20\,\%-kal jobb (\cref{fig:rl-cstr,fig:rl-strategia}).
 
 \Ertelmezes
-Az ágens a reaktor modelljének ismerete nélkül, csupán próbálgatással megtanult egy működő szabályozási törvényt – ez a modellmentes
-RL ígérete. A jól hangolt klasszikus szabályozó azonban itt jobb: a P-szabályozó folytonos beavatkozást ad, és a hangolásához felhasználtuk a
-folyamatismeretet (az erősítést). A Q-táblázat durva (7 állapot, 5 akció), és nem tud a zavarásról (a betáplálás hőmérsékletéről), ezért
-maradó eltérést hagy. Finomabb állapotfelbontással, az előző beavatkozás és a zavarás állapotba vételével, több epizóddal vagy folytonos
-módszerekkel (DQN, aktor--kritikus) javítható. Ipari alkalmazásnál a tanulás szimulátorban (,,digitális ikerben'') történik, és a
-biztonsági korlátokat (pl.\ a reaktor megfutásának elkerülését) a jutalomban és az akciók korlátozásában kell rögzíteni – a tanítás közben
-a felfedező akciók a valós üzemben veszélyesek lennének.
+Mindkét ágens a reaktor modelljének ismerete nélkül, csupán próbálgatással tanult – ez a modellmentes RL ígérete. A teljesítményt
+azonban nem a tanulóalgoritmus, hanem az \emph{állapot megválasztása} döntötte el. Az alapágens csak a pillanatnyi eltérést látja:
+ugyanabban a hibasávban hideg és meleg betáplálásnál más beavatkozás kellene, de ezt nem tudja megkülönböztetni – a feladat
+számára nem Markov-tulajdonságú, ezért maradó eltérést hagy (a P-szabályozóhoz hasonlóan, csak durvább felbontással). A bővített
+ágens állapotában a mért zavarás is szerepel, így megtanulja az \emph{előrecsatolást}: a nulla körüli hibasávban a hideg
+betápláláshoz $+2$, a meleghez \SI{-2}{K} hűtőközeg-korrekciót rendel, a hibasávok szerint pedig erre visszacsatolást ültet. A
+zavarást még azelőtt kompenzálja, hogy az a hőmérsékleten megjelenne – ezt a csak visszacsatolt PI-szabályozó nem tudja. A
+tanulság általános: az RL-ben is a folyamatismeret (mit kell mérni, mi a zavarás, mi a beavatkozó tartománya) a siker kulcsa.
+Az ár is látszik: a 70 állapotú ágens tanítása elején a szabályozás rosszabb, mint szabályozás nélkül (az első 20 epizód átlaga
+\SI{35}{K^2}), és 1000 epizód – 35 napnyi üzem – kellett hozzá. Ipari alkalmazásnál ezért a tanulás szimulátorban (,,digitális
+ikerben'') történik, a biztonsági korlátokat (pl.\ a reaktor megfutásának elkerülését) a jutalomban és az akciók korlátozásában
+rögzítjük, és a megtanult stratégiát a klasszikus szabályozóval összevetve, fokozatosan vezetjük be. Folytonos állapot- és
+akciótérrel (DQN, aktor--kritikus) a táblázat felbontásából eredő hiba is megszüntethető; a PI-szabályozó előrecsatolással
+kiegészítve szintén tovább javítható – a korrekt összehasonlításhoz mindig a jól hangolt klasszikus megoldás a mérce.
 \end{pelda}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{k2_ch10_qtanulas.pdf}
-\caption{A Q-tanulás tanulási görbéje (pont: epizódonkénti átlagos négyzetes eltérés, vonal: 20 epizódos mozgóátlag) és egy tesztepizód
-szabályozás nélkül, P-szabályozóval és a megtanult stratégiával (MATLAB).}
+\caption{Q-tanulás a CSTR hőmérséklet-szabályozására. Balra a két ágens tanulási görbéje (20 epizód mozgóátlaga); jobbra egy
+tesztepizód hőmérséklete szabályozás nélkül, PI-szabályozóval, valamint az alap- (a) és a bővített (b) ágens stratégiájával (MATLAB).}
 \label{fig:rl-cstr}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{k2_ch10_strategia.pdf}
+\caption{A bővített ágens megtanult stratégiája: a hűtőközeg hőmérsékletének korrekciója ($T_c-\SI{330}{K}$) a hőmérséklet-eltérés
+és a betáplálási hőmérséklet sávja szerint. A vízszintes irányú változás az előrecsatolás, a függőleges a visszacsatolás (MATLAB).}
+\label{fig:rl-strategia}
 \end{figure}
 
 % ---------------------------------------------------------------------
@@ -254,13 +320,15 @@ szabályozás nélkül, P-szabályozóval és a megtanult stratégiával (MATLAB
   \item Markov-döntési folyamat; diszkontált hozam $G_t=\sum\gamma^kR_{t+k+1}$; értékfüggvények és a Bellman-egyenlet; optimális stratégia: mohó $q_*$-ra.
   \item Ismert modellnél dinamikus programozás (stratégiaértékelés és -javítás, értékiteráció); modell nélkül Monte-Carlo és TD-tanulás,
         Q-tanulás $\varepsilon$-mohó felfedezéssel; nagy állapottérben DQN.
-  \item A folyamatirányításban az RL ígéretes, de a jól hangolt klasszikus szabályozó és a folyamatismeret gyakran jobb; a tanítás szimulátorban,
+  \item A folyamatirányításban az RL teljesítményét az állapot megválasztása dönti el: a mért zavarást is figyelő ágens előrecsatolást
+        tanul, és a jól hangolt PI-szabályozót is megelőzi; a mérce mindig a klasszikus szabályozó, a tanítás szimulátorban,
         biztonsági korlátokkal történik.
+  \item Ismert modellű döntési feladatok (pl.\ katalizátorregenerálás, karbantartás időzítése) értékiterációval közvetlenül megoldhatók.
 \end{itemize}
 \end{osszefoglalo}
 
 \begin{kodbox}
-A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch10} mappában találhatók: \texttt{fejezet10\_peldak.m}, \texttt{racsvilag.m},
+A fejezet MATLAB-fájljai a \texttt{matlab/k2/ch10} mappában találhatók: \texttt{fejezet10\_peldak.m}, \texttt{racsvilag.m}, \texttt{katalizator\_mdp.m},
 \texttt{cstr\_dinamika.m}, \texttt{szabalyozas\_epizod.m}. A Reinforcement Learning Toolbox környezetei (\texttt{rlFunctionEnv},
 \texttt{rlSimulinkEnv}), ágensei (\texttt{rlQAgent}, \texttt{rlDQNAgent}, \texttt{rlPPOAgent}) és a \texttt{train} függvény ugyanezt általános
 formában adják; Pythonban a Gymnasium és a Stable-Baselines3 könyvtár.

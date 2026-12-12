@@ -14,7 +14,7 @@
         validációs és tesztkészletre, illetve keresztvalidál;
   \item érti a gradiens módszert, a tanulási ráta szerepét és a konvergencia feltételét;
   \item tud regularizált (ridge, LASSO, elastic net) modellt illeszteni kollineáris bemenetekre;
-  \item ismeri a nemparaméteres módszereket ($k$ legközelebbi szomszéd, regressziós fa, bagging, véletlen erdő);
+  \item ismeri a nemparaméteres módszereket ($k$ legközelebbi szomszéd, regressziós fa, bagging, véletlen erdő, gradiens boosting);
   \item késleltetett bemenetekkel dinamikus soft sensort tud építeni.
 \end{itemize}
 \end{megjegyzes}
@@ -180,7 +180,32 @@ elmaradhat. Idősoroknál időrendben bontunk (\cref{ch:eda}).
 \paragraph{Keresztvalidáció.} A $k$-szoros keresztvalidációban a tanítóhalmazt $k$ részre (hajtásra) osztjuk; mindegyiket
 egyszer kihagyjuk, a többin tanítunk, és a kihagyott részen mérünk; a $k$ hiba átlaga a validációs hiba. Így minden minta egyszer
 validációs, és a hiperparaméter-választás kevésbé függ egyetlen véletlen felosztástól. Speciális eset a leave-one-out ($k=n$,
-\cref{ch:mi}). Idősoroknál a hajtások egymást követő blokkok.
+\cref{ch:mi}). Idősoroknál a hajtások egymást követő blokkok (\cref{fig:rg-cv}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+  \fill[pekek!25] (0,3.2) rectangle (7.5,3.8); \fill[pezold!35] (7.5,3.2) rectangle (10,3.8);
+  \draw (0,3.2) rectangle (10,3.8); \draw (7.5,3.2) -- (7.5,3.8);
+  \node at (3.75,3.5) {tanítóhalmaz (tanítás és hangolás)}; \node at (8.75,3.5) {teszthalmaz};
+  \foreach \k in {1,...,5} {
+    \pgfmathsetmacro{\yy}{2.75-0.5*\k}
+    \fill[pekek!25] (0,\yy) rectangle (7.5,\yy+0.35);
+    \fill[pebordo!45] (1.5*\k-1.5,\yy) rectangle (1.5*\k,\yy+0.35);
+    \draw (0,\yy) rectangle (7.5,\yy+0.35);
+    \foreach \j in {1,...,4} \draw (1.5*\j,\yy) -- (1.5*\j,\yy+0.35);
+    \node[left] at (0,\yy+0.17) {\k.\ hajtás};
+    \node[right] at (7.6,\yy+0.17) {$\to E_\k$};
+  }
+  \node[right,align=left] at (8.75,1.25) {CV-hiba:\\ $\frac15\sum_kE_k$};
+  \fill[pebordo!45] (0,-0.45) rectangle (0.5,-0.15); \node[right] at (0.55,-0.3) {validációs rész};
+  \fill[pekek!25] (3.2,-0.45) rectangle (3.7,-0.15); \node[right] at (3.75,-0.3) {tanító rész};
+  \node[right] at (6.2,-0.3) {a teszthalmazhoz csak a végén nyúlunk};
+\end{tikzpicture}
+\caption{Az adatok felosztása és az ötszörös keresztvalidáció: minden hajtásban más rész a validációs halmaz, a
+hiperparamétert az öt hiba átlaga alapján választjuk; a teszthalmaz a hangolásban nem vesz részt.}
+\label{fig:rg-cv}
+\end{figure}
 
 \paragraph{Torzítás és variancia.} A modell várható hibája új adaton három részből áll: a \emph{torzításból} (a modell túl
 merev, nem tudja leírni a kapcsolatot – alultanulás), a \emph{varianciából} (a modell túl rugalmas, a tanítóadatok zaját is
@@ -357,39 +382,86 @@ $\sum(y_i-\beta_0-\sum x_{ij}\beta_j)^2+k_2\sum\beta_j^2+k_1\sum|\beta_j|$. Nagy
 legfeljebb $n$ változót választ, az elastic net többet is; korrelált változócsoportokból a LASSO sokszor csak egyet tart meg;
 sok mintánál és erős korrelációnál a ridge előrejelzése jobb a LASSO-énál – az elastic net mindkét helyzetben javít.
 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.95]
+  \begin{scope}
+    \draw[->] (-1.6,0) -- (3.4,0) node[below] {$\beta_1$}; \draw[->] (0,-1.6) -- (0,3.3) node[left] {$\beta_2$};
+    \fill[pekek!30,draw=pekek,thick] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+    \foreach \a/\b in {0.45/0.25,0.9/0.5,1.35/0.75,1.87/1.04}
+      \draw[pebordo,rotate around={35:(1.3,2.3)}] (1.3,2.3) ellipse [x radius=\a, y radius=\b];
+    \fill (1.3,2.3) circle (1.5pt) node[right] {$\hat{\boldsymbol\beta}_\text{LS}$};
+    \fill[pebordo] (0,1) circle (2pt); \node[above left] at (0,1) {$\beta_1=0$};
+    \node at (0.9,-2.1) {LASSO: $|\beta_1|+|\beta_2|\le s$};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \draw[->] (-1.6,0) -- (3.4,0) node[below] {$\beta_1$}; \draw[->] (0,-1.6) -- (0,3.3) node[left] {$\beta_2$};
+    \fill[pekek!30,draw=pekek,thick] (0,0) circle (1);
+    \foreach \a/\b in {0.45/0.25,0.9/0.5,1.35/0.75,1.78/0.99}
+      \draw[pebordo,rotate around={35:(1.3,2.3)}] (1.3,2.3) ellipse [x radius=\a, y radius=\b];
+    \fill (1.3,2.3) circle (1.5pt) node[right] {$\hat{\boldsymbol\beta}_\text{LS}$};
+    \fill[pebordo] (0.26,0.966) circle (2pt);
+    \node at (0.9,-2.1) {ridge: $\beta_1^2+\beta_2^2\le s$};
+  \end{scope}
+\end{tikzpicture}
+\caption{A LASSO és a ridge geometriája két együtthatóra: a hibanégyzetösszeg szintvonalai (ellipszisek) a megengedett
+tartományt (kék) a LASSO-nál jellemzően egy csúcsban érintik – ott az egyik együttható pontosan nulla –, a ridge körénél
+általános helyen, ahol egyik együttható sem nulla.}
+\label{fig:rg-geometria}
+\end{figure}
+
+\paragraph{Relaxed LASSO és az ,,egy standard hiba'' szabály.} A LASSO egyszerre választ változókat és zsugorítja az
+együtthatóikat – a megtartott változók együtthatói is torzítottak (kisebbek a kelleténél). A \emph{relaxed LASSO} a két
+szerepet szétválasztja: a LASSO-t csak kiválasztásra használjuk, a megtartott változókkal pedig közönséges legkisebb négyzetes
+modellt illesztünk. A $\lambda$ megválasztásánál a keresztvalidációs hiba minimuma gyakran lapos, és maga a CV-hiba is
+bizonytalan becslés; az \emph{egy standard hiba (1-SE) szabály} ezért a legegyszerűbb (legnagyobb $\lambda$-jú) modellt
+választja, amelynek CV-hibája a minimumtól legfeljebb egy standard hibányira van – ez a takarékosság elve számszerűsítve.
+
 \begin{pelda}{Ridge és LASSO a desztillációs torony kollineáris adatain}{rg-regularizacio}
 Becsüljük a gőznyomást a desztillációs torony 26 bemenetéből! Az első 177 nap a tanító-, a többi 76 a teszthalmaz.
-Hasonlítsuk össze a legkisebb négyzetes, a ridge- és a LASSO-modellt; $\lambda$-t ötszörös blokkos keresztvalidációval
-válasszuk!
+Hasonlítsuk össze a legkisebb négyzetes, a ridge-, a LASSO- és a relaxed LASSO-modellt; $\lambda$-t ötszörös blokkos
+keresztvalidációval válasszuk!
 
 \Modell
 Standardizált bemenetek (a tanítóhalmaz átlagával és szórásával), centrált célváltozó. Ridge: \eqref{eq:rg-ridge},
 $\lambda\in[10^{-2},10^3]$, 26 pont logaritmikus rácson. LASSO: \eqref{eq:rg-lasso} koordinátánkénti csökkentéssel
 \eqref{eq:rg-cd}, $\lambda\in[10^{-2},10^{0{,}5}]$, 11 pont, a nagytól a kicsi felé haladva (az előző megoldásból indítva). A
 keresztvalidáció hajtásai egymást követő időblokkok; minden hajtásban a skálázás csak a hajtás tanító részéből számít.
+Relaxed LASSO: ugyanazon a $\lambda$-rácson a LASSO által megtartott változókkal legkisebb négyzetes illesztés; $\lambda$ az
+1-SE szabállyal (a CV-MSE standard hibája az öt hajtás MSE-értékeinek szórása osztva $\sqrt5$-tel).
 
 \Szamitas
 \matlabkod{k2/ch04/lasso_cd.m}
 \matlabkod{k2/ch04/cv_regularizalt.m}
 \matlabresz{k2/ch04/fejezet04_peldak.m}{pelda4}
-\begin{kimenet}[basicstyle=\ttfamily\scriptsize]
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
 OLS (26 bemenet): teszt RMSE = 1.826, max |b_j| = 21913
 ridge: lambda = 0.398 (CV-RMSE = 1.800), teszt RMSE = 1.320, max |w_j| = 5.51
 LASSO: lambda = 0.0178 (CV-RMSE = 1.734), teszt RMSE = 1.338, 10 nemnulla együttható:
   Temp1, TempC1, Temp4, PressureC1, OC1, Temp8, TempC9, FlowC2, InvTemp3, InvPressure1
+relaxed LASSO: CV-minimum lambda = 0.1 (CV-RMSE = 1.706, SE(MSE) = 0.95); 1-SE szabály: lambda = 0.562 (CV-RMSE = 1.725)
+  4 változó: PressureC1, InvTemp1, InvTemp2, InvTemp3; teszt RMSE = 1.062
 \end{kimenet}
 
 \Eredmeny
 A legkisebb négyzetes modell egyik (standardizált!) együtthatója 21\,913 – fizikailag értelmetlen –, a teszthiba $1{,}83$. A ridge
 ($\lambda=0{,}40$) együtthatói legfeljebb $5{,}5$ nagyságúak, a teszthiba $1{,}32$; a LASSO ($\lambda=0{,}018$) 10 változót tart
-meg, teszthibája $1{,}34$ (\cref{fig:rg-regularizacio}).
+meg, teszthibája $1{,}34$ (\cref{fig:rg-regularizacio}). A relaxed LASSO az 1-SE szabállyal ($\lambda=0{,}56$) mindössze négy
+változót használ – a fejnyomást és három reciprok hőmérsékletet –, és a teszthibája a legkisebb: $1{,}06$.
 
 \Ertelmezes
 A 26 bemenet erősen kollineáris (45 pár korrelációja nagyobb 0,9-nél, \cref{ch:eda}): $\mat X^\mathsf T\mat X$ közel
 szinguláris, és a legkisebb négyzetes becslés a zajt hatalmas, egymást kioltó együtthatókkal illeszti. A regularizáció
-mindkét formája kb.\ 27--28\,\%-kal csökkenti a teszthibát. A LASSO által kiválasztott változók között minden mérésfajta (hőmérséklet,
+mindkét formája kb.\ 27--28\,\%-kal csökkenti a teszthibát, a négyváltozós relaxed LASSO 42\,\%-kal. A LASSO által kiválasztott változók között minden mérésfajta (hőmérséklet,
 nyomás, áramlás, analizátor) szerepel; a korrelált hőmérséklet-csoportokból egy-egy képviselőt tart meg. A kiválasztás
-azonban nem egyértelmű: kicsit más $\lambda$-nál más képviselő kerülhet be (\ref{fel:rg-f4}.\ feladat).
+azonban nem egyértelmű: kicsit más $\lambda$-nál más képviselő kerülhet be (\ref{fel:rg-f4}.\ feladat). A legjobb modell
+egyben a legegyszerűbb és a fizikailag legérthetőbb: a gőznyomás a hőmérséklet reciprokának exponenciális függvénye
+(Antoine-, illetve Clausius--Clapeyron-összefüggés), és a nyomástól függ – a négy kiválasztott változó éppen ezt a
+termodinamikai kapcsolatot hordozza. A CV-hiba görbéje $\lambda=0{,}018$ és $0{,}56$ között lapos (1,71--1,76), a standard
+hibája pedig nagy (a 177 mintás tanítóhalmaz öt blokkja eltérő üzemállapotokat fed le), ezért a minimum helye esetleges:
+a CV-minimumnál ($\lambda=0{,}1$, nyolc változó) a relaxed modell teszthibája 1,37 lenne. Kevés mintánál és kollineáris
+bemeneteknél tehát a takarékos modell általánosít a legjobban – és a folyamatismeret (mely változóktól \emph{kell} függenie
+a célváltozónak?) a legjobb változókiválasztó.
 \end{pelda}
 
 \begin{figure}[htbp]
@@ -438,7 +510,37 @@ választjuk, amely a két új ág négyzetes hibaösszegét a legjobban csökken
 csökken, de a nagy fa túltanul, a kicsi nem tanulja meg a struktúrát. Stratégiák: csak akkor vágunk, ha a hiba csökken
 (rövidlátó: pl.\ a XOR-jellegű kapcsolatot nem találja meg), vagy nagy fát növesztünk és visszametsszük
 (\emph{cost-complexity pruning}: $\mathrm{RSS}+\alpha|T|$ minimuma, ahol $|T|$ a levelek száma) – ez az ajánlott. A fa
-nagyon jól értelmezhető, de érzékeny a tanítómintákra: más mintán egészen más fát adhat.
+nagyon jól értelmezhető, de érzékeny a tanítómintákra: más mintán egészen más fát adhat. A \cref{fig:rg-fa-pelda} a CCPP adatokra
+illesztett kétszintű fát mutatja: mindhárom vágás a környezeti hőmérsékletre esik, a fa tehát egy négylépcsős függvénnyel
+közelíti a teljesítmény hőmérsékletfüggését.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  d/.style={draw,rounded corners,fill=pekek!10,align=center,minimum height=0.8cm},
+  l/.style={draw,fill=pezold!15,align=center,minimum height=0.8cm,text width=1.45cm}]
+  \node[d] (r) at (0,0) {$AT<17{,}74$\,°C?};
+  \node[d] (a) at (-2.0,-1.5) {$AT<11{,}68$\,°C?};
+  \node[d] (b) at (2.0,-1.5) {$AT<22{,}99$\,°C?};
+  \node[l] (l1) at (-3.0,-3.1) {479,6 MW\\ \scriptsize $n=1194$};
+  \node[l] (l2) at (-1.0,-3.1) {465,7 MW\\ \scriptsize $n=1457$};
+  \node[l] (l3) at (1.0,-3.1) {450,6 MW\\ \scriptsize $n=1292$};
+  \node[l] (l4) at (3.0,-3.1) {438,0 MW\\ \scriptsize $n=2483$};
+  \draw[->] (r) -- node[above left,font=\scriptsize]{igen} (a); \draw[->] (r) -- node[above right,font=\scriptsize]{nem} (b);
+  \draw[->] (a) -- (l1); \draw[->] (a) -- (l2); \draw[->] (b) -- (l3); \draw[->] (b) -- (l4);
+  \begin{scope}[xshift=5.1cm,yshift=-3.5cm,x=0.12cm,y=0.045cm]
+    \draw[->] (0,0) -- (40,0) node[right] {$AT$ [°C]}; \draw[->] (0,0) -- (0,92) node[above] {$PE$ [MW]};
+    \foreach \x in {10,20,30} \draw (\x,0) -- (\x,-2) node[below] {\x};
+    \foreach \y/\t in {10/420,30/440,50/460,70/480} \draw (0,\y) -- (-0.6,\y) node[left] {\t};
+    \draw[very thick,pebordo] (1.8,69.6) -- (11.68,69.6) -- (11.68,55.7) -- (17.74,55.7) -- (17.74,40.6) -- (22.99,40.6) -- (22.99,28.0) -- (37.1,28.0);
+    \draw[dashed,pekek,thick] (1.8,83.1) -- (37.1,6.5);
+    \foreach \x in {11.68,17.74,22.99} \draw[dotted] (\x,0) -- (\x,85);
+  \end{scope}
+\end{tikzpicture}
+\caption{Kétszintű regressziós fa a CCPP adatokra (balra) és az általa megvalósított lépcsős függvény (jobbra, folytonos
+vonal) az egyváltozós lineáris modellel (szaggatott) összevetve. A levelek értéke az oda eső tanítóminták átlaga.}
+\label{fig:rg-fa-pelda}
+\end{figure}
 
 \subsection{Együttes tanulás: bagging, véletlen erdő, boosting}
 
@@ -456,19 +558,35 @@ felé torzít, ezért a változófontossági mutatók ilyenkor nem megbízhatók
 modell bonyolultságával a pontosság nő, az értelmezhetőség csökken (lineáris regresszió $\to$ fa $\to$ együttes $\to$
 neurális háló).
 
-\begin{pelda}{kNN, regressziós fa és bagging a CCPP adatokon}{rg-nemparam}
+\paragraph{Gradiens boosting.} Négyzetes hibánál az eljárás egyszerű: az együttes az átlagból indul, $F_0(\vect x)=\bar y$, és
+minden lépésben egy sekély fát ($h_m$) illesztünk az aktuális \emph{maradékokra}, majd ezt egy $\nu$ \emph{tanulási rátával}
+csillapítva hozzáadjuk:
+\begin{equation}
+  r_i^{(m)}=y_i-F_{m-1}(\vect x_i),\qquad F_m(\vect x)=F_{m-1}(\vect x)+\nu\,h_m(\vect x),\qquad m=1,\dots,M.
+  \label{eq:rg-boosting}
+\end{equation}
+A maradék a négyzetes hiba negatív gradiense $F$ szerint – innen a név: az eljárás gradiens módszer a függvények terében.
+A bagging nagy varianciájú (mély) fák varianciáját csökkenti átlagolással; a boosting nagy torzítású (sekély) fákból építkezve a
+torzítást csökkenti lépésről lépésre. Hiperparaméterei a fák száma ($M$), mélysége és $\nu$; kis $\nu$ több fát igényel, de
+jobban általánosít. A fák számát validációs halmazon, korai leállítással választjuk. Elterjedt megvalósításai az XGBoost, a
+LightGBM és a CatBoost; MATLAB-ban a \texttt{fitrensemble(...,'Method','LSBoost')}.
+
+\begin{pelda}{kNN, regressziós fa, bagging és boosting a CCPP adatokon}{rg-nemparam}
 Hasonlítsuk össze a kNN-regressziót ($k=1$, 3, 5, 10, 20, 50; standardizált bemenetek), a különböző mélységű regressziós fákat
-(legalább 5 minta levelenként) és 30, egyenként 15 mélységű fa bagging-együttesét a lineáris modellel!
+(legalább 5 minta levelenként), 30, egyenként 15 mélységű fa bagging-együttesét és 200, egyenként 6 mélységű fa gradiens
+boosting-együttesét a lineáris modellel!
 
 \Modell
 kNN: euklideszi távolság, egyenlő súlyok. Fa: mohó bináris felosztás \eqref{eq:rg-fa} szerint, a vágás a szomszédos
 különböző értékek felezőpontjában. Bagging: a bootstrap mintákat egy determinisztikus (Park--Miller-féle) véletlenszám-generátor
-adja, hogy a MATLAB- és a Python-eredmény azonos legyen.
+adja, hogy a MATLAB- és a Python-eredmény azonos legyen. Boosting: \eqref{eq:rg-boosting}, $\nu=0{,}3$, $M=200$; előbb a
+tanítóminták ötödét validációra visszatartva ellenőrizzük, hogy a validációs hiba 200 fáig csökken-e, majd a végső modellt a
+teljes tanítóhalmazon illesztjük.
 
 \Szamitas
 \matlabkod{k2/ch04/fa_epit.m}
 \matlabresz{k2/ch04/fejezet04_peldak.m}{pelda5}
-\begin{kimenet}
+\begin{kimenet}[basicstyle=\ttfamily\scriptsize,breaklines=true]
 kNN  k = 1, 3, 5, 10, 20, 50: teszt RMSE = 4.406 3.825 3.807 3.841 4.001 4.232
 fa mélység   csomó   levél  tan. RMSE teszt RMSE
 2                7       4      6.362      6.387
@@ -478,26 +596,43 @@ fa mélység   csomó   levél  tan. RMSE teszt RMSE
 10            1011     506      3.048      3.983
 15            1963     982      2.553      4.054
 bagging (30 fa, mélység 15): teszt RMSE = 3.440
+boosting (mélység 6, nu = 0,3), validációs RMSE 10, 50, 100, 200 fával: 3.761 3.375 3.267 3.213
+boosting (200 fa): tanító RMSE = 1.494, teszt RMSE = 3.106 (R2 = 0.9669)
 \end{kimenet}
 
 \Eredmeny
 A kNN legjobb teszthibája $3{,}81$ ($k=5$); a fa teszthibája a 10-es mélységig csökken ($3{,}98$), utána nő, miközben a
-tanítóhiba tovább csökken (\cref{fig:rg-fa}). A bagging teszthibája $3{,}44$ – a legjobb az eddigi modellek közül (lineáris:
-$4{,}54$, harmadfokú polinom: $4{,}17$).
+tanítóhiba tovább csökken (\cref{fig:rg-fa}). A bagging teszthibája $3{,}44$, a gradiens boostingé $3{,}11$ ($R^2=0{,}967$) – ez
+a legjobb modell a CCPP adatokra (lineáris: $4{,}54$, harmadfokú polinom: $4{,}17$); a hiba a lineáris modellhez képest
+32\,\%-kal kisebb (\cref{fig:rg-boosting}).
 
 \Ertelmezes
 A nemparaméteres modellek a nemlineáris kapcsolatot előzetes feltevés nélkül tanulják meg. A 15 mélységű egyedi fa már túltanul
 (tanítóhiba $2{,}55$, teszthiba $4{,}05$), de a 30 ilyen fa átlaga a varianciát nagyrészt kiátlagolja: a bagging a túltanult,
-kis torzítású, nagy varianciájú fákból kis varianciájú együttest épít. Az ár: a modell 30 fából és kb.\ 60\,000 csomópontból
-áll, nem értelmezhető úgy, mint egy négy együtthatós egyenes.
+kis torzítású, nagy varianciájú fákból kis varianciájú együttest épít. A boosting fordítva dolgozik: egyetlen 6 mélységű fa
+még alultanul (teszthiba $4{,}16$), de 200 ilyen fa egymás hibáit javítva a bagging együttesénél is pontosabb. A validációs
+hiba 200 fáig monoton csökken (az utolsó 100 fa már csak $0{,}05$-öt javít), túltanulás nem jelentkezik, noha a tanítóhiba
+($1{,}49$) jóval a teszthiba alatt van. Az \SI{3.1}{MW}-os hiba az átlagos teljesítmény (\SI{454}{MW}) $0{,}7\,\%$-a; ennél
+lényegesen pontosabb modell ezekből a bemenetekből nem várható, mert a maradék a nem mért hatásokból (a gépek állapota,
+terhelésváltások) és a mérési zajból ered. Az ár: az együttes több ezer csomópontból áll, és nem értelmezhető úgy, mint egy
+négy együtthatós egyenes – üzemi alkalmazásnál (pl.\ a várható teljesítmény előrejelzése a menetrendadáshoz, vagy a mért és
+a becsült teljesítmény eltérésének figyelése állapotfelügyeletre) a pontosság és az átláthatóság között választani kell.
 \end{pelda}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\textwidth]{k2_ch04_fa.pdf}
-\caption{A regressziós fa tanító- és teszthibája a mélység függvényében, a bagging-együttes és a lineáris modell teszthibájával
-összevetve (MATLAB).}
+\caption{A regressziós fa tanító- és teszthibája a mélység függvényében, a bagging- és a boosting-együttes, valamint a
+lineáris modell teszthibájával összevetve (MATLAB).}
 \label{fig:rg-fa}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{k2_ch04_boosting.pdf}
+\caption{Balra a bagging és a gradiens boosting hibája a fák számának függvényében; jobbra a boosting-modell becslése a mért
+teljesítmény függvényében a teszthalmazon (MATLAB).}
+\label{fig:rg-boosting}
 \end{figure}
 
 \paragraph{További módszerek.} A \emph{Gauss-folyamat regresszió} (GPR) a függvényre adott valószínűségi eloszlást becsül:
@@ -540,7 +675,8 @@ A butántartalom a kolonna dinamikája és a gázkromatográf késleltetése mia
 értékekből nem becsülhető. A dinamikus modell tanítóhibája (0,069) azonban jóval kisebb a teszthibánál (0,128): a 35 erősen
 korrelált bemenet (egy változó szomszédos késleltetései szinte azonosak) túltanuláshoz vezet, és a két adatfél üzemállapota is
 eltér. A javítás iránya a regularizáció vagy a látens változós modellek (PLS, 5.\ fejezet), illetve a nemlineáris dinamikus
-modellek (8.\ fejezet).
+modellek (8.\ fejezet) – a legtöbbet azonban az hozza, ha az analizátor korábbi (késve érkező) mérését is bemenetként
+használjuk: ez az ARX-modell (\ref{pel:ts-arx}.\ példa), amellyel $R^2=0{,}85$ érhető el.
 \end{pelda}
 
 \begin{figure}[htbp]
@@ -563,7 +699,9 @@ teszthalmaz egy szakaszán (MATLAB).}
         validációs halmazzal vagy keresztvalidációval választjuk. A túl rugalmas modell túltanul (torzítás--variancia).
   \item Gradiens módszer: $\vect w\leftarrow\vect w-\alpha\nabla J$; konvergál, ha $\alpha<2/\lambda_\text{max}$; skálázás nélkül lassú.
   \item Kollineáris bemeneteknél regularizálunk: a ridge zsugorít, a LASSO változót is választ, az elastic net kombinálja őket.
-  \item kNN, regressziós fa, bagging és véletlen erdő: nemparaméteres, nemlineáris modellek; az együttes a varianciát csökkenti.
+  \item kNN, regressziós fa, bagging, véletlen erdő és gradiens boosting: nemparaméteres, nemlineáris modellek; a bagging a varianciát,
+        a boosting a torzítást csökkenti (CCPP: lineáris 4,54, bagging 3,44, boosting \SI{3.11}{MW}).
+  \item Kollineáris bemeneteknél és kevés mintánál a takarékos modell általánosít a legjobban: relaxed LASSO az 1-SE szabállyal.
   \item Dinamikus folyamatoknál a késleltetett bemenetek statikus modellből is dinamikus soft sensort építenek.
 \end{itemize}
 \end{osszefoglalo}
