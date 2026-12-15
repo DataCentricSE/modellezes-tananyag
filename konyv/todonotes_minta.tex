@@ -1,0 +1,32 @@
+% Minta a todonotes csomag használatára. A main.tex-ből az \input{konyv/todonotes_minta}
+% sor törlésével (vagy megjegyzésbe tételével) eltávolítható.
+\chapter*{Szerkesztési megjegyzések (minta)}
+\markboth{Szerkesztési megjegyzések}{Szerkesztési megjegyzések}
+
+Ez az oldal a \texttt{todonotes} csomag használatát mutatja be; a kész könyvben nem szerepel.
+A megjegyzések a kézirat bármely pontjára beírhatók, a PDF-ben színes dobozként jelennek meg,
+és az oldal alján lévő listában összegyűjtve, kattintható hivatkozással is megtalálhatók.
+
+\paragraph{Megjegyzés a margón.} A legegyszerűbb forma a szöveg mellé, a margóra kerül%
+\todo{Ez egy margóra írt megjegyzés: \texttt{\textbackslash todo\{...\}}.}
+és egy vonal köti ahhoz a helyhez, ahová a parancsot írtuk. Általános teendőhöz a narancssárga
+\texttt{\textbackslash teendo} parancs használható\teendo{Itt egy teendő: pl.\ az ábra feliratát pontosítani.}.
+
+\paragraph{Megjegyzés a szövegben.} Hosszabb észrevétel a sorok közé, teljes szélességben is beírható:
+\teendosor{Hosszabb teendő a szövegben: \texttt{\textbackslash teendosor\{...\}} vagy
+\texttt{\textbackslash todo[inline]\{...\}}. Ide kerülhet például, hogy a bekezdést ki kell egészíteni egy kidolgozott példával.}
+
+\paragraph{Szerzőnkénti megjegyzések.} Közös szerkesztésnél a megjegyzéseket szerzőnként más szín jelöli\megjKA{Kummer Alex megjegyzése: \texttt{\textbackslash megjKA\{...\}}.},
+így azonnal látszik, ki írta\megjNS{Németh Sándor megjegyzése: \texttt{\textbackslash megjNS\{...\}}.}.
+Mindkettőnek van sorban megjelenő változata is:
+\megjKAsor{\texttt{\textbackslash megjKAsor\{...\}} -- kék dobozban, a szerző monogramjával.}
+\megjNSsor{\texttt{\textbackslash megjNSsor\{...\}} -- zöld dobozban, a szerző monogramjával.}
+
+\paragraph{Hiányzó ábra.} A még el nem készült ábra helye így jelölhető:
+\missingfigure[figwidth=0.6\textwidth]{Ide kerül majd az ábra: \texttt{\textbackslash missingfigure\{leírás\}}.}
+
+\paragraph{Kikapcsolás.} A kész változathoz a \texttt{konyv/preambulum.tex} fájlban a csomagot a
+\texttt{disable} opcióval kell betölteni (\texttt{\textbackslash usepackage[disable]\{todonotes\}}):
+ekkor az összes megjegyzés és az alábbi lista is eltűnik a PDF-ből.
+
+\listoftodos

@@ -1,0 +1,8 @@
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{orange}{\textcolor {orange}{o}}\ Ez egy margóra írt megjegyzés: \texttt {\textbackslash todo\{...\}}.}{xv}{section*.6}%
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{orange!35}{\textcolor {orange!35}{o}}\ Itt egy teendő: pl.\ az ábra feliratát pontosítani.}{xv}{section*.7}%
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{orange!35}{\textcolor {orange!35}{o}}\ Hosszabb teendő a szövegben: \texttt {\textbackslash teendosor\{...\}} vagy \texttt {\textbackslash todo[inline]\{...\}}. Ide kerülhet például, hogy a bekezdést ki kell egészíteni egy kidolgozott példával.}{xv}{section*.9}%
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{pekek!22}{\textcolor {pekek!22}{o}}\ Kummer Alex megjegyzése: \texttt {\textbackslash megjKA\{...\}}.}{xv}{section*.11}%
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{pezold!28}{\textcolor {pezold!28}{o}}\ Németh Sándor megjegyzése: \texttt {\textbackslash megjNS\{...\}}.}{xv}{section*.12}%
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{pekek!22}{\textcolor {pekek!22}{o}}\ \texttt {\textbackslash megjKAsor\{...\}} -- kék dobozban, a szerző monogramjával.}{xv}{section*.13}%
+\select@language {magyar} \contentsline {todo}{\fcolorbox {black}{pezold!28}{\textcolor {pezold!28}{o}}\ \texttt {\textbackslash megjNSsor\{...\}} -- zöld dobozban, a szerző monogramjával.}{xv}{section*.14}%
+\select@language {magyar} \contentsline {todo}{Ábra: Ide kerül majd az ábra: \texttt {\textbackslash missingfigure\{leírás\}}.}{xv}{section*.15}%
