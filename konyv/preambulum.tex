@@ -46,6 +46,29 @@
 \definecolor{pezold}{HTML}{2E7D32}
 \definecolor{kodhatter}{HTML}{F6F8FA}
 
+% --- Szerkesztési megjegyzések, teendők (todonotes) --------------------------
+% Használat (minta: konyv/todonotes_minta.tex):
+%   \todo{szöveg}             megjegyzés a margón        \todo[inline]{szöveg}  megjegyzés a szövegben
+%   \teendo{szöveg}           általános teendő (narancs) \teendosor{szöveg}     ugyanez sorban
+%   \megjKA{..}, \megjNS{..}  szerzőnkénti színnel jelölt megjegyzés (\megjKAsor, \megjNSsor: sorban)
+%   \missingfigure{leírás}    hiányzó ábra helye         \listoftodos           a megjegyzések listája
+% A kész változathoz az alábbi sorban a [disable] opciót kell megadni
+% (\usepackage[disable]{todonotes}): ekkor az összes megjegyzés és a lista eltűnik.
+\setlength{\marginparwidth}{21mm}
+\usepackage[colorinlistoftodos,textsize=scriptsize,textwidth=21mm]{todonotes}
+\makeatletter
+\renewcommand{\@todonotes@todolistname}{Teendők és megjegyzések}
+\renewcommand{\@todonotes@MissingFigureText}{Ábra}
+\renewcommand{\@todonotes@MissingFigureUp}{Hiányzó}
+\renewcommand{\@todonotes@MissingFigureDown}{ábra}
+\makeatother
+\newcommand{\teendo}[2][]{\todo[color=orange!35,#1]{#2}}
+\newcommand{\teendosor}[2][]{\todo[inline,color=orange!35,#1]{#2}}
+\newcommand{\megjKA}[2][]{\todo[color=pekek!22,author=KA,#1]{#2}}
+\newcommand{\megjKAsor}[2][]{\todo[inline,color=pekek!22,author=KA,#1]{#2}}
+\newcommand{\megjNS}[2][]{\todo[color=pezold!28,author=NS,#1]{#2}}
+\newcommand{\megjNSsor}[2][]{\todo[inline,color=pezold!28,author=NS,#1]{#2}}
+
 % ---------------------------------------------------------------------
 %  Kódlisták
 % ---------------------------------------------------------------------
